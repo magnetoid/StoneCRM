@@ -50,3 +50,14 @@
   `spec/output-schema.ts`. Do not keep a second copy by hand.
 - `npm run test:briefs` calls Claude for the five briefs in `tests/briefs`. It is opt-in
   (`RUN_BRIEFS=1`) and not part of `npm test`.
+
+## Project notes (added after session 6)
+- `npm run web` runs the preview page (Next.js 16, web/) on port 3007. It imports spec/ directly:
+  the 3D view places parts with `computeLayout`, and the checks call `validateSpec` in the browser.
+- The form edits only the envelope and part sizes (`web/lib/edit.ts`). Editing a number drops its
+  `given` or `assumed` record, because that record no longer says where the number came from.
+- `tests/web.test.ts` checks that every drawn box matches spec/layout.ts within 1 mm. The SketchUp
+  builder must pass the same check.
+- Build writes to `queue/` (see README, "Build queue"). The watcher that calls `build_from_spec`
+  belongs to the builder sessions.
+- Type checking: `npm run typecheck` runs tsc on the root project and on web/.

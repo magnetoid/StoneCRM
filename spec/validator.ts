@@ -1,7 +1,7 @@
 // Validates a monument spec: JSON Schema first, then the geometry checks
 // the schema cannot express. Each issue is one plain sentence.
 
-import _Ajv2020 from "ajv/dist/2020.js";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ErrorObject } from "ajv";
 import schema from "./monument.schema.json" with { type: "json" };
 import { computeLayout, extent, GROUND, type Box, type Part, type Spec } from "./layout.ts";
@@ -35,7 +35,6 @@ export type Result = {
 // Specs are exact millimetre figures; this only absorbs floating point noise.
 const EPS = 1e-6;
 
-const Ajv2020 = _Ajv2020 as unknown as typeof _Ajv2020.default;
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, verbose: true });
 const checkSchema = ajv.compile(schema);
 

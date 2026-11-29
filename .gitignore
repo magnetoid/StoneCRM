@@ -9,3 +9,5 @@ dist/
 queue/
 exports/
 tests/briefs/out/
+next-env.d.ts
+*.tsbuildinfo
