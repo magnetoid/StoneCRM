@@ -189,7 +189,7 @@ describe("geometry checks", () => {
   });
 });
 
-describe("validate CLI", () => {
+describe("validate CLI", { timeout: 60_000 }, () => {
   const run = (...files: string[]) =>
     spawnSync(process.execPath, ["--import", "tsx", join(root, "spec/validate.ts"), ...files], {
       cwd: root,

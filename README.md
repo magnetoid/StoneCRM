@@ -11,7 +11,7 @@ which runs the initial test as six sessions. `CLAUDE.md` holds the rules for the
 | Session | What | State |
 | --- | --- | --- |
 | 1 | Spec schema, reference jobs, validator | done |
-| 2 | Cemetery rules | not started |
+| 2 | Cemetery rules | done |
 | 3 | SketchUp builder: headstone on base | not started (needs SketchUp Pro) |
 | 4 | SketchUp builder: full monument | not started (needs SketchUp Pro) |
 | 5 | Picture and brief to spec | not started |
@@ -25,9 +25,10 @@ spec/
   reference/             Karaolis (headstone on base) and Lezes (full monument)
   draft/                 the v0 templates file the schema started from
   layout.ts              turns relative placements into absolute boxes
-  validator.ts           schema check plus geometry checks
+  validator.ts           schema check, geometry checks, then cemetery rules
+  rules.ts               applies rules/cemetery-rules.json to a placed spec
   validate.ts            command-line validator
-rules/                   cemetery rules as data (session 2)
+rules/                   cemetery rules as data, with their own JSON Schema
 library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js preview page (session 6)
@@ -41,4 +42,6 @@ sketchup.json            MCP config for the SketchUp extension
 npm install
 npm test
 npm run validate -- spec/reference/karaolis.json spec/reference/lezes.json
+npm run validate -- --list-sections
+npm run validate -- --cemetery rookwood --section anglican_8 spec/reference/lezes.json
 ```

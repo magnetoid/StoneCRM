@@ -33,4 +33,8 @@
   placement rule. The SketchUp builder and the web preview must place parts exactly as it does.
 - `to_confirm` in a spec lists readings the drafter has not checked yet. Keep it up to date
   when a value changes.
+- Cemetery rules live in `rules/cemetery-rules.json` as data; `spec/rules.ts` applies them.
+  The general rules always run. Section rules run for the cemetery and section given to the
+  validator, or else the spec's `job.cemetery` and `job.section` (ids from the rules file).
+  Height rules measure to the apex, cross included, as both rule books say.
 - The original drawing sets are outside the repo, in ~/Downloads/DESIGNS on the dev Mac.

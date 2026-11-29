@@ -1,0 +1,117 @@
+{
+  "rules_version": "0.1.0",
+  "units": "mm",
+  "note": "Rules every drawing must pass for a permit. Only the sections the initial test needs are here; the rest of both rule books comes later. Sizes use the spec axes: w side to side, d back to front, h up.",
+  "general": {
+    "source": "Construction requirements, page 2 of both rule books (Rookwood and Woronora, 2025).",
+    "rules": [
+      {
+        "id": "headstone_min_thickness",
+        "check": "min_size",
+        "kinds": ["headstone"],
+        "dimension": "d",
+        "min": 100,
+        "label": "headstone thickness"
+      },
+      {
+        "id": "headstone_base_min_thickness",
+        "check": "min_size",
+        "kinds": ["base", "headstone_base"],
+        "dimension": "h",
+        "min": 150,
+        "label": "headstone base thickness"
+      },
+      {
+        "id": "ledger_min_thickness",
+        "check": "min_size",
+        "kinds": ["ledger"],
+        "dimension": "h",
+        "min": 70,
+        "label": "ledger thickness"
+      }
+    ]
+  },
+  "cemeteries": [
+    {
+      "id": "woronora",
+      "name": "Woronora Memorial Park",
+      "source": "WMP-Monumental_Specifications.pdf (Monument and inscription specifications 2025)",
+      "sections": [
+        {
+          "id": "olive_grove",
+          "name": "Olive Grove",
+          "style": "beam_lawn",
+          "page": 36,
+          "rules": [
+            {
+              "id": "base_size_single",
+              "check": "exact_size",
+              "kinds": ["base"],
+              "graves": "single",
+              "size": { "w": 1000, "d": 380, "h": 150 },
+              "label": "base"
+            },
+            {
+              "id": "base_size_double",
+              "check": "exact_size",
+              "kinds": ["base"],
+              "graves": "double",
+              "size": { "w": 2100, "d": 380, "h": 150 },
+              "label": "base"
+            },
+            {
+              "id": "max_height",
+              "check": "max_height",
+              "from": "beam",
+              "max": 1400
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rookwood",
+      "name": "Rookwood General Cemetery",
+      "source": "RGC-Monumental-Specifications.pdf (Monument and inscription specifications 2025)",
+      "sections": [
+        {
+          "id": "eastern_orthodox",
+          "name": "Eastern Orthodox",
+          "style": "full_monumental",
+          "page": 11,
+          "covers": [
+            "Eastern Orthodox LOL/J, LOL/K, LOL/A, LOL/B, LOL/C, LOL/D, LOL/E, LOL/F, LOL/H",
+            "Eastern Orthodox 6 Ext, 7, L Ext, T, T Ext",
+            "Coptic Orthodox 5F Ext",
+            "Syrian Coptic 5J, Syrian Orthodox 5H",
+            "Independent General L, N Ext, R, R Ext",
+            "New Methodist 3AW",
+            "Assyrian COE, Assyrian Christian, Russian Orthodox 2, 3, 4",
+            "Serbian Orthodox 1 (allotments 1-440)",
+            "Serbian Orthodox 2 (allotments 1-225, 204A-J, 220A-S, 240-257, 275-285, 299-308, 325-326)",
+            "Russian Orthodox M, O, V",
+            "Ukrainian BYLO(P)",
+            "Serbian Orthodox 3 (364 and upwards), Serbian Orthodox 4 (339 and upwards)",
+            "Russian Orthodox 5 (30 and upwards)",
+            "UK Native Faith (E-Ext)"
+          ],
+          "rules": [
+            { "id": "plot", "check": "plot", "w": 1065, "d": 2400 },
+            { "id": "max_height", "check": "max_height", "from": "ground", "max": 2100 }
+          ]
+        },
+        {
+          "id": "anglican_8_20_armenian",
+          "name": "Anglican 8, 20, Armenian",
+          "aliases": ["anglican_8", "anglican_20", "armenian"],
+          "style": "full_monumental",
+          "page": 13,
+          "rules": [
+            { "id": "plot", "check": "plot", "w": 1065, "d": 2400 },
+            { "id": "max_height", "check": "max_height", "from": "ground", "max": 1500 }
+          ]
+        }
+      ]
+    }
+  ]
+}

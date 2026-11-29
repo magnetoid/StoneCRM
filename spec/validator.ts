@@ -5,6 +5,7 @@ import _Ajv2020 from "ajv/dist/2020.js";
 import type { ErrorObject } from "ajv";
 import schema from "./monument.schema.json" with { type: "json" };
 import { computeLayout, extent, GROUND, type Box, type Part, type Spec } from "./layout.ts";
+import { checkRules, findSection, type Located } from "./rules.ts";
 
 export type Issue = {
   code: string;
@@ -13,9 +14,23 @@ export type Issue = {
   message: string;
   measured?: number;
   allowed?: number;
+  /** For cemetery rules: "general/<rule>" or "<cemetery>/<section>/<rule>". */
+  rule?: string;
 };
 
-export type Result = { ok: boolean; issues: Issue[]; spec?: Spec };
+export type ValidateOptions = {
+  /** Cemetery and section ids from rules/cemetery-rules.json. Default to the spec's job.cemetery and job.section. */
+  cemetery?: string | null;
+  section?: string | null;
+};
+
+export type Result = {
+  ok: boolean;
+  issues: Issue[];
+  spec?: Spec;
+  /** The section whose rules were applied, e.g. "Woronora Memorial Park, Olive Grove". */
+  checkedAgainst?: string;
+};
 
 // Specs are exact millimetre figures; this only absorbs floating point noise.
 const EPS = 1e-6;
@@ -44,7 +59,7 @@ function schemaIssue(e: ErrorObject): Issue {
   return { code: "schema", path: e.instancePath, message: `${message}.` };
 }
 
-export function validateSpec(input: unknown): Result {
+export function validateSpec(input: unknown, opts: ValidateOptions = {}): Result {
   if (!checkSchema(input)) {
     const issues = (checkSchema.errors ?? [])
       .filter((e) => e.keyword !== "if")
@@ -78,7 +93,32 @@ export function validateSpec(input: unknown): Result {
 
   issues.push(...checkEnvelope(spec, layout.boxes));
   issues.push(...checkParts(spec, layout.boxes));
-  return { ok: issues.length === 0, issues, spec };
+
+  const where = resolveSection(spec, opts, issues);
+  issues.push(...checkRules(spec, layout.boxes, where));
+  const checkedAgainst = where && `${where.cemetery.name}, ${where.section.name}`;
+  return { ok: issues.length === 0, issues, spec, checkedAgainst };
+}
+
+/** Works out which section's rules apply. Pushes an issue when the cemetery or section is missing or unknown. */
+function resolveSection(spec: Spec, opts: ValidateOptions, issues: Issue[]): Located | undefined {
+  const cemetery = opts.cemetery ?? spec.job.cemetery;
+  const section = opts.section ?? spec.job.section;
+  if (!cemetery && !section) return undefined;
+  if (!cemetery || !section) {
+    issues.push({
+      code: "section_incomplete",
+      path: cemetery ? "/job/section" : "/job/cemetery",
+      message: `A cemetery and a section are both needed to check section rules; only the ${cemetery ? `cemetery "${cemetery}"` : `section "${section}"`} was given.`,
+    });
+    return undefined;
+  }
+  const found = findSection(cemetery, section);
+  if ("error" in found) {
+    issues.push({ code: "unknown_section", path: "/job", message: found.error });
+    return undefined;
+  }
+  return found;
 }
 
 function checkEnvelope(spec: Spec, boxes: Map<string, Box>): Issue[] {

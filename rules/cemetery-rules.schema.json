@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/magnetoid/monu-ment/rules/cemetery-rules.schema.json",
+  "title": "Cemetery rules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules_version", "units", "general", "cemeteries"],
+  "properties": {
+    "rules_version": { "type": "string" },
+    "units": { "const": "mm" },
+    "note": { "type": "string" },
+    "general": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "rules"],
+      "properties": {
+        "source": { "type": "string" },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+      }
+    },
+    "cemeteries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "source", "sections"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "name": { "type": "string" },
+          "source": { "type": "string" },
+          "sections": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name", "style", "page", "rules"],
+              "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "name": { "type": "string" },
+                "aliases": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+                "style": { "enum": ["beam_lawn", "full_monumental"] },
+                "page": { "type": "integer", "minimum": 1 },
+                "covers": { "type": "array", "items": { "type": "string" } },
+                "rules": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/rule" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "length": { "type": "number", "exclusiveMinimum": 0 },
+    "kinds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "rule": {
+      "oneOf": [
+        {
+          "description": "Every part of these kinds is at least min in one dimension.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "check", "kinds", "dimension", "min", "label"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "check": { "const": "min_size" },
+            "kinds": { "$ref": "#/$defs/kinds" },
+            "dimension": { "enum": ["w", "d", "h"] },
+            "min": { "$ref": "#/$defs/length" },
+            "label": { "type": "string" }
+          }
+        },
+        {
+          "description": "For this number of graves, there is a part of these kinds with exactly this size.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "check", "kinds", "graves", "size", "label"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "check": { "const": "exact_size" },
+            "kinds": { "$ref": "#/$defs/kinds" },
+            "graves": { "enum": ["single", "double"] },
+            "size": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["w", "d", "h"],
+              "properties": {
+                "w": { "$ref": "#/$defs/length" },
+                "d": { "$ref": "#/$defs/length" },
+                "h": { "$ref": "#/$defs/length" }
+              }
+            },
+            "label": { "type": "string" }
+          }
+        },
+        {
+          "description": "Highest point of the monument, including any cross, is at most max above the ground or beam.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "check", "from", "max"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "check": { "const": "max_height" },
+            "from": { "enum": ["ground", "beam"] },
+            "max": { "$ref": "#/$defs/length" }
+          }
+        },
+        {
+          "description": "The monument fits on a plot w side to side and d back to front.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "check", "w", "d"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "check": { "const": "plot" },
+            "w": { "$ref": "#/$defs/length" },
+            "d": { "$ref": "#/$defs/length" }
+          }
+        }
+      ]
+    }
+  }
+}
