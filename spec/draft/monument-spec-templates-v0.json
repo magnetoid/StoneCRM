@@ -1,0 +1,255 @@
+{
+  "schema_version": "0.1-draft",
+  "units": "mm",
+  "note": "Draft built from the drawing PDFs. Dimensions in the two examples are read from the drawings; items under to_confirm are my reading of what a dimension refers to and need checking with the drafter.",
+  "fields": {
+    "job": {
+      "name": "family name",
+      "materials": "list of stones",
+      "cemetery": "not on the drawings today",
+      "section": "not on the drawings today",
+      "graves": "single or double"
+    },
+    "type": "full_monument | headstone_on_base",
+    "envelope": {
+      "length": "front to back",
+      "width": "side to side",
+      "height": "ground or beam to highest point"
+    },
+    "parts": "list of parts, each with kind, size (w, d, h), material and options"
+  },
+  "part_kinds": {
+    "kerb": "box around the grave (full monument)",
+    "ledger": "slab covering the grave (full monument)",
+    "base": "bottom block of a headstone on base",
+    "shrine": "box with glass door built into the base tier",
+    "cap": "slab over the shrine that the headstone stands on",
+    "headstone_base": "tier under the headstone on a full monument",
+    "headstone": "upright slab; outline is plain, wave_top, arched, two_slabs or custom",
+    "cross": "style is plain or budded; placement is on_top, inlaid, applied, line or between_slabs",
+    "lantern_box": "free-standing box with glass doors on the ledger or base",
+    "vase_block": "small block with a vase hole",
+    "plaque": "photo or inscription plaque",
+    "custom": "columns, arches, carvings and other one-off pieces, referenced as a library file"
+  },
+  "usage_in_82_jobs": {
+    "jobs_in_catalog": 82,
+    "by_type": {
+      "Full monument": 43,
+      "Headstone on base": 34,
+      "Other": 5
+    },
+    "double_graves": 7,
+    "shrine_in_base": 23,
+    "lantern_box": 45,
+    "vases": 63,
+    "cross": {
+      "budded": 17,
+      "none": 20,
+      "plain": 37,
+      "other": 3
+    },
+    "headstone_outline": {
+      "canopy": 8,
+      "wave top": 25,
+      "two slabs": 7,
+      "shaped": 7,
+      "plain": 20,
+      "slant": 3,
+      "arched": 3,
+      "carved": 4
+    },
+    "special_work": {
+      "canopy": 9,
+      "none": 55,
+      "shape": 8,
+      "artwork": 2,
+      "carving": 8
+    },
+    "standard_parts_only_of_main_types": "52 of 77"
+  },
+  "examples": {
+    "full_monument_lezes": {
+      "job": {
+        "name": "Lezes",
+        "materials": [
+          "Steel Grey",
+          "Pure White marble"
+        ],
+        "cemetery": null,
+        "section": null,
+        "graves": "single"
+      },
+      "type": "full_monument",
+      "envelope": {
+        "length": 2400,
+        "width": 910,
+        "height": 1520
+      },
+      "parts": [
+        {
+          "kind": "kerb",
+          "size": {
+            "w": 910,
+            "d": 2400,
+            "h": 320
+          },
+          "material": "Steel Grey"
+        },
+        {
+          "kind": "ledger",
+          "size": {
+            "w": 810,
+            "d": 2010,
+            "h": 70
+          },
+          "material": "Steel Grey",
+          "options": {
+            "side_margin": 50
+          }
+        },
+        {
+          "kind": "headstone_base",
+          "size": {
+            "w": 910,
+            "d": 340,
+            "h": 200
+          },
+          "material": "Steel Grey"
+        },
+        {
+          "kind": "headstone",
+          "size": {
+            "w": 775,
+            "d": 120,
+            "h": 730
+          },
+          "material": "Steel Grey",
+          "options": {
+            "outline": "wave_top"
+          }
+        },
+        {
+          "kind": "cross",
+          "size": {
+            "w": 450,
+            "h": 1000
+          },
+          "material": "Pure White marble",
+          "options": {
+            "style": "budded",
+            "placement": "inlaid",
+            "rise_above_headstone": 270
+          }
+        },
+        {
+          "kind": "lantern_box",
+          "size": {
+            "w": 450,
+            "h": 480
+          },
+          "material": "Steel Grey",
+          "options": {
+            "glass_door": true
+          }
+        },
+        {
+          "kind": "vase_block",
+          "size": {
+            "w": 150,
+            "d": 150
+          },
+          "count": 2
+        }
+      ],
+      "to_confirm": [
+        "ledger thickness 70",
+        "headstone base tier 200 high and 340 deep",
+        "cross overall height 1000",
+        "kerb offsets 150 rear and 100 front on the side view",
+        "lantern box depth"
+      ]
+    },
+    "headstone_on_base_karaolis": {
+      "job": {
+        "name": "Karaolis",
+        "materials": [
+          "Blue Pearl"
+        ],
+        "cemetery": null,
+        "section": null,
+        "graves": "single"
+      },
+      "type": "headstone_on_base",
+      "envelope": {
+        "width": 1000,
+        "depth": 380,
+        "height": 1250
+      },
+      "parts": [
+        {
+          "kind": "base",
+          "size": {
+            "w": 1000,
+            "d": 380,
+            "h": 150
+          },
+          "material": "Blue Pearl"
+        },
+        {
+          "kind": "shrine",
+          "size": {
+            "w": 1000,
+            "d": 330,
+            "h": 300
+          },
+          "material": "Blue Pearl",
+          "options": {
+            "door_opening_w": 610,
+            "glass_door": true,
+            "brass_frame": true
+          }
+        },
+        {
+          "kind": "cap",
+          "size": {
+            "w": 1000,
+            "d": 380,
+            "h": 150
+          },
+          "material": "Blue Pearl"
+        },
+        {
+          "kind": "headstone",
+          "size": {
+            "w": 850,
+            "d": 100,
+            "h": 500
+          },
+          "material": "Blue Pearl",
+          "options": {
+            "outline": "wave_top",
+            "wave_rise": 50
+          }
+        },
+        {
+          "kind": "cross",
+          "size": {
+            "w": 140,
+            "h": 150
+          },
+          "material": "Blue Pearl",
+          "options": {
+            "style": "plain",
+            "placement": "on_top"
+          }
+        }
+      ],
+      "to_confirm": [
+        "shrine depth 330",
+        "cross width 140",
+        "vase holes in the base, if any"
+      ]
+    }
+  }
+}

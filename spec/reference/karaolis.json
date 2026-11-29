@@ -1,0 +1,63 @@
+{
+  "schema_version": "0.1.0",
+  "units": "mm",
+  "job": {
+    "name": "Karaolis",
+    "materials": ["Blue Pearl"],
+    "cemetery": null,
+    "section": null,
+    "graves": "single",
+    "drawings": ["KARAOLIS DRAWINGS Updated.pdf"]
+  },
+  "type": "headstone_on_base",
+  "envelope": { "w": 1000, "d": 380, "h": 1250 },
+  "parts": [
+    {
+      "id": "base",
+      "kind": "base",
+      "size": { "w": 1000, "d": 380, "h": 150 },
+      "material": "Blue Pearl",
+      "place": { "on": "ground", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "shrine",
+      "kind": "shrine",
+      "size": { "w": 1000, "d": 330, "h": 300 },
+      "material": "Blue Pearl",
+      "place": { "on": "base", "x": { "from": "center" }, "y": { "from": "back" } },
+      "options": { "door_opening_w": 610, "glass_door": true, "brass_frame": true }
+    },
+    {
+      "id": "cap",
+      "kind": "cap",
+      "size": { "w": 1000, "d": 380, "h": 150 },
+      "material": "Blue Pearl",
+      "place": { "on": "shrine", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "headstone",
+      "kind": "headstone",
+      "size": { "w": 850, "d": 100, "h": 500 },
+      "material": "Blue Pearl",
+      "place": { "on": "cap", "x": { "from": "center" }, "y": { "from": "back", "offset": 5 } },
+      "options": { "outline": "wave_top", "wave_rise": 50 }
+    },
+    {
+      "id": "cross",
+      "kind": "cross",
+      "size": { "w": 140, "d": 50, "h": 150 },
+      "material": "Blue Pearl",
+      "place": { "on": "headstone", "x": { "from": "center" }, "y": { "from": "back", "offset": 15 } },
+      "options": { "style": "plain", "mount": "on_top" }
+    }
+  ],
+  "to_confirm": [
+    { "path": "/parts/1/size/d", "note": "Shrine depth 330, read from the side view on sheet 02." },
+    { "path": "/parts/1/size/w", "note": "Shrine width 1000 comes from the template. The front view on sheet 03 draws the shrine about 905 wide and gives no figure." },
+    { "path": "/parts/4/size/w", "note": "Cross width 140 is the width of its foot on sheet 03. The arms measure 120." },
+    { "path": "/parts/4/size/d", "note": "Cross depth 50, from the 50 mm figure on the side view (sheet 02). Not in the template." },
+    { "path": "/parts/3/place/y/offset", "note": "Headstone set 5 mm in from the back of the cap, from the 5 mm figure on sheet 02." },
+    { "path": "/parts/4/place/y/offset", "note": "Cross set about 15 mm in from the back of the headstone. Scaled from sheet 02; there is no figure." },
+    { "note": "Vase holes in the base, if any." }
+  ]
+}

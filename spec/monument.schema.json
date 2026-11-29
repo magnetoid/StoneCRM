@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/magnetoid/monu-ment/spec/monument.schema.json",
+  "title": "Monument spec",
+  "description": "One monument job. All lengths are millimetres. Axes: x runs side to side (left to right, facing the front), y runs back to front (head end to foot end), z runs up from the ground.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "units", "job", "type", "envelope", "parts"],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "units": { "const": "mm" },
+    "job": { "$ref": "#/$defs/job" },
+    "type": { "enum": ["full_monument", "headstone_on_base"] },
+    "envelope": {
+      "description": "Overall bounding box: w side to side, d back to front, h ground (or beam) to highest point.",
+      "$ref": "#/$defs/size"
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/part" }
+    },
+    "to_confirm": {
+      "description": "Readings the drafter still has to check. path is a JSON pointer into this spec when the note is about one value.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/confirm_item" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "headstone_on_base" } } },
+      "then": {
+        "properties": {
+          "parts": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "enum": ["base", "shrine", "cap", "headstone", "cross", "lantern_box", "vase_block", "plaque", "custom"]
+                }
+              }
+            },
+            "allOf": [
+              { "contains": { "properties": { "kind": { "const": "base" } } } },
+              { "contains": { "properties": { "kind": { "const": "headstone" } } } }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "full_monument" } } },
+      "then": {
+        "properties": {
+          "parts": {
+            "items": {
+              "properties": {
+                "kind": {
+                  "enum": ["kerb", "ledger", "headstone_base", "headstone", "cross", "lantern_box", "vase_block", "plaque", "custom"]
+                }
+              }
+            },
+            "allOf": [
+              { "contains": { "properties": { "kind": { "const": "kerb" } } } },
+              { "contains": { "properties": { "kind": { "const": "headstone" } } } }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "length": { "type": "number", "exclusiveMinimum": 0 },
+    "offset": { "type": "number" },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["w", "d", "h"],
+      "properties": {
+        "w": { "$ref": "#/$defs/length" },
+        "d": { "$ref": "#/$defs/length" },
+        "h": { "$ref": "#/$defs/length" }
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "materials", "cemetery", "section", "graves"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "materials": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+        "cemetery": { "type": ["string", "null"] },
+        "section": { "type": ["string", "null"] },
+        "graves": { "enum": ["single", "double"] },
+        "drawings": {
+          "description": "Drawing sets this spec was read from.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "confirm_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^(/[^/]*)+$" },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "place": {
+      "description": "Where the part sits, relative to the part it stands on. on is \"ground\" or the id of an earlier part. The part's bottom is the top of that part plus z_offset. x and y position the part inside that part's footprint, measured from the named edge (or centre) inward.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["on", "x", "y"],
+      "properties": {
+        "on": { "type": "string", "minLength": 1 },
+        "x": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": { "enum": ["center", "left", "right"] },
+            "offset": { "$ref": "#/$defs/offset" }
+          }
+        },
+        "y": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": { "enum": ["center", "back", "front"] },
+            "offset": { "$ref": "#/$defs/offset" }
+          }
+        },
+        "z_offset": { "$ref": "#/$defs/offset" }
+      }
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "size", "material", "place"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "kind": {
+          "enum": ["kerb", "ledger", "base", "shrine", "cap", "headstone_base", "headstone", "cross", "lantern_box", "vase_block", "plaque", "custom"]
+        },
+        "size": { "$ref": "#/$defs/size" },
+        "material": { "type": "string", "minLength": 1 },
+        "place": { "$ref": "#/$defs/place" },
+        "options": { "type": "object" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "headstone" } } },
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "required": ["outline"],
+                "properties": {
+                  "outline": { "enum": ["plain", "wave_top", "arched", "two_slabs", "custom"] },
+                  "wave_rise": { "$ref": "#/$defs/length" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "cross" } } },
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "required": ["style", "mount"],
+                "properties": {
+                  "style": { "enum": ["plain", "budded"] },
+                  "mount": { "enum": ["on_top", "inlaid", "applied", "line", "between_slabs"] },
+                  "rise_above_headstone": { "$ref": "#/$defs/length" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "shrine" } } },
+          "then": {
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "door_opening_w": { "$ref": "#/$defs/length" },
+                  "glass_door": { "type": "boolean" },
+                  "brass_frame": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ledger" } } },
+          "then": {
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "side_margin": { "type": "number", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "kerb" } } },
+          "then": {
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "head_wall": { "$ref": "#/$defs/length" },
+                  "foot_wall": { "$ref": "#/$defs/length" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "lantern_box" } } },
+          "then": {
+            "properties": {
+              "options": {
+                "additionalProperties": false,
+                "properties": {
+                  "glass_door": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "custom" } } },
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "options": {
+                "required": ["library"],
+                "properties": {
+                  "library": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

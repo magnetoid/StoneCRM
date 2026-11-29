@@ -1,0 +1,96 @@
+{
+  "schema_version": "0.1.0",
+  "units": "mm",
+  "job": {
+    "name": "Lezes",
+    "materials": ["Steel Grey", "Pure White marble"],
+    "cemetery": null,
+    "section": null,
+    "graves": "single",
+    "drawings": ["LEZES DRAWINGS.pdf"]
+  },
+  "type": "full_monument",
+  "envelope": { "w": 910, "d": 2400, "h": 1520 },
+  "parts": [
+    {
+      "id": "kerb",
+      "kind": "kerb",
+      "size": { "w": 910, "d": 2400, "h": 320 },
+      "material": "Steel Grey",
+      "place": { "on": "ground", "x": { "from": "center" }, "y": { "from": "back" } },
+      "options": { "head_wall": 150, "foot_wall": 100 }
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger",
+      "size": { "w": 810, "d": 2010, "h": 70 },
+      "material": "Steel Grey",
+      "place": { "on": "kerb", "x": { "from": "center" }, "y": { "from": "front", "offset": 50 } },
+      "options": { "side_margin": 50 }
+    },
+    {
+      "id": "headstone_base",
+      "kind": "headstone_base",
+      "size": { "w": 910, "d": 340, "h": 200 },
+      "material": "Steel Grey",
+      "place": { "on": "kerb", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "headstone",
+      "kind": "headstone",
+      "size": { "w": 775, "d": 120, "h": 730 },
+      "material": "Steel Grey",
+      "place": { "on": "headstone_base", "x": { "from": "center" }, "y": { "from": "back", "offset": 50 } },
+      "options": { "outline": "wave_top" }
+    },
+    {
+      "id": "cross",
+      "kind": "cross",
+      "size": { "w": 450, "d": 140, "h": 770 },
+      "material": "Pure White marble",
+      "place": {
+        "on": "headstone_base",
+        "x": { "from": "center" },
+        "y": { "from": "back", "offset": 50 },
+        "z_offset": 230
+      },
+      "options": { "style": "budded", "mount": "inlaid", "rise_above_headstone": 270 }
+    },
+    {
+      "id": "lantern_box",
+      "kind": "lantern_box",
+      "size": { "w": 550, "d": 450, "h": 480 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "center" }, "y": { "from": "back", "offset": 1130 } },
+      "options": { "glass_door": true }
+    },
+    {
+      "id": "vase_left",
+      "kind": "vase_block",
+      "size": { "w": 150, "d": 150, "h": 50 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "left", "offset": 80 }, "y": { "from": "front", "offset": 110 } }
+    },
+    {
+      "id": "vase_right",
+      "kind": "vase_block",
+      "size": { "w": 150, "d": 150, "h": 50 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "right", "offset": 80 }, "y": { "from": "front", "offset": 110 } }
+    }
+  ],
+  "to_confirm": [
+    { "path": "/parts/1/size/h", "note": "Ledger thickness 70, from the 70 mm figure on the side view (sheet 02)." },
+    { "path": "/parts/2/size", "note": "Headstone base 200 high and 340 deep. Sheets 02 and 03 draw it as two 100 mm tiers, the upper one narrower and shallower with no figures; it is one block here." },
+    { "path": "/parts/0/options", "note": "Kerb offsets 150 at the head and 100 at the foot on the side view (sheet 02), read here as the end wall lengths. Side wall thickness is not given." },
+    { "path": "/parts/3/options", "note": "Wave rise is not given. The 730 figure on sheet 03 reaches the side corners; the crest behind the cross looks about 50 higher, which would make the headstone about 780 overall." },
+    { "path": "/parts/3/place/y/offset", "note": "Headstone set 50 mm in from the back of the headstone base, from the 50 mm figure on sheet 02." },
+    { "path": "/parts/4/size/h", "note": "The template gave the cross 1000 high. Sheet 03 dimensions the cross itself as 770 with its foot 230 above the headstone base; the 1000 on sheet 02 is the two together." },
+    { "path": "/parts/4/size/d", "note": "Cross depth 140, read as the 120 mm headstone plus the 20 mm the cross stands proud on sheet 02. Not in the template." },
+    { "path": "/parts/5/size", "note": "The template gave the lantern box 450 wide and no depth. The plan (sheet 02) shows 550 across the roof and the side view 450 deep; the body under the roof is narrower." },
+    { "path": "/parts/5/place/y/offset", "note": "Lantern box about 1130 from the head end of the ledger. Scaled from the plan on sheet 02; there is no figure." },
+    { "path": "/parts/6/size/h", "note": "Vase block height 50, from the 50 mm figure beside the vase block on sheet 02. Not in the template." },
+    { "path": "/parts/6/place", "note": "Vase blocks about 80 in from the ledger sides and 110 from its foot end. Scaled from the plan on sheet 02; there is no figure. The same applies to vase_right." },
+    { "path": "/parts/6/material", "note": "Vase block material is not stated. Steel Grey assumed." }
+  ]
+}
