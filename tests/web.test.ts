@@ -71,7 +71,14 @@ describe("form edits", () => {
 });
 
 describe("3D view", () => {
-  const specs = { karaolis: karaolis(), lezes: lezes(), brief01: brief01() };
+  const specs = {
+    karaolis: karaolis(),
+    lezes: lezes(),
+    bouzounis: load("spec/jobs/bouzounis.json"),
+    tzifas: load("spec/jobs/tzifas.json"),
+    sourlango: load("spec/jobs/sourlango.json"),
+    brief01: brief01(),
+  };
 
   // The same check the SketchUp builder must pass: every part's box matches the spec within 1 mm.
   it.each(Object.entries(specs))("draws every part of %s where spec/layout.ts places it, within 1 mm", (_, spec) => {
@@ -212,11 +219,14 @@ describe("spec files for the page", () => {
     expect(() => repoRoot(tmpdir())).toThrow("No spec/monument.schema.json");
   });
 
-  it("lists the reference jobs first", () => {
+  it("lists the reference jobs, then the past jobs", () => {
     const specs = listSpecs(root);
-    expect(specs.slice(0, 2).map((s) => [s.id, s.label])).toEqual([
-      ["reference/karaolis", "Karaolis"],
-      ["reference/lezes", "Lezes"],
+    expect(specs.slice(0, 5).map((s) => [s.group, s.id, s.label])).toEqual([
+      ["Reference jobs", "reference/karaolis", "Karaolis"],
+      ["Reference jobs", "reference/lezes", "Lezes"],
+      ["Past jobs", "job/bouzounis", "Bouzounis"],
+      ["Past jobs", "job/sourlango", "Sourlango"],
+      ["Past jobs", "job/tzifas", "Tzifas"],
     ]);
   });
 

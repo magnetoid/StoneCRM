@@ -23,6 +23,7 @@ which runs the initial test as six sessions. `CLAUDE.md` holds the rules for the
 spec/
   monument.schema.json   JSON Schema (schema_version 0.2.0)
   reference/             Karaolis (headstone on base) and Lezes (full monument)
+  jobs/                  Bouzounis, Tzifas and Sourlango: the past jobs for the test protocol
   draft/                 the v0 templates file the schema started from
   layout.ts              turns relative placements into absolute boxes
   validator.ts           schema check, geometry checks, then cemetery rules
@@ -49,6 +50,7 @@ sketchup.json            MCP config for the SketchUp extension
 npm install
 npm test
 npm run validate -- spec/reference/karaolis.json spec/reference/lezes.json
+npm run validate -- spec/jobs/*.json
 npm run validate -- --list-sections
 npm run validate -- --cemetery rookwood --section anglican_8 spec/reference/lezes.json
 npm run spec-from-brief -- --brief tests/briefs/01.txt --cemetery woronora --section olive_grove
@@ -61,8 +63,8 @@ npm run web:build
 `spec-from-brief` uses the API when `ANTHROPIC_API_KEY` is set, otherwise the signed-in
 `claude` CLI (`--via api` or `--via claude-code` picks one). The API path turns on server-side
 fallbacks: if a safety classifier declines, the API retries on a fallback model.
-`npm run web` starts the preview page at http://localhost:3007. Pick a spec (the reference jobs,
-or anything `npm run test:briefs` drafted), change a size, and the view redraws and the checks
+`npm run web` starts the preview page at http://localhost:3007. Pick a spec (the reference jobs, the
+past jobs, or anything `npm run test:briefs` drafted), change a size, and the view redraws and the checks
 re-run. Build is enabled once the spec has no problems.
 
 `npm run test:briefs` is the session 5 pass test. It calls Claude for all five briefs, so it is

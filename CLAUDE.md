@@ -61,3 +61,9 @@
 - Build writes to `queue/` (see README, "Build queue"). The watcher that calls `build_from_spec`
   belongs to the builder sessions.
 - Type checking: `npm run typecheck` runs tsc on the root project and on web/.
+
+## Project notes (added with the past jobs)
+- `spec/jobs/` holds Bouzounis, Tzifas and Sourlango, read from their drawing sets for the
+  kit's test protocol (section 7). A schema change updates these files too, in the same commit.
+- Values scaled from a sheet with no figure are listed in the job's `to_confirm`. They are
+  readings, not dimensions the builder may correct.

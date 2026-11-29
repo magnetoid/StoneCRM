@@ -34,26 +34,22 @@ function readJson(file: string): unknown {
 const jobName = (spec: unknown) =>
   (spec as { job?: { name?: unknown } } | undefined)?.job?.name;
 
-/** The reference jobs, then any specs the brief test drafted (tests/briefs/out). */
+/** The reference jobs, the past jobs in the test protocol, then any specs the brief test drafted. */
 export function listSpecs(root = repoRoot()): SpecFile[] {
   const out: SpecFile[] = [];
   const sources = [
-    { dir: join(root, "spec", "reference"), group: "Reference jobs", match: /\.json$/ },
-    { dir: join(root, "tests", "briefs", "out"), group: "Drafted from briefs", match: /\.spec\.json$/ },
+    { dir: join(root, "spec", "reference"), group: "Reference jobs", prefix: "reference", match: /\.json$/, brief: false },
+    { dir: join(root, "spec", "jobs"), group: "Past jobs", prefix: "job", match: /\.json$/, brief: false },
+    { dir: join(root, "tests", "briefs", "out"), group: "Drafted from briefs", prefix: "brief", match: /\.spec\.json$/, brief: true },
   ];
-  for (const { dir, group, match } of sources) {
+  for (const { dir, group, prefix, match, brief } of sources) {
     if (!existsSync(/*turbopackIgnore: true*/ dir)) continue;
     for (const name of readdirSync(/*turbopackIgnore: true*/ dir).filter((f) => match.test(f)).sort()) {
       const spec = readJson(join(dir, name));
       if (spec === undefined) continue;
       const base = name.replace(match, "");
       const title = typeof jobName(spec) === "string" ? String(jobName(spec)) : base;
-      out.push({
-        id: `${group === "Reference jobs" ? "reference" : "brief"}/${base}`,
-        group,
-        label: group === "Reference jobs" ? title : `Brief ${base}: ${title}`,
-        spec,
-      });
+      out.push({ id: `${prefix}/${base}`, group, label: brief ? `Brief ${base}: ${title}` : title, spec });
     }
   }
   return out;

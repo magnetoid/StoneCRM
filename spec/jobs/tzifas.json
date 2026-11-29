@@ -1,0 +1,98 @@
+{
+  "schema_version": "0.2.0",
+  "units": "mm",
+  "job": {
+    "name": "Tzifas",
+    "materials": ["Steel Grey", "Gold sandblasted"],
+    "cemetery": null,
+    "section": null,
+    "graves": "single",
+    "drawings": ["TZIFAS DRAWINGS.pdf"]
+  },
+  "type": "full_monument",
+  "envelope": { "w": 905, "d": 2400, "h": 1620 },
+  "parts": [
+    {
+      "id": "kerb",
+      "kind": "kerb",
+      "size": { "w": 905, "d": 2400, "h": 420 },
+      "material": "Steel Grey",
+      "place": { "on": "ground", "x": { "from": "center" }, "y": { "from": "back" } },
+      "options": { "head_wall": 150, "foot_wall": 100 }
+    },
+    {
+      "id": "ledger",
+      "kind": "ledger",
+      "size": { "w": 805, "d": 2010, "h": 70 },
+      "material": "Steel Grey",
+      "place": { "on": "kerb", "x": { "from": "center" }, "y": { "from": "front", "offset": 50 } },
+      "options": { "side_margin": 50 }
+    },
+    {
+      "id": "headstone_base",
+      "kind": "headstone_base",
+      "size": { "w": 895, "d": 340, "h": 150 },
+      "material": "Steel Grey",
+      "place": { "on": "kerb", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "headstone_base_top",
+      "kind": "headstone_base",
+      "size": { "w": 845, "d": 315, "h": 150 },
+      "material": "Steel Grey",
+      "place": { "on": "headstone_base", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "headstone",
+      "kind": "headstone",
+      "size": { "w": 765, "d": 100, "h": 900 },
+      "material": "Steel Grey",
+      "place": { "on": "headstone_base_top", "x": { "from": "center" }, "y": { "from": "back", "offset": 50 } },
+      "options": { "outline": "wave_top", "wave_rise": 50 }
+    },
+    {
+      "id": "cross",
+      "kind": "cross",
+      "size": { "w": 195, "d": 5, "h": 315 },
+      "material": "Gold sandblasted",
+      "place": { "on": "headstone_base_top", "x": { "from": "center" }, "y": { "from": "back", "offset": 145 }, "z_offset": 430 },
+      "options": { "style": "budded", "mount": "line" }
+    },
+    {
+      "id": "lantern_box",
+      "kind": "lantern_box",
+      "size": { "w": 550, "d": 450, "h": 480 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "center" }, "y": { "from": "back", "offset": 1130 } },
+      "options": { "glass_door": true }
+    },
+    {
+      "id": "vase_left",
+      "kind": "vase_block",
+      "size": { "w": 150, "d": 150, "h": 50 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "left", "offset": 100 }, "y": { "from": "front", "offset": 100 } }
+    },
+    {
+      "id": "vase_right",
+      "kind": "vase_block",
+      "size": { "w": 150, "d": 150, "h": 50 },
+      "material": "Steel Grey",
+      "place": { "on": "ledger", "x": { "from": "right", "offset": 100 }, "y": { "from": "front", "offset": 100 } }
+    }
+  ],
+  "to_confirm": [
+    { "path": "/parts/2/size/w", "note": "The headstone base is two tiers, each 150 high (sheets 02 and 03). The lower tier is 895 wide (plan, sheet 02) and 340 deep, taken as centred on the 905 kerb." },
+    { "path": "/parts/3/size/w", "note": "Upper tier width 845 is scaled from the front view on sheet 03; there is no figure. It reads as a 25 mm step each side." },
+    { "path": "/parts/3/size/d", "note": "Upper tier depth 315 is scaled from the side view on sheet 02; there is no figure. It reads as a 25 mm step at the front, flush at the back." },
+    { "path": "/parts/4/options/wave_rise", "note": "Wave rise 50: the headstone is 850 at the sides and 900 at the crest (sheet 03)." },
+    { "path": "/parts/5/material", "note": "The cross is drawn in the same brown as the Sourlango cross, which the Sourlango sheet 03 labels gold sandblasted. These sheets do not say." },
+    { "path": "/parts/5/options/mount", "note": "Mount \"line\" is used here for a cross sandblasted into the headstone face. The templates file does not define the mount values." },
+    { "path": "/parts/5/place/z_offset", "note": "Cross foot about 430 above the bottom of the headstone, scaled from sheet 03; there is no figure." },
+    { "path": "/parts/5/size/d", "note": "Cross depth 5 is a placeholder for the sandblast depth, set into the headstone's front face. The drawing gives none." },
+    { "path": "/parts/6/place/y/offset", "note": "Lantern box 1130 from the head end of the ledger: 2010 - 80 - 350 - 450, where 350 is the plan figure (sheet 02) from the box to the edge of the ledger's flat top and 80 is that bevel, scaled. The side view scales to the same." },
+    { "path": "/parts/7/place", "note": "Vase blocks scale to about 100 in from the ledger's sides and front (sheet 02); there are no figures. Lezes uses 80 and 110. The same applies to vase_right." },
+    { "note": "Glass lantern box door in a brass-coloured frame (sheets 01 and 03). The spec has no field for the frame." },
+    { "note": "The drawings do not name the cemetery or section." }
+  ]
+}
