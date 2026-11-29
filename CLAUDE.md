@@ -38,3 +38,15 @@
   validator, or else the spec's `job.cemetery` and `job.section` (ids from the rules file).
   Height rules measure to the apex, cross included, as both rule books say.
 - The original drawing sets are outside the repo, in ~/Downloads/DESIGNS on the dev Mac.
+
+## Project notes (added after session 5)
+- `npm run spec-from-brief` turns a brief (and optional picture) into a spec with one Claude
+  request. The model's instructions are in `scripts/spec-prompt.md`.
+- A spec drafted from a brief records the source of every number under `parts`: `given`
+  (path and the brief's exact words) or `assumed` (path, value and a reference job's same
+  field, or `computed_from` other traced numbers). `spec/provenance.ts` checks this.
+  The envelope needs no source.
+- The schema sent to the model is derived from `spec/monument.schema.json` by
+  `spec/output-schema.ts`. Do not keep a second copy by hand.
+- `npm run test:briefs` calls Claude for the five briefs in `tests/briefs`. It is opt-in
+  (`RUN_BRIEFS=1`) and not part of `npm test`.

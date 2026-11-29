@@ -14,25 +14,30 @@ which runs the initial test as six sessions. `CLAUDE.md` holds the rules for the
 | 2 | Cemetery rules | done |
 | 3 | SketchUp builder: headstone on base | not started (needs SketchUp Pro) |
 | 4 | SketchUp builder: full monument | not started (needs SketchUp Pro) |
-| 5 | Picture and brief to spec | not started |
+| 5 | Picture and brief to spec | done (live test passed via `claude -p`; API path not run yet, no key) |
 | 6 | Preview page | not started |
 
 ## Layout
 
 ```
 spec/
-  monument.schema.json   JSON Schema (schema_version 0.1.0)
+  monument.schema.json   JSON Schema (schema_version 0.2.0)
   reference/             Karaolis (headstone on base) and Lezes (full monument)
   draft/                 the v0 templates file the schema started from
   layout.ts              turns relative placements into absolute boxes
   validator.ts           schema check, geometry checks, then cemetery rules
   rules.ts               applies rules/cemetery-rules.json to a placed spec
   validate.ts            command-line validator
+  provenance.ts          checks every dimension is given by the brief or assumed
+  output-schema.ts       derives the schema sent to the model from monument.schema.json
+scripts/
+  spec-from-brief.ts     brief (and picture) to spec: one Claude request, then the checks
+  spec-prompt.md         the instructions the model gets
 rules/                   cemetery rules as data, with their own JSON Schema
 library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js preview page (session 6)
-tests/                   test suite, briefs and expected results
+tests/                   test suite; tests/briefs holds the five briefs and what each must produce
 sketchup.json            MCP config for the SketchUp extension
 ```
 
@@ -44,4 +49,13 @@ npm test
 npm run validate -- spec/reference/karaolis.json spec/reference/lezes.json
 npm run validate -- --list-sections
 npm run validate -- --cemetery rookwood --section anglican_8 spec/reference/lezes.json
+npm run spec-from-brief -- --brief tests/briefs/01.txt --cemetery woronora --section olive_grove
+npm run spec-from-brief -- --brief tests/briefs/05.txt --image tests/briefs/05.png --cemetery rookwood --section eastern_orthodox --out spec.json
+npm run test:briefs
 ```
+
+`spec-from-brief` uses the API when `ANTHROPIC_API_KEY` is set, otherwise the signed-in
+`claude` CLI (`--via api` or `--via claude-code` picks one). The API path turns on server-side
+fallbacks: if a safety classifier declines, the API retries on a fallback model.
+`npm run test:briefs` is the session 5 pass test. It calls Claude for all five briefs, so it is
+not part of `npm test`, and it writes each spec and its problems to `tests/briefs/out/`.

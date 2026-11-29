@@ -8,3 +8,4 @@ dist/
 !.env.example
 queue/
 exports/
+tests/briefs/out/

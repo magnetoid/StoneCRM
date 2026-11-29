@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "units", "job", "type", "envelope", "parts"],
   "properties": {
-    "schema_version": { "const": "0.1.0" },
+    "schema_version": { "const": "0.2.0" },
     "units": { "const": "mm" },
     "job": { "$ref": "#/$defs/job" },
     "type": { "enum": ["full_monument", "headstone_on_base"] },
@@ -24,6 +24,16 @@
       "description": "Readings the drafter still has to check. path is a JSON pointer into this spec when the note is about one value.",
       "type": "array",
       "items": { "$ref": "#/$defs/confirm_item" }
+    },
+    "given": {
+      "description": "Numbers the brief states. quote is the brief's own words, and it contains the number.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/given_item" }
+    },
+    "assumed": {
+      "description": "Numbers the brief does not give: taken from the same field of a reference job, or computed from other numbers in the spec.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/assumed_item" }
     }
   },
   "allOf": [
@@ -98,12 +108,52 @@
         }
       }
     },
+    "pointer": { "type": "string", "pattern": "^(/[^/]*)+$" },
     "confirm_item": {
       "type": "object",
       "additionalProperties": false,
       "required": ["note"],
       "properties": {
-        "path": { "type": "string", "pattern": "^(/[^/]*)+$" },
+        "path": { "$ref": "#/$defs/pointer" },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "given_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "quote"],
+      "properties": {
+        "path": { "$ref": "#/$defs/pointer" },
+        "quote": { "type": "string", "minLength": 1 }
+      }
+    },
+    "assumed_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "value", "source"],
+      "properties": {
+        "path": { "$ref": "#/$defs/pointer" },
+        "value": { "type": "number" },
+        "source": { "anyOf": [{ "$ref": "#/$defs/reference_source" }, { "$ref": "#/$defs/computed_source" }] }
+      }
+    },
+    "reference_source": {
+      "description": "The same field in a reference job, e.g. job karaolis, path /parts/3/size/d.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["job", "path"],
+      "properties": {
+        "job": { "type": "string", "minLength": 1 },
+        "path": { "$ref": "#/$defs/pointer" }
+      }
+    },
+    "computed_source": {
+      "description": "Worked out from other numbers in this spec; note shows the arithmetic.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["computed_from", "note"],
+      "properties": {
+        "computed_from": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pointer" } },
         "note": { "type": "string", "minLength": 1 }
       }
     },

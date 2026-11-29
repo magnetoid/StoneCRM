@@ -1,0 +1,16 @@
+{
+  "cemetery": "woronora",
+  "section": "olive_grove",
+  "type": "headstone_on_base",
+  "include": ["base", "shrine", "cap", "headstone"],
+  "exclude": ["cross"],
+  "values": [
+    { "kind": "base", "field": "/size", "value": { "w": 1000, "d": 380, "h": 150 } },
+    { "kind": "shrine", "field": "/size/h", "value": 300 },
+    { "kind": "shrine", "field": "/options/door_opening_w", "value": 600 },
+    { "kind": "cap", "field": "/size/h", "value": 150 },
+    { "kind": "headstone", "field": "/size", "value": { "w": 900, "d": 100, "h": 650 } },
+    { "kind": "headstone", "field": "/options/outline", "value": "wave_top" },
+    { "path": "/envelope/h", "value": 1250 }
+  ]
+}

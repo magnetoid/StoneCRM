@@ -1,0 +1,56 @@
+{
+  "cemetery": "rookwood",
+  "section": "anglican_8",
+  "type": "full_monument",
+  "include": [
+    "kerb",
+    "ledger",
+    "headstone_base",
+    "headstone",
+    "lantern_box",
+    "vase_block"
+  ],
+  "exclude": [
+    "cross"
+  ],
+  "values": [
+    {
+      "kind": "kerb",
+      "field": "/size",
+      "value": {
+        "w": 1065,
+        "d": 2400,
+        "h": 320
+      }
+    },
+    {
+      "kind": "ledger",
+      "field": "/options/side_margin",
+      "value": 50
+    },
+    {
+      "kind": "headstone_base",
+      "field": "/size/h",
+      "value": 150
+    },
+    {
+      "kind": "headstone",
+      "field": "/size/w",
+      "value": 950
+    },
+    {
+      "kind": "headstone",
+      "field": "/size/h",
+      "value": 1000
+    },
+    {
+      "kind": "headstone",
+      "field": "/options/outline",
+      "value": "plain"
+    },
+    {
+      "path": "/envelope/h",
+      "value": 1470
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "cemetery": "woronora",
+  "section": "olive_grove",
+  "type": "headstone_on_base",
+  "include": ["base", "headstone", "cross"],
+  "exclude": ["shrine"],
+  "materials_include": ["Black Galaxy"],
+  "values": [
+    { "kind": "cross", "field": "/options/style", "value": "plain" }
+  ]
+}

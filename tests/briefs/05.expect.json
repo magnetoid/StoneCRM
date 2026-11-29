@@ -1,0 +1,15 @@
+{
+  "image": "05.png",
+  "cemetery": "rookwood",
+  "section": "eastern_orthodox",
+  "type": "full_monument",
+  "include": ["kerb", "ledger", "headstone_base", "headstone", "cross", "lantern_box", "vase_block"],
+  "exclude": [],
+  "materials_include": ["Pure White"],
+  "values": [
+    { "kind": "kerb", "field": "/size/w", "value": 910 },
+    { "kind": "kerb", "field": "/size/d", "value": 2400 },
+    { "kind": "cross", "field": "/options/style", "value": "budded" },
+    { "path": "/envelope/h", "value": 1700 }
+  ]
+}

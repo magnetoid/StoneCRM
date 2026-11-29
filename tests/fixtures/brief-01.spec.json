@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.2.0",
+  "units": "mm",
+  "job": {
+    "name": "Bouzounis",
+    "materials": ["Blue Pearl"],
+    "cemetery": "woronora",
+    "section": "olive_grove",
+    "graves": "single"
+  },
+  "type": "headstone_on_base",
+  "envelope": { "w": 1000, "d": 380, "h": 1250 },
+  "parts": [
+    {
+      "id": "base",
+      "kind": "base",
+      "size": { "w": 1000, "d": 380, "h": 150 },
+      "material": "Blue Pearl",
+      "place": { "on": "ground", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "shrine",
+      "kind": "shrine",
+      "size": { "w": 1000, "d": 330, "h": 300 },
+      "material": "Blue Pearl",
+      "place": { "on": "base", "x": { "from": "center" }, "y": { "from": "back" } },
+      "options": { "door_opening_w": 600, "glass_door": true, "brass_frame": true }
+    },
+    {
+      "id": "cap",
+      "kind": "cap",
+      "size": { "w": 1000, "d": 380, "h": 150 },
+      "material": "Blue Pearl",
+      "place": { "on": "shrine", "x": { "from": "center" }, "y": { "from": "back" } }
+    },
+    {
+      "id": "headstone",
+      "kind": "headstone",
+      "size": { "w": 900, "d": 100, "h": 650 },
+      "material": "Blue Pearl",
+      "place": { "on": "cap", "x": { "from": "center" }, "y": { "from": "back", "offset": 5 } },
+      "options": { "outline": "wave_top", "wave_rise": 50 }
+    }
+  ],
+  "to_confirm": [
+    { "path": "/parts/1/size/w", "note": "Shrine width taken from Karaolis." },
+    { "path": "/parts/3/options/wave_rise", "note": "Wave rise taken from Karaolis; the brief says wave top only." }
+  ],
+  "given": [
+    { "path": "/parts/0/size/w", "quote": "Base 1000 x 380 x 150" },
+    { "path": "/parts/0/size/d", "quote": "Base 1000 x 380 x 150" },
+    { "path": "/parts/0/size/h", "quote": "Base 1000 x 380 x 150" },
+    { "path": "/parts/1/size/h", "quote": "300 high" },
+    { "path": "/parts/1/options/door_opening_w", "quote": "a 600 wide door opening" },
+    { "path": "/parts/2/size/h", "quote": "A cap 150 thick" },
+    { "path": "/parts/3/size/w", "quote": "Headstone 900 wide, 100 thick and 650 high" },
+    { "path": "/parts/3/size/d", "quote": "Headstone 900 wide, 100 thick and 650 high" },
+    { "path": "/parts/3/size/h", "quote": "Headstone 900 wide, 100 thick and 650 high" },
+    { "path": "/envelope/h", "quote": "Overall height 1250" }
+  ],
+  "assumed": [
+    { "path": "/parts/1/size/w", "value": 1000, "source": { "job": "karaolis", "path": "/parts/1/size/w" } },
+    { "path": "/parts/1/size/d", "value": 330, "source": { "job": "karaolis", "path": "/parts/1/size/d" } },
+    { "path": "/parts/2/size/w", "value": 1000, "source": { "job": "karaolis", "path": "/parts/2/size/w" } },
+    { "path": "/parts/2/size/d", "value": 380, "source": { "job": "karaolis", "path": "/parts/2/size/d" } },
+    { "path": "/parts/3/place/y/offset", "value": 5, "source": { "job": "karaolis", "path": "/parts/3/place/y/offset" } },
+    { "path": "/parts/3/options/wave_rise", "value": 50, "source": { "job": "karaolis", "path": "/parts/3/options/wave_rise" } }
+  ]
+}

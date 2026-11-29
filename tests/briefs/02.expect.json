@@ -1,0 +1,16 @@
+{
+  "cemetery": "rookwood",
+  "section": "eastern_orthodox",
+  "type": "full_monument",
+  "include": ["kerb", "ledger", "headstone_base", "headstone", "lantern_box", "vase_block"],
+  "exclude": ["cross"],
+  "values": [
+    { "kind": "kerb", "field": "/size", "value": { "w": 905, "d": 2400, "h": 420 } },
+    { "kind": "ledger", "field": "/size/h", "value": 70 },
+    { "kind": "ledger", "field": "/options/side_margin", "value": 50 },
+    { "kind": "headstone_base", "field": "/size/h", "value": 300 },
+    { "kind": "headstone", "field": "/size/w", "value": 850 },
+    { "kind": "headstone", "field": "/size/h", "value": 900 },
+    { "path": "/envelope", "value": { "w": 905, "d": 2400, "h": 1620 } }
+  ]
+}

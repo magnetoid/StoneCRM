@@ -34,6 +34,18 @@ export type Spec = {
   envelope: Size;
   parts: Part[];
   to_confirm?: { path?: string; note: string }[];
+  given?: Given[];
+  assumed?: Assumed[];
+};
+
+/** A number the brief states; quote is the brief's own words. */
+export type Given = { path: string; quote: string };
+
+/** A number the brief does not give: from a reference job's same field, or computed from other numbers. */
+export type Assumed = {
+  path: string;
+  value: number;
+  source: { job: string; path: string } | { computed_from: string[]; note: string };
 };
 
 /** Axis-aligned box: x side to side, y back to front, z up. */
