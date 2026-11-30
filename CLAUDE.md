@@ -75,3 +75,13 @@
 - Do not hand-style buttons, inputs or selects. `web/app/globals.css` holds the theme and the
   page's own structure only (layout, drawing-sheet frame, title block). The page is light only.
 - The design for the coming steps is `docs/superpowers/specs/2026-11-30-janus-in-app-design.md`.
+
+## Project notes (added with step 2, menu and chat)
+- Every page sits in the root layout beside the app menu (shadcn `sidebar`, `web/app/app-menu.tsx`).
+  Add a page to `MENU_ITEMS` in `web/lib/menu.ts` only once it exists; `tests/menu.test.ts` checks.
+- The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
+  not media queries, so they measure the space beside the menu.
+- `/api/janus/chat` passes chat messages to the app's own Janus (`JANUS_URL`, default port 8643) with
+  `JANUS_API_KEY`. The key and address stay on the server; pages only learn whether a key is set.
+  Never point anything at the owner's personal Janus on port 8642.
+- Test against `tests/stand-in-janus.ts`, never a real Janus.

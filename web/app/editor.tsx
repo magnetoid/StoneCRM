@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Loaded = { key: string; label: string; original: Spec; count: number };
@@ -126,16 +127,19 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
 
   return (
     <div className="app">
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-border bg-card px-5 py-3 max-[760px]:px-4">
-        <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Monument preview</h1>
-        <div className="flex flex-wrap items-center gap-2.5 max-[760px]:w-full">
-          <div className="flex min-w-0 items-center gap-2 max-[760px]:w-full">
+      <header className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+        <div className="flex items-center gap-2">
+          <SidebarTrigger className="-ml-1.5" />
+          <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Monument preview</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 @max-[760px]:w-full">
+          <div className="flex min-w-0 items-center gap-2 @max-[760px]:w-full">
             <Label htmlFor="spec-select" className="text-[0.8125rem] font-normal text-muted-foreground">
               Spec
             </Label>
             <NativeSelect
               id="spec-select"
-              className="min-w-0 max-[760px]:flex-1"
+              className="min-w-0 @max-[760px]:flex-1"
               value={loaded?.key.startsWith("file/") ? "" : (loaded?.key ?? "")}
               onChange={(e) => chooseSpec(e.target.value)}
             >
@@ -173,11 +177,11 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
       </header>
 
       {!spec ? (
-        <main className="grid place-items-center p-10 text-muted-foreground">
+        <div className="grid place-items-center p-10 text-muted-foreground">
           <p>No spec files found in spec/reference. Open a spec file to start.</p>
-        </main>
+        </div>
       ) : (
-        <main className="workspace">
+        <div className="workspace">
           <section className="panel form-panel" aria-labelledby="sizes-title">
             <h2 id="sizes-title" className="mb-3 flex items-baseline gap-2.5 font-heading text-[1.1875rem] font-semibold">
               Sizes <span className="font-sans text-[0.8125rem] font-normal text-muted-foreground">mm</span>
@@ -341,7 +345,7 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
               </div>
             )}
           </section>
-        </main>
+        </div>
       )}
     </div>
   );
