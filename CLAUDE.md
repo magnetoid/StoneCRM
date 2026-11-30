@@ -85,3 +85,11 @@
   `JANUS_API_KEY`. The key and address stay on the server; pages only learn whether a key is set.
   Never point anything at the owner's personal Janus on port 8642.
 - Test against `tests/stand-in-janus.ts`, never a real Janus.
+
+## Project notes (added with the dashboards)
+- `/dashboard` shows each role's start page: Owner, Office, Drafter, Site and installation,
+  Production and ordering. The rules are in `web/lib/crm/dashboard.ts`; "Viewing as" stands in
+  for logins until they exist. There is no database yet.
+- The jobs in `web/lib/crm/sample.ts` are invented. Never copy real clients from the company's
+  files into the repo, tests or sample data; monu.aispona.com is public with no login.
+- Drafter, site and production never see prices or payments (`tests/crm-dashboard.test.ts` checks).

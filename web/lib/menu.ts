@@ -1,6 +1,7 @@
 // The app's left menu. List a page here only once it exists (tests/menu.test.ts checks).
 
 export const MENU_ITEMS = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/", label: "Editor" },
   { href: "/library", label: "Library" },
   { href: "/janus", label: "Janus" },
