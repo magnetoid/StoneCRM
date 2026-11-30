@@ -13,6 +13,7 @@ describe("app menu", () => {
       ["/", "Editor", "editor"],
       ["/library", "Library", "library"],
       ["/janus", "Janus", "janus"],
+      ["/users", "Users", "users"],
     ]);
     for (const item of MENU_ITEMS) {
       const page = join(root, "web", "app", item.href === "/" ? "" : item.href, "page.tsx");
@@ -22,7 +23,8 @@ describe("app menu", () => {
 
   it("shows each role only the pages it may use", () => {
     const labels = (role: Parameters<typeof menuFor>[0]) => menuFor(role).map((i) => i.label);
-    for (const role of ["owner", "office", "drafter"] as const) {
+    expect(labels("owner")).toEqual(["Dashboard", "Editor", "Library", "Janus", "Users"]);
+    for (const role of ["office", "drafter"] as const) {
       expect(labels(role), role).toEqual(["Dashboard", "Editor", "Library", "Janus"]);
     }
     for (const role of ["site", "production"] as const) expect(labels(role), role).toEqual(["Dashboard"]);

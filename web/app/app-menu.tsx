@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Library, LogOut, MessageSquare, PencilRuler } from "lucide-react";
+import { LayoutDashboard, Library, LogOut, MessageSquare, PencilRuler, UserCog } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +20,13 @@ import type { Role } from "../lib/crm/dashboard.ts";
 import { isCurrent, menuFor } from "../lib/menu.ts";
 import { signOut } from "./sign-out";
 
-const ICONS = { "/dashboard": LayoutDashboard, "/": PencilRuler, "/library": Library, "/janus": MessageSquare } as const;
+const ICONS = {
+  "/dashboard": LayoutDashboard,
+  "/": PencilRuler,
+  "/library": Library,
+  "/janus": MessageSquare,
+  "/users": UserCog,
+} as const;
 
 /** The menu down the left side of every page: the pages this person's role may open, and who is signed in. */
 export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; roleLabel: string }) {

@@ -4,13 +4,14 @@
 import type { Role } from "./crm/dashboard.ts";
 import { can, type Use } from "./auth/roles.ts";
 
-export type MenuItem = { href: "/dashboard" | "/" | "/library" | "/janus"; label: string; use: Use };
+export type MenuItem = { href: "/dashboard" | "/" | "/library" | "/janus" | "/users"; label: string; use: Use };
 
 export const MENU_ITEMS: readonly MenuItem[] = [
   { href: "/dashboard", label: "Dashboard", use: "dashboard" },
   { href: "/", label: "Editor", use: "editor" },
   { href: "/library", label: "Library", use: "library" },
   { href: "/janus", label: "Janus", use: "janus" },
+  { href: "/users", label: "Users", use: "users" },
 ];
 
 /** The menu items someone with `role` may open. */
