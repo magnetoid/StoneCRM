@@ -37,11 +37,16 @@ scripts/
 rules/                   cemetery rules as data, with their own JSON Schema
 library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
-web/                     Next.js preview page (session 6)
-  app/                   the page, the 3D view (three.js) and the Build action
+web/                     Next.js app (session 6 onward), with a menu down the left on every page
+  app/                   the editor (/), its 3D view (three.js) and Build action, the app menu
+  app/janus/             the Janus chat page (/janus)
+  app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
   components/ui/         shadcn/ui components (style base-nova, Tailwind CSS 4)
-  lib/                   form edits, the 3D scene, the queue writer, spec file listing
+  hooks/                 shadcn's phone-width hook, used by the menu
+  lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
+  lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce
+  stand-in-janus.ts      a fake Janus for tests and browser checks (never the real one)
 components.json          shadcn/ui config (at the root, where package.json is)
 docs/superpowers/        design and plan documents
 sketchup.json            MCP config for the SketchUp extension
@@ -66,9 +71,27 @@ npm run web:build
 `spec-from-brief` uses the API when `ANTHROPIC_API_KEY` is set, otherwise the signed-in
 `claude` CLI (`--via api` or `--via claude-code` picks one). The API path turns on server-side
 fallbacks: if a safety classifier declines, the API retries on a fallback model.
-`npm run web` starts the preview page at http://localhost:3007. Pick a spec (the reference jobs, the
+`npm run web` starts the app at http://localhost:3007, with a menu down the left: Editor and
+Janus. In the editor, pick a spec (the reference jobs, the
 past jobs, or anything `npm run test:briefs` drafted), change a size, and the view redraws and the checks
 re-run. Build is enabled once the spec has no problems.
+
+## Janus chat
+
+The Janus page (`/janus`) talks to the app's own Janus, never the owner's personal one. The
+browser posts to `/api/janus/chat`, and the server passes the message on with the app's
+instructions (`web/lib/janus/instructions.md`) and streams the reply back. Two settings, read
+only on the server (put them in `web/.env.local` for `npm run web`):
+
+| Setting | What |
+| --- | --- |
+| `JANUS_URL` | The app's Janus. Default `http://127.0.0.1:8643`. |
+| `JANUS_API_KEY` | Its API key. Without it the chat page says Janus isn't set up, and the rest of the app works as usual. |
+
+A message can carry one picture: png, jpg or webp, up to 10 MB. The conversation is kept in the
+browser, text only. For now Janus can talk and look at pictures, but can't read or change jobs.
+To try the page without a Janus, run the stand-in (`npx tsx tests/stand-in-janus.ts 8699`) and set
+`JANUS_URL=http://127.0.0.1:8699` and any `JANUS_API_KEY`.
 
 `npm run test:briefs` is the session 5 pass test. It calls Claude for all five briefs, so it is
 not part of `npm test`, and it writes each spec and its problems to `tests/briefs/out/`.
