@@ -1,10 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { POST } from "../web/app/api/janus/chat/route.ts";
 import { CUT_OFF, janusConfig } from "../web/lib/janus/chat.ts";
 import { MAX_PICTURE_BYTES, checkPicture } from "../web/lib/janus/picture.ts";
 import { startStandInJanus, type StandInReply } from "./stand-in-janus.ts";
+import { allow } from "../web/lib/auth/guard.ts";
+
+// The route asks the guard who is signed in; these tests stand in a drafter, or a refusal.
+vi.mock("../web/lib/auth/guard.ts", () => ({ allow: vi.fn() }));
+const signedIn = { ok: true, user: { id: "u1", name: "Dana", email: "drafter@monument.test", role: "drafter" } } as const;
 
 const KEY = "test-key-123";
 const SESSION = "0b6f7c1e-2d4a-4c55-9f1e-5c3a2b1d0e9f";
@@ -23,6 +28,7 @@ let reply: StandInReply = {};
 const saved = { url: process.env.JANUS_URL, key: process.env.JANUS_API_KEY };
 
 beforeEach(async () => {
+  vi.mocked(allow).mockResolvedValue(signedIn);
   reply = {};
   janus = await startStandInJanus(() => reply);
   process.env.JANUS_URL = janus.url;
@@ -38,6 +44,21 @@ afterEach(async () => {
 });
 
 describe("chat route", () => {
+  it("refuses a visitor who isn't signed in", async () => {
+    vi.mocked(allow).mockResolvedValue({ ok: false, status: 401 });
+    const response = await send({});
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Sign in first." });
+    expect(janus.requests).toHaveLength(0);
+  });
+
+  it("refuses a role that can't use Janus", async () => {
+    vi.mocked(allow).mockResolvedValue({ ok: false, status: 403 });
+    const response = await send({});
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "Your role can't use Janus." });
+  });
+
   it("streams Janus's reply text back", async () => {
     const res = await send({});
     expect(res.status).toBe(200);

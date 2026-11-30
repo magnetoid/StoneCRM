@@ -1,6 +1,7 @@
 // The chat page posts here. This route checks the message and passes it to the app's own Janus.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { allow } from "../../../../lib/auth/guard.ts";
 import { forwardChat, janusConfig, type ChatInput } from "../../../../lib/janus/chat.ts";
 import { MAX_PICTURE_BYTES, PICTURE_TYPES, checkPicture } from "../../../../lib/janus/picture.ts";
 import { repoRoot } from "../../../../lib/specs.ts";
@@ -42,6 +43,9 @@ async function readForm(request: Request): Promise<FormData | "too big" | null> 
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const access = await allow("janus");
+  if (!access.ok) return refuse(access.status, access.status === 401 ? "Sign in first." : "Your role can't use Janus.");
+
   const form = await readForm(request);
   if (form === "too big") return refuse(413, TOO_BIG);
   if (!form) return refuse(400, "Type a message or add a picture.");

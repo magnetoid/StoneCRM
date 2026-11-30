@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { requirePage } from "../../lib/auth/guard.ts";
 
 export const metadata: Metadata = { title: "Library" };
 
 // A placeholder for now: the finished jobs the system learns from will be listed here.
-export default function LibraryPage() {
+export default async function LibraryPage() {
+  await requirePage("library");
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">

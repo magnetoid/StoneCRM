@@ -27,7 +27,16 @@ const partIndex = (path?: string) => {
 };
 const words = (s: string) => s.replace(/_/g, " ");
 
-export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder: string }) {
+export function Editor({
+  specs,
+  queueFolder,
+  canBuild,
+}: {
+  specs: SpecFile[];
+  queueFolder: string;
+  /** Only the owner and the drafter may send a design to SketchUp. */
+  canBuild: boolean;
+}) {
   const usable = useMemo(() => specs.filter((s) => looksLikeSpec(s.spec)), [specs]);
   const counter = useRef(0);
   const first = usable[0];
@@ -299,6 +308,7 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
               )}
             </div>
 
+            {canBuild && (
             <div className="mt-[22px] mb-[26px] grid gap-2">
               <Separator className="mb-2.5 bg-foreground" />
               <Button
@@ -328,6 +338,7 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
                 </ul>
               )}
             </div>
+            )}
 
             {(spec.to_confirm?.length ?? 0) > 0 && (
               <div>
