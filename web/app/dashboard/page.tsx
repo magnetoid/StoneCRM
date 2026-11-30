@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requirePage } from "../../lib/auth/guard.ts";
 import { can } from "../../lib/auth/roles.ts";
+import { dataFor } from "../../lib/crm/dashboard.ts";
 import { sampleData } from "../../lib/crm/sample.ts";
 import { DashboardView } from "./dashboard-view";
 
@@ -19,7 +20,7 @@ export default async function DashboardPage() {
   // No database yet: made-up jobs stand in for the company's real ones.
   return (
     <DashboardView
-      data={sampleData(today)}
+      data={dataFor(user.role, sampleData(today))}
       today={today}
       role={user.role}
       canSwitch={can(user.role, "switch-role")}

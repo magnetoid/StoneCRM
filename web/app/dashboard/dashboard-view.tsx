@@ -20,14 +20,13 @@ import {
   dashboard,
   money,
   paid,
+  seesMoney,
   type ContainerRow,
   type CrmData,
   type Job,
   type List,
   type Role,
 } from "../../lib/crm/dashboard.ts";
-
-const SEES_MONEY: Role[] = ["owner", "office"];
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
 const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -280,7 +279,7 @@ function JobSheet({ job, role, today, onClose }: { job: Job | null; role: Role; 
                 ]}
               />
               <Facts title="Progress" rows={tracks.map(([k, v, d]) => [k, d ? `${v} · ${date(d)}` : v])} />
-              {SEES_MONEY.includes(role) && (
+              {seesMoney(role) && (
                 <Facts
                   title="Money"
                   rows={[
