@@ -1,14 +1,14 @@
 # Janus inside the monument app: design
 
-Date: 2026-11-30. Status: for the owner's approval.
+Date: 2026-11-30. Status: approved. Amended the same day, for the owner's approval: the app
+menu, the chat as a page (sections 6, 8 and 9), and the order of the steps.
 
 ## Intent
 
 The owner wants Janus to work alongside people inside the web app. Janus should see everything
-the app holds and use every feature the app has, through a chat that opens in its own browser
-window. The main case: someone attaches a generated concept picture of a monument, and Janus
-drafts the spec, checks it, saves it and sends it to build. The person then downloads the
-SketchUp file from the same window.
+the app holds and use every feature the app has, through a chat page in the app. The main case:
+someone attaches a generated concept picture of a monument, and Janus drafts the spec, checks it,
+saves it and sends it to build. The person then downloads the SketchUp file from the same page.
 
 Janus is an addition, not a requirement. The whole flow works in the app without Janus: a
 person can start a job from a picture and a description, save it, change it, build it and
@@ -27,7 +27,11 @@ stops at the queue until a SketchUp machine picks it up.
 - Janus works inside the app, in the browser. People never use it as a separate program.
 - Janus can reach all of the app's data and every feature.
 - Janus acts right away when someone asks in the chat. There is no approval step.
-- The chat opens in its own window, next to the editor.
+- The whole app has a menu down the left side. The editor is one page and the Janus chat is
+  another. This replaces the earlier choice of a chat in its own window.
+- Later, Janus becomes a panel that slides out on whatever page you are on and works on that
+  page. That is not one of this design's steps, but the chat is built so it can move into that
+  panel.
 - The SketchUp file can be downloaded from the chat.
 - The UI uses shadcn/ui.
 - Of three approaches, Janus uses the app's own tools through a door the app owns (see Approaches).
@@ -45,12 +49,13 @@ stops at the queue until a SketchUp machine picks it up.
    - after Build, the build's status and a Download SketchUp file button
 4. A door for Janus that lets it use every app feature: read, draft, change, check, save, build,
    follow the build and get the file.
-5. A chat window. You can attach pictures in it, it shows the jobs Janus touched as cards, and it
+5. A chat page. You can attach pictures in it, it shows the jobs Janus touched as cards, and it
    downloads the SketchUp file.
-6. The editor and the chat window stay in step. When Janus changes the job that is open in the
-   editor, the editor shows it.
+6. When Janus changes a job, the editor shows the new version the next time it opens the job or
+   regains focus.
 7. A written hand-off for the SketchUp side: where finished files go, so sessions 3 and 4 can
    write them there.
+8. A menu down the left side of every page.
 
 ## Non-goals
 
@@ -115,7 +120,7 @@ These are failures even if everything else works:
 Whichever way, the flow itself is built into the app first and works without Janus.
 
 1. **Janus uses the app's tools through a door the app owns. Chosen.**
-   - The chat window talks to Janus through the app's server.
+   - The chat page talks to Janus through the app's server.
    - Janus does the work by calling the app's tools, which are thin wrappers over the code the
      editor already uses.
    - This is the same pattern as Janus in Roveki.
@@ -280,30 +285,37 @@ This defines the contract that sessions 3 and 4 will meet.
   - never state a dimension it didn't get from a tool
   - crosses, columns, carvings and lettering come from the parts library
 
-### 6. The chat window
+### 6. The chat page
 
-- **Opening it.**
-  - The page is `/janus` in `web/`.
-  - The editor's Janus button opens it with `window.open(url, "janus")`, so the same window is
-    reused.
-  - It can also be opened directly.
+- **Where.** The page is `/janus` in `web/`, reached from the left menu (section 9).
+- **One component.** The conversation, the message box and the sending code are one component,
+  so the later slide-out panel can reuse it unchanged.
 - **Layout.**
-  - The conversation, with Janus's replies streamed as they arrive.
-  - A message box that takes pictures from a file picker, a paste or a drop.
+  - The conversation, with Janus's replies streamed as they arrive. Replies show as plain text
+    with their line breaks kept (my call; formatted text can come later).
+  - A message box that takes a picture from a file picker, a paste or a drop: png, jpg or webp,
+    up to 10 MB, one per message (my call).
   - A "New chat" button.
+- **Kept on reload** (my call). The browser's localStorage holds the conversation id and the
+  messages shown, text only. After a reload, a sent picture shows as "Picture attached". New chat
+  clears both and starts a new id.
 - **Sending.** The browser posts to the app's route `/api/janus/chat`. That route:
-  1. saves any picture to `data/uploads`, and records the message with its id (see Saved jobs)
+  1. refuses a picture of the wrong type or over 10 MB
   2. calls Janus's `/v1/chat/completions` with streaming. The picture goes as a `data:image/…`
-     URL, so Janus sees it, with a line naming the message id, so Janus can pass it to
-     `draft_spec`.
-  3. sends `X-Janus-Session-Id`, one id per conversation, kept in the window's localStorage
+     URL, so Janus sees it.
+  3. sends `X-Janus-Session-Id`, the conversation id
   4. adds a short system message from `web/lib/janus/instructions.md` that says what the app is
-     and how to use its tools
-  5. streams the reply back
+     and how to use its tools. Until Janus's door exists, it says instead that Janus can talk and
+     look at pictures but can't yet read or change jobs, so Janus says so rather than make up a
+     dimension.
+  5. streams the reply text back
 
   `JANUS_URL` (by default `http://127.0.0.1:8643`) and `JANUS_API_KEY` stay on the server.
-- **Job cards.**
-  - After each reply, the window asks the app which jobs Janus changed since the message was
+- **Once the job store exists** (section 2), the route also saves each picture to `data/uploads`
+  and records each message with an id, and the line naming that id goes to Janus with the
+  message, so Janus can pass it to `draft_spec`.
+- **Job cards.** These come with Janus's door (section 5).
+  - After each reply, the page asks the app which jobs Janus changed since the message was
     sent, using the job logs. It shows a card for each.
   - Each card has:
     - the job name, type and overall size
@@ -313,8 +325,9 @@ This defines the contract that sessions 3 and 4 will meet.
     - Open in editor
     - Download SketchUp file, once built
 - **When Janus can't be reached.** The chat says so plainly and gives the address it tried.
-- **When Janus isn't set up** (`JANUS_URL` or `JANUS_API_KEY` unset), the editor's Janus button
-  says so and points to the setup script. Every other screen works as before.
+- **When Janus isn't set up** (`JANUS_API_KEY` unset), the chat page says Janus isn't set up for
+  this app yet, and its message box is off. The menu item stays. Every other page works as
+  before.
 
 ### 7. The app's own Janus
 
@@ -342,18 +355,43 @@ This defines the contract that sessions 3 and 4 will meet.
 - **Defaults.** `JANUS_URL` defaults to `http://127.0.0.1:8643`. The app never talks to the
   owner's Janus on 8642.
 
-### 8. Keeping the two windows in step
+### 8. Keeping the editor in step with Janus
 
-- After each reply, the chat window posts the changed job ids and versions on a
-  `BroadcastChannel("monument-jobs")`.
-- **In the editor:**
-  - If that job is open with no unsaved edits, it loads the new version and says "Janus updated
-    this job".
-  - If there are unsaved edits, it shows "Janus saved a newer version" with two choices: "Load
-    it" or "Keep mine". Keeping yours and saving writes yet another version, so nothing is lost.
-- When the editor window regains focus, it re-checks the version of the open job.
-- "Open in editor" on a card opens or focuses the editor window (`window.open(url, "editor")`)
-  at that job.
+- The chat and the editor are separate pages. When the editor opens a saved job, or its window
+  regains focus, it checks for a newer version of that job:
+  - With no unsaved edits, it loads the new version and says "Janus updated this job".
+  - With unsaved edits, it shows "Janus saved a newer version" with two choices: "Load it" or
+    "Keep mine". Keeping yours and saving writes yet another version, so nothing is lost.
+- "Open in editor" on a job card goes to the editor page at that job.
+- The later slide-out panel shares the page, so the page can update the moment Janus changes it.
+
+### 9. The app menu
+
+- **One layout for every page.** shadcn's `sidebar` component, in a layout shared by the editor,
+  the chat and every page added later.
+- **Items.**
+  - Editor (`/`) and Janus (`/janus`). The page you are on is marked.
+  - New job and Saved jobs are added when their steps land. The menu never lists a page that
+    doesn't exist yet.
+- **Header.** The app's name. My call: "Metropolis Monuments".
+- **On a desktop** the menu folds to icons with a button, or Ctrl/⌘+B (shadcn's default), and
+  remembers the choice.
+- **On a phone** (below 768 px, shadcn's breakpoint) it hides behind a menu button and slides in.
+- **The editor stays at `/`**, so the deployed address doesn't change. Its three-column, two-column
+  and one-column steps (1180 px and 760 px) now measure the space beside the menu, not the whole
+  window, so the menu doesn't crowd the columns. The 3D view still fills its sheet.
+
+## Order of the steps
+
+Each step is reviewed by the owner before the next one starts.
+
+1. shadcn/ui (section 1). Done: on `main` at `b20f236`.
+2. The app menu and the chat page (sections 9 and 6), without job cards or recorded messages.
+3. Saved jobs and the New job page (sections 2 and 3).
+4. Build hand-off and download (section 4).
+5. Janus's door and the app's own Janus (sections 5 and 7), then job cards and recorded messages
+   in the chat, and the editor's version check (section 8).
+6. Later, as its own design: Janus as a slide-out panel that works on the page you are on.
 
 ## Testing
 
@@ -375,20 +413,26 @@ This defines the contract that sessions 3 and 4 will meet.
     shows the fix.
 - **The chat route**, against a stand-in Janus that streams a fixed reply:
   - the key never reaches the browser
-  - the picture is saved and forwarded
+  - the picture is forwarded as a `data:image/…` URL (and, from step 5, saved)
   - the session header is sent
+  - a picture over 10 MB, or not png, jpg or webp, is refused
+  - with no `JANUS_API_KEY`, the route answers "not set up" and never calls Janus
+  - when Janus can't be reached, the error names the address tried
 - **The download route.** A stand-in `.skp` is served as an attachment, and bad names are
   refused.
-- **The two windows.** Opening a job, a broadcast change, and the unsaved-edits choice.
+- **The editor's version check.** A newer version loads, and the unsaved-edits choice.
 - **In the browser:**
   - The editor on shadcn, at desktop and phone widths.
+  - The menu on both pages: the current page marked, folding on a desktop, sliding in at 375 px.
+  - The chat page with Janus not set up, and against a stand-in Janus: a reply streams, a
+    picture is sent, and the conversation survives a reload.
   - With Janus off: New job with `tests/briefs/05.png` gives a saved job in the editor. Build
     shows "Waiting for the SketchUp machine", and then the download works with a stand-in
     `.skp`.
   - `deploy/janus/check.sh` passes against the app's Janus.
-  - The chat window with `tests/briefs/05.png`, through the app's own Janus once the owner has
+  - The chat page with `tests/briefs/05.png`, through the app's own Janus once the owner has
     signed it in to a model. A job card appears, and "Open in editor" works.
-  - The editor updates live.
+  - The editor shows Janus's change when it regains focus.
   - The download shows "Waiting for the SketchUp machine", and then works with a stand-in
     `.skp`.
 - **Done when:**
@@ -412,7 +456,7 @@ These calls were made after the design review:
 
 ## Left to the builder
 
-- The exact shadcn components and spacing, and the chat window's layout details.
+- The exact shadcn components and spacing, and the chat page's layout details.
 - How to read Janus's stream, and whether to show tool activity ("Drafting the spec…") if the
   stream carries it.
 - The id formats and the upload size limit, within the bounds above.
