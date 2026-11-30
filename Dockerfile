@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm test && npm run validate -- spec/reference/karaolis.json spec/reference/lezes.json && npm run web:build
-RUN mkdir -p /app/queue && chown -R node:node /app
+RUN mkdir -p /app/queue /app/web/.next/cache && chown node:node /app/queue /app/web/.next/cache
 ENV NODE_ENV=production
 ENV MONUMENT_QUEUE_DIR=/app/queue
 USER node
