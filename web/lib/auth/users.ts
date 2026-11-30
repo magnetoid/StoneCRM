@@ -108,9 +108,18 @@ export async function setActive(
   }
 }
 
-export async function setPassword(auth: Auth, headers: Headers, userId: string, password: string): Promise<Result> {
+export async function setPassword(
+  auth: Auth,
+  headers: Headers,
+  actorId: string,
+  userId: string,
+  password: string,
+): Promise<Result> {
   try {
     await auth.api.setUserPassword({ body: { userId, newPassword: password }, headers });
+    // A new password usually means the old one leaked: whoever is signed in with it is signed out.
+    // The owner setting their own password stays signed in here.
+    if (userId !== actorId) await auth.api.revokeUserSessions({ body: { userId }, headers });
     return OK;
   } catch (error) {
     return failure(error);

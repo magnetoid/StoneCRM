@@ -48,7 +48,7 @@ describe("the owner's account management", () => {
       ok: false,
       error: "Passwords need at least 12 characters.",
     });
-    expect(await setPassword(auth, olga.headers, ana.id, "short-pass1")).toEqual({
+    expect(await setPassword(auth, olga.headers, olga.id, ana.id, "short-pass1")).toEqual({
       ok: false,
       error: "Passwords need at least 12 characters.",
     });
@@ -79,8 +79,19 @@ describe("the owner's account management", () => {
     expect(await setActive(auth, olga.headers, olga.id, ana.id, true)).toEqual({ ok: true });
     expect(await canSignIn("ana@monument.test")).toBe(true);
 
-    expect(await setPassword(auth, olga.headers, ana.id, "another-long-pass")).toEqual({ ok: true });
+    expect(await setPassword(auth, olga.headers, olga.id, ana.id, "another-long-pass")).toEqual({ ok: true });
     expect(await canSignIn("ana@monument.test", "another-long-pass")).toBe(true);
+  });
+
+  it("signs the person out everywhere when the owner sets them a new password", async () => {
+    const session = (headers: Headers) => auth.api.getSession({ headers });
+    expect(await session(ana.headers)).not.toBeNull();
+    expect(await setPassword(auth, olga.headers, olga.id, ana.id, "another-long-pass")).toEqual({ ok: true });
+    expect(await session(ana.headers)).toBeNull();
+
+    // Setting your own password keeps you signed in.
+    expect(await setPassword(auth, olga.headers, olga.id, olga.id, "another-long-pass")).toEqual({ ok: true });
+    expect(await session(olga.headers)).not.toBeNull();
   });
 
   it("is refused for anyone but the owner", async () => {
@@ -91,7 +102,7 @@ describe("the owner's account management", () => {
       await addStaff(auth, h, input),
       await changeRole(auth, h, ana.id, olga.id, "site"),
       await setActive(auth, h, ana.id, olga.id, false),
-      await setPassword(auth, h, olga.id, "another-long-pass"),
+      await setPassword(auth, h, ana.id, olga.id, "another-long-pass"),
     ]) {
       expect(result.ok).toBe(false);
     }

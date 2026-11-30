@@ -52,5 +52,5 @@ export async function updateActive(userId: string, active: boolean): Promise<Res
 export async function updatePassword(_state: Result | null, form: FormData): Promise<Result> {
   const access = await allow("users");
   if (!access.ok) return NOT_ALLOWED;
-  return done(await setPassword(getAuth(), await headers(), text(form, "userId"), text(form, "password")));
+  return done(await setPassword(getAuth(), await headers(), access.user.id, text(form, "userId"), text(form, "password")));
 }
