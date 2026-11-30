@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessageSquare, PencilRuler } from "lucide-react";
+import { Library, MessageSquare, PencilRuler } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/sidebar";
 import { MENU_ITEMS, isCurrent } from "../lib/menu.ts";
 
-const ICONS = { "/": PencilRuler, "/janus": MessageSquare } as const;
+const ICONS = { "/": PencilRuler, "/library": Library, "/janus": MessageSquare } as const;
 
 /** The menu down the left side of every page. */
 export function AppMenu() {

@@ -10,6 +10,7 @@ describe("app menu", () => {
   it("lists only pages that exist", () => {
     expect(MENU_ITEMS.map((i) => [i.href, i.label])).toEqual([
       ["/", "Editor"],
+      ["/library", "Library"],
       ["/janus", "Janus"],
     ]);
     for (const item of MENU_ITEMS) {

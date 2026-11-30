@@ -39,6 +39,7 @@ library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js app (session 6 onward), with a menu down the left on every page
   app/                   the editor (/), its 3D view (three.js) and Build action, the app menu
+  app/library/           the Library page (/library), a placeholder for the finished jobs
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
   components/ui/         shadcn/ui components (style base-nova, Tailwind CSS 4)

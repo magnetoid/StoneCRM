@@ -2,6 +2,7 @@
 
 export const MENU_ITEMS = [
   { href: "/", label: "Editor" },
+  { href: "/library", label: "Library" },
   { href: "/janus", label: "Janus" },
 ] as const;
 
