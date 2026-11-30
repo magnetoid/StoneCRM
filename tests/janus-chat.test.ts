@@ -86,6 +86,35 @@ describe("chat route", () => {
     expect(janus.requests).toHaveLength(0);
   });
 
+  // The site is public, so a huge upload must not be held in memory before it is refused.
+  function postStream(pieces: number, headers: Record<string, string> = {}) {
+    const piece = new Uint8Array(1024 * 1024);
+    const read = { pieces: 0 };
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (read.pieces === pieces) return c.close();
+        read.pieces++;
+        c.enqueue(piece);
+      },
+    });
+    const init = { method: "POST", body, duplex: "half", headers: { "content-type": "multipart/form-data; boundary=x", ...headers } };
+    return { read, res: POST(new Request("http://app.test/api/janus/chat", init as RequestInit)) };
+  }
+
+  it("stops reading a message over 11 MB", async () => {
+    const { read, res } = postStream(50);
+    expect((await res).status).toBe(413);
+    expect(await (await res).json()).toEqual({ error: "Pictures must be 10 MB or smaller." });
+    expect(read.pieces).toBeLessThanOrEqual(13);
+    expect(janus.requests).toHaveLength(0);
+  });
+
+  it("refuses a message that says it is over 11 MB without reading it", async () => {
+    const { read, res } = postStream(50, { "content-length": String(50 * 1024 * 1024) });
+    expect((await res).status).toBe(413);
+    expect(read.pieces).toBeLessThanOrEqual(1);
+  });
+
   it("refuses a picture that isn't png, jpg or webp", async () => {
     const res = await send({ picture: new File([PNG], "a.gif", { type: "image/gif" }) });
     expect(res.status).toBe(415);

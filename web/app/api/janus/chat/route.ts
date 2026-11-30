@@ -2,21 +2,49 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { forwardChat, janusConfig, type ChatInput } from "../../../../lib/janus/chat.ts";
-import { PICTURE_TYPES, checkPicture } from "../../../../lib/janus/picture.ts";
+import { MAX_PICTURE_BYTES, PICTURE_TYPES, checkPicture } from "../../../../lib/janus/picture.ts";
 import { repoRoot } from "../../../../lib/specs.ts";
 
 export const dynamic = "force-dynamic";
 
 const SESSION_ID = /^[A-Za-z0-9-]{1,64}$/;
+/** The largest picture, plus room for the words and the form's own lines. */
+const MAX_BODY_BYTES = MAX_PICTURE_BYTES + 1024 * 1024;
+const TOO_BIG = "Pictures must be 10 MB or smaller.";
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
-export async function POST(request: Request): Promise<Response> {
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return refuse(400, "Type a message or add a picture.");
+/**
+ * The posted form, read no further than MAX_BODY_BYTES: the site is public, and request.formData()
+ * would hold an upload of any size in memory before the picture's size could be checked.
+ */
+async function readForm(request: Request): Promise<FormData | "too big" | null> {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return "too big";
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const pieces: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return "too big";
+    }
+    pieces.push(value);
   }
+  try {
+    const type = request.headers.get("content-type") ?? "";
+    return await new Response(new Blob(pieces), { headers: { "content-type": type } }).formData();
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  const form = await readForm(request);
+  if (form === "too big") return refuse(413, TOO_BIG);
+  if (!form) return refuse(400, "Type a message or add a picture.");
 
   const sessionId = form.get("sessionId");
   if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) {
