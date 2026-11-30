@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requirePage } from "../../lib/auth/guard.ts";
+import { can } from "../../lib/auth/roles.ts";
 import { sampleData } from "../../lib/crm/sample.ts";
 import { DashboardView } from "./dashboard-view";
 
@@ -13,8 +14,15 @@ function todayInSydney(): string {
 }
 
 export default async function DashboardPage() {
-  await requirePage("dashboard");
+  const user = await requirePage("dashboard");
   const today = todayInSydney();
   // No database yet: made-up jobs stand in for the company's real ones.
-  return <DashboardView data={sampleData(today)} today={today} />;
+  return (
+    <DashboardView
+      data={sampleData(today)}
+      today={today}
+      role={user.role}
+      canSwitch={can(user.role, "switch-role")}
+    />
+  );
 }

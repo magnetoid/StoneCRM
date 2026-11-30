@@ -59,6 +59,13 @@ describe("logins", () => {
 
     expect(await auth.api.getSession({ headers: officeHeaders })).toBeNull();
     await expect(signIn("office@monument.test")).rejects.toThrow();
+    // The sign-in page tells a deactivated account apart from a wrong password by this code.
+    await expect(
+      auth.api.signInEmail({ body: { email: "office@monument.test", password: "a-long-password-1" } }),
+    ).rejects.toMatchObject({ body: { code: "BANNED_USER" } });
+    await expect(
+      auth.api.signInEmail({ body: { email: "owner@monument.test", password: "wrong-password-1" } }),
+    ).rejects.not.toMatchObject({ body: { code: "BANNED_USER" } });
   });
 
   it("keeps admin calls for the owner, and grants no one delete or impersonate", async () => {

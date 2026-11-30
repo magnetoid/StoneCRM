@@ -5,8 +5,14 @@ import { fileURLToPath } from "node:url";
 
 const app = fileURLToPath(new URL("../web/app", import.meta.url));
 
-/** The only files under web/app that answer without a session. */
-const PUBLIC = ["api/auth/[...all]/route.ts", "api/health/route.ts"];
+/** The only files under web/app that answer without a session. Signing out works for any cookie. */
+const PUBLIC = [
+  "api/auth/[...all]/route.ts",
+  "api/health/route.ts",
+  "login/page.tsx",
+  "login/actions.ts",
+  "sign-out.ts",
+];
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

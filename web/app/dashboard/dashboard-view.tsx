@@ -1,9 +1,9 @@
 "use client";
 
-// The start dashboard for each role. Until logins exist, "Viewing as" picks the role, and the
-// choice is remembered in this browser.
+// The start dashboard for each role. It opens on the signed-in person's role; the owner can use
+// "Viewing as" to see any other role's dashboard.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +27,6 @@ import {
   type Role,
 } from "../../lib/crm/dashboard.ts";
 
-const ROLE_KEY = "monument-dashboard-role";
 const SEES_MONEY: Role[] = ["owner", "office"];
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
@@ -35,27 +34,22 @@ const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g
 const date = (d?: string) =>
   d ? new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`)) : "—";
 
-export function DashboardView({ data, today }: { data: CrmData; today: string }) {
-  const [role, setRole] = useState<Role>("owner");
+export function DashboardView({
+  data,
+  today,
+  role: own,
+  canSwitch,
+}: {
+  data: CrmData;
+  today: string;
+  role: Role;
+  canSwitch: boolean;
+}) {
+  const [role, setRole] = useState<Role>(own);
   const [open, setOpen] = useState<Job | null>(null);
-
-  // localStorage exists only in the browser, so the remembered role is read after the first render.
-  useEffect(() => {
-    const saved = localStorage.getItem(ROLE_KEY);
-    if (ROLES.some((r) => r.id === saved)) setRole(saved as Role);
-  }, []);
 
   const view = useMemo(() => dashboard(role, data, today), [role, data, today]);
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
-
-  function choose(next: Role) {
-    setRole(next);
-    try {
-      localStorage.setItem(ROLE_KEY, next);
-    } catch {
-      // Not remembered; the switch still works.
-    }
-  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -65,24 +59,25 @@ export function DashboardView({ data, today }: { data: CrmData; today: string })
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Dashboard</h1>
         </div>
         <Badge variant="outline">Sample data</Badge>
-        <div className="ml-auto flex items-center gap-2">
-          <Label htmlFor="dashboard-role" className="text-muted-foreground">
-            Viewing as
-          </Label>
-          <NativeSelect id="dashboard-role" value={role} onChange={(e) => choose(e.target.value as Role)}>
-            {ROLES.map((r) => (
-              <NativeSelectOption key={r.id} value={r.id}>
-                {r.label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
+        {canSwitch && (
+          <div className="ml-auto flex items-center gap-2">
+            <Label htmlFor="dashboard-role" className="text-muted-foreground">
+              Viewing as
+            </Label>
+            <NativeSelect id="dashboard-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+              {ROLES.map((r) => (
+                <NativeSelectOption key={r.id} value={r.id}>
+                  {r.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
       </header>
 
       <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
-          {label}: what needs your attention today. These are made-up jobs; once staff sign in, each person lands on
-          their own role&apos;s dashboard.
+          {label}: what needs your attention today. These are made-up jobs until the job records arrive.
         </p>
 
         {view.figures.length > 0 && (
