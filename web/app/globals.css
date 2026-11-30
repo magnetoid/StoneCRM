@@ -248,6 +248,9 @@
     .form-panel,
     .checks-panel {
       overflow: visible;
+      /* Each row is as tall as its panel, and the workspace scrolls. With .panel's
+         min-height: 0 the rows shrank to fit beside the view and the form ran into the checks. */
+      min-height: auto;
       border-left: 0;
       border-right: 1px solid var(--border);
     }

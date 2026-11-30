@@ -12,11 +12,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { clearHistory, loadHistory, newSessionId, saveHistory, type ChatMessage } from "../../lib/janus/history.ts";
 import { PICTURE_TYPES, checkPicture } from "../../lib/janus/picture.ts";
+import { settleReply, type ReplyEnd } from "../../lib/janus/reply.ts";
 
 /** A message as shown: this visit's picture is an object URL, which is never stored. */
 type Shown = ChatMessage & { pictureUrl?: string };
-
-const NO_SERVER = "The app couldn't reach its own server. Check the connection and try again.";
 
 export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode }) {
   const [sessionId, setSessionId] = useState("");
@@ -28,6 +27,8 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
   const fileInput = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const pictureUrls = useRef(new Set<string>());
+  // Set while the page is being reloaded or closed, which cancels a reply in progress.
+  const leaving = useRef(false);
 
   // localStorage exists only in the browser, so the saved conversation loads after the first render.
   useEffect(() => {
@@ -39,7 +40,21 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
       setSessionId(newSessionId());
     }
     const urls = pictureUrls.current;
-    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+    const leave = () => {
+      leaving.current = true;
+    };
+    const back = () => {
+      leaving.current = false;
+    };
+    window.addEventListener("beforeunload", leave);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", back);
+    return () => {
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", back);
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
   }, []);
 
   // Keep the newest text in view as a reply streams in.
@@ -96,14 +111,15 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
     form.set("text", words);
     if (picture) form.set("picture", picture.file);
 
+    leaving.current = false;
     let reply = "";
-    let failed = false;
-    const show = () =>
-      setMessages((ms) => ms.map((m) => (m.id === janus.id ? { ...m, text: reply, error: failed || undefined } : m)));
+    let outcome: ReplyEnd["outcome"] = "done";
+    const show = (text: string, error?: true) =>
+      setMessages((ms) => ms.map((m) => (m.id === janus.id ? { ...m, text, error } : m)));
     try {
       const res = await fetch("/api/janus/chat", { method: "POST", body: form });
       if (!res.ok || !res.body) {
-        failed = true;
+        outcome = "refused";
         reply = `Janus didn't answer (${res.status}).`;
         try {
           const body = await res.json();
@@ -117,17 +133,17 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
           const { value, done } = await reader.read();
           if (done) break;
           reply += value;
-          show();
+          show(reply);
         }
-        if (reply === "") reply = "(Janus sent an empty reply.)";
       }
     } catch {
-      failed = true;
-      reply = reply ? `${reply}\n\n${NO_SERVER}` : NO_SERVER;
+      outcome = "lost";
     }
-    show();
+    const settled = settleReply({ text: reply, outcome, leaving: leaving.current });
+    if (!settled) return; // The page is going away; the reload shows the last finished reply.
+    show(settled.text, settled.error);
     setReplying(false);
-    saveHistory(localStorage, sessionId, [...before, { ...janus, text: reply, error: failed || undefined }]);
+    saveHistory(localStorage, sessionId, [...before, { ...janus, ...settled }]);
   }
 
   return (
