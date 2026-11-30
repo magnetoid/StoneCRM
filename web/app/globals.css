@@ -33,6 +33,15 @@
   --border: #c5cccf; /* rule */
   --input: #c5cccf;
   --ring: #2f4a63;
+  /* The app menu: the sheet colour, with pearl for the current page. */
+  --sidebar: #f6f7f5;
+  --sidebar-foreground: #1e2a33;
+  --sidebar-primary: #2f4a63;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9ecea;
+  --sidebar-accent-foreground: #1e2a33;
+  --sidebar-border: #c5cccf;
+  --sidebar-ring: #2f4a63;
 }
 
 @theme inline {
@@ -65,6 +74,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
@@ -216,8 +233,9 @@
     line-height: 1.2;
   }
 
-  /* Smaller screens: checks move under the form, then everything stacks. */
-  @media (max-width: 1180px) {
+  /* Narrower space beside the menu: checks move under the form, then everything stacks.
+     These measure the page area (the menu's SidebarInset), not the window. */
+  @container (max-width: 1180px) {
     .workspace {
       grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
       grid-template-rows: auto auto;
@@ -245,7 +263,7 @@
     }
   }
 
-  @media (max-width: 760px) {
+  @container (max-width: 760px) {
     .app {
       height: auto;
     }
