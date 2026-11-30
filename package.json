@@ -13,7 +13,9 @@
     "web:build": "next build web",
     "web:start": "next start web --port 3007",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/db-migrate.ts"
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "user:create": "tsx scripts/user-create.ts",
+    "db:seed": "tsx scripts/db-seed.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

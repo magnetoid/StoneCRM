@@ -40,6 +40,10 @@ sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js app (session 6 onward), with a menu down the left on every page
   app/                   the editor (/), its 3D view (three.js) and Build action, the app menu
   app/dashboard/         the start dashboard (/dashboard), one per role, on made-up sample jobs for now
+  app/login/             the sign-in page (/login), the only page shown without a session
+  app/users/             the owner's page for staff accounts (/users)
+  app/api/auth/          the sign-in API (better-auth); app/api/health/ answers "ok" for Coolify
+  proxy.ts               sends a visitor without a session cookie to /login (the API answers 401)
   app/library/           the Library page (/library), a placeholder for the finished jobs
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
@@ -48,6 +52,8 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
   lib/crm/               the dashboard rules for each role, and the invented sample jobs
+  lib/auth/              logins and roles: who may use what, the page and route guard, the Users logic
+  lib/db/                the database tables (Drizzle), the committed migrations, the local test accounts
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce
   stand-in-janus.ts      a fake Janus for tests and browser checks (never the real one)
 components.json          shadcn/ui config (at the root, where package.json is)
@@ -69,15 +75,61 @@ npm run spec-from-brief -- --brief tests/briefs/05.txt --image tests/briefs/05.p
 npm run test:briefs
 npm run web
 npm run web:build
+npm run db:migrate
+npm run db:seed
+npm run user:create -- --role owner <email>
 ```
 
 `spec-from-brief` uses the API when `ANTHROPIC_API_KEY` is set, otherwise the signed-in
 `claude` CLI (`--via api` or `--via claude-code` picks one). The API path turns on server-side
 fallbacks: if a safety classifier declines, the API retries on a fallback model.
-`npm run web` starts the app at http://localhost:3007, with a menu down the left: Editor and
-Janus. In the editor, pick a spec (the reference jobs, the
+`npm run web` starts the app at http://localhost:3007. Every page needs a sign-in (see Logins);
+the menu down the left shows the pages your role may open. In the editor, pick a spec (the reference jobs, the
 past jobs, or anything `npm run test:briefs` drafted), change a size, and the view redraws and the checks
 re-run. Build is enabled once the spec has no problems.
+
+## Logins
+
+Staff sign in with an email and password the owner gives them; there is no sign-up. Each account has one
+of five roles, and the role decides the pages and actions it may use (`web/lib/auth/roles.ts`):
+
+| | Owner | Office | Drafter | Site | Production |
+| --- | --- | --- | --- | --- | --- |
+| Dashboard | yes | yes | yes | yes | yes |
+| Editor, Library, Janus | yes | yes | yes | no | no |
+| Build (send to SketchUp) | yes | no | yes | no | no |
+| Users, and "Viewing as" on the dashboard | yes | no | no | no | no |
+
+On `/users` the owner adds people, changes roles, sets new passwords, and turns accounts off and on.
+Nobody can turn off their own account, and there is always an active owner. A turned-off account is
+signed out at once.
+
+**On the dev Mac**, the app uses the Homebrew Postgres 16 database `monument`:
+
+```bash
+createdb monument
+npm run db:migrate
+npm run db:seed
+```
+
+`db:seed` makes one test account per role (`owner@monument.test`, `office@monument.test`, and so on; the
+password is `SEED_PASSWORD` in `web/lib/db/local.ts`). It refuses any database but this Mac's.
+
+**Going live.** Coolify deploys main, so the login branch goes to main only after these exist in Coolify:
+
+1. A Postgres database for the app.
+2. The settings in `.env.example`: `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and
+   `BETTER_AUTH_URL` (`https://monu.aispona.com`).
+3. If the app has a health check, its path set to `/api/health`.
+
+The container runs the migrations each time it starts. After the first deploy, open Coolify's terminal for
+the app and make the first owner (it asks for the name and password):
+
+```bash
+npm run user:create -- --role owner <email>
+```
+
+The owner then adds everyone else on `/users`.
 
 ## Janus chat
 

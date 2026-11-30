@@ -93,3 +93,16 @@
 - The jobs in `web/lib/crm/sample.ts` are invented. Never copy real clients from the company's
   files into the repo, tests or sample data; monu.aispona.com is public with no login.
 - Drafter, site and production never see prices or payments (`tests/crm-dashboard.test.ts` checks).
+
+## Project notes (added with CRM step 1, logins)
+- Every page, route handler and server action calls `requirePage(use)` or `allow(use)` from
+  `web/lib/auth/guard.ts` before anything else. `tests/guarded.test.ts` walks `web/app` and fails on one
+  that doesn't; its short public list (sign-in, sign-out, sign-in API, health) is the only exception.
+- Who may use what is the table in `web/lib/auth/roles.ts`, from the CRM design. Change it there, with
+  `tests/roles.test.ts`.
+- Nothing may connect to the database or read `BETTER_AUTH_SECRET` when a module is imported: the Docker
+  build runs `npm test` and `next build` with neither. Use `getDb()` and `getAuth()`.
+- Tests use PGlite (`tests/helpers/test-db.ts`), never the Mac's Postgres or the server's.
+- A schema change: edit `web/lib/db/schema.ts`, run `npm run db:generate`, commit the new migration.
+- `npm run db:seed` makes invented `@monument.test` accounts on this Mac only. No real staff or client
+  data in seeds or tests.
