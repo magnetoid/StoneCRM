@@ -108,6 +108,9 @@ export function NumberField(props: {
       className={cn(
         "bg-white px-[7px] text-right text-[0.9375rem] tabular-nums hover:border-muted-foreground md:text-[0.9375rem]",
         "aria-invalid:bg-redline-wash",
+        // A solid pearl outline on focus, as before, so a field with a problem
+        // (red border and ring) still shows where the focus is.
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
         props.edited && "border-b-2 border-b-primary",
       )}
       type="text"
