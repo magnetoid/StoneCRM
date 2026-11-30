@@ -39,8 +39,11 @@ library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js preview page (session 6)
   app/                   the page, the 3D view (three.js) and the Build action
+  components/ui/         shadcn/ui components (style base-nova, Tailwind CSS 4)
   lib/                   form edits, the 3D scene, the queue writer, spec file listing
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce
+components.json          shadcn/ui config (at the root, where package.json is)
+docs/superpowers/        design and plan documents
 sketchup.json            MCP config for the SketchUp extension
 ```
 

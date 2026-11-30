@@ -67,3 +67,11 @@
   kit's test protocol (section 7). A schema change updates these files too, in the same commit.
 - Values scaled from a sheet with no figure are listed in the job's `to_confirm`. They are
   readings, not dimensions the builder may correct.
+
+## Project notes (added with step 1, shadcn/ui)
+- The web UI uses shadcn/ui (style base-nova, Tailwind CSS 4). Add components with
+  `npx shadcn add <name>` from the repo root; they land in `web/components/ui`. Check that new
+  components import `cn` from `@/lib/utils` (the CLI once wrote `from "cn"`).
+- Do not hand-style buttons, inputs or selects. `web/app/globals.css` holds the theme and the
+  page's own structure only (layout, drawing-sheet frame, title block). The page is light only.
+- The design for the coming steps is `docs/superpowers/specs/2026-11-30-janus-in-app-design.md`.

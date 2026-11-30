@@ -1,618 +1,316 @@
-/* Monument preview. Granite and drawing-paper tones; one redline colour,
-   used only for problems and the selected part. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+/* The page is light only. Dark styles apply under a .dark class, which the app never sets. */
+@custom-variant dark (&:is(.dark *));
+
+/* Theme for shadcn/ui. The values are the app's own: granite and drawing-paper
+   tones, one pearl blue for actions, one redline for problems. */
 :root {
-  --ground: #dde1df;
-  --sheet: #f6f7f5;
-  --paper: #e9ecea;
-  --ink: #1e2a33;
-  --graphite: #56626b;
-  --rule: #c5cccf;
-  --pearl: #2f4a63;
-  --pearl-hover: #253c51;
-  --redline: #b8382a;
+  color-scheme: light;
+  --radius: 0.1875rem;
+  --background: #dde1df; /* ground */
+  --foreground: #1e2a33; /* ink */
+  --card: #f6f7f5; /* sheet */
+  --card-foreground: #1e2a33;
+  --popover: #f6f7f5;
+  --popover-foreground: #1e2a33;
+  --primary: #2f4a63; /* pearl */
+  --primary-hover: #253c51;
+  --primary-foreground: #ffffff;
+  --secondary: #e9ecea; /* paper */
+  --secondary-foreground: #1e2a33;
+  --muted: #e9ecea;
+  --muted-foreground: #56626b; /* graphite */
+  --accent: #e9ecea;
+  --accent-foreground: #1e2a33;
+  --destructive: #b8382a; /* redline */
   --redline-wash: #f6e4e1;
   --ok: #3d6a4e;
-
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-md: 0.9375rem;
-  --text-lg: 1.1875rem;
-
-  color-scheme: light;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  height: 100%;
-}
-
-body {
-  background: var(--ground);
-  color: var(--ink);
-  font-family: var(--font-text), "Helvetica Neue", Arial, sans-serif;
-  font-size: var(--text-md);
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
-}
-
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-
-button,
-input,
-select {
-  font: inherit;
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--pearl);
-  outline-offset: 2px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Frame */
-
-.app {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100dvh;
-}
-
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 28px;
-  padding: 12px 20px;
-  background: var(--sheet);
-  border-bottom: 1px solid var(--rule);
-}
-
-.brand {
-  font-family: var(--font-title), var(--font-text), sans-serif;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.topbar-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.file-error {
-  flex-basis: 100%;
-  color: var(--redline);
-  font-size: var(--text-sm);
-}
-
-.empty {
-  display: grid;
-  place-items: center;
-  padding: 40px;
-  color: var(--graphite);
-}
-
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(340px, 390px) minmax(0, 1fr) minmax(280px, 330px);
-  grid-template-areas: "form view checks";
-  min-height: 0;
-}
-
-.panel {
-  min-height: 0;
-  overflow: auto;
-  padding: 18px 20px 28px;
-  background: var(--sheet);
-}
-
-.form-panel {
-  grid-area: form;
-  border-right: 1px solid var(--rule);
-}
-
-.checks-panel {
-  grid-area: checks;
-  border-left: 1px solid var(--rule);
-}
-
-.panel-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 12px;
-  font-family: var(--font-title), var(--font-text), sans-serif;
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-
-.unit {
-  color: var(--graphite);
-  font-family: var(--font-text), sans-serif;
-  font-size: var(--text-sm);
-  font-weight: 400;
-}
-
-.count {
-  color: var(--redline);
-  font-family: var(--font-text), sans-serif;
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.sub-title {
-  margin-bottom: 8px;
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-
-/* Controls */
-
-.control {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.control-block {
-  display: grid;
-  gap: 6px;
-  margin-top: 22px;
-}
-
-.control-label {
-  color: var(--graphite);
-  font-size: var(--text-sm);
-}
-
-select {
-  min-width: 0;
-  max-width: 100%;
-  padding: 6px 30px 6px 10px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: #fff
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231e2a33' stroke-width='1.4'/%3E%3C/svg%3E")
-    no-repeat right 10px center;
-  appearance: none;
-}
-
-.button {
-  padding: 6px 14px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.button:hover {
-  background: var(--paper);
-}
-
-.button-primary {
-  width: 100%;
-  padding: 10px 16px;
-  border-color: var(--pearl);
-  background: var(--pearl);
-  color: #fff;
-  font-weight: 600;
-}
-
-.button-primary:hover {
-  background: var(--pearl-hover);
-}
-
-.button-primary:disabled {
-  border-color: var(--rule);
-  background: var(--rule);
-  color: var(--graphite);
-  cursor: not-allowed;
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pearl);
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-/* Sizes table */
-
-.sizes {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.sizes thead th {
-  padding: 0 4px 6px;
-  color: var(--graphite);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-align: right;
-}
-
-.sizes tbody tr {
-  border-top: 1px solid var(--rule);
-  cursor: default;
-}
-
-.sizes tbody tr:first-child {
-  border-top-color: var(--ink);
-}
-
-.sizes tbody tr:nth-child(2) {
-  border-top-color: var(--ink);
-}
-
-.sizes tbody th {
-  padding: 8px 8px 8px 0;
-  text-align: left;
-  font-weight: 400;
-  vertical-align: middle;
-}
-
-.sizes td {
-  padding: 6px 4px;
-  width: 76px;
-}
-
-.part-id {
-  display: block;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.part-detail {
-  display: block;
-  color: var(--graphite);
-  font-size: var(--text-xs);
-}
-
-.sizes tr.is-selected th {
-  box-shadow: inset 3px 0 0 var(--redline);
-  padding-left: 10px;
-}
-
-.sizes tr.has-issue .part-id::after {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--redline);
-  vertical-align: 2px;
-}
-
-.number {
-  width: 100%;
-  padding: 5px 7px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: #fff;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.number:hover {
-  border-color: var(--graphite);
-}
-
-.number.is-edited {
-  border-bottom: 2px solid var(--pearl);
-}
-
-.number[aria-invalid="true"] {
-  border-color: var(--redline);
-  background: var(--redline-wash);
-}
-
-/* View */
-
-.view {
-  grid-area: view;
-  min-width: 0;
-  min-height: 0;
-  padding: 14px;
-  background: var(--ground);
-}
-
-/* The view is framed like one of the company's drawing sheets. */
-.sheet {
-  position: relative;
-  height: 100%;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.sheet::before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1px solid var(--ink);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.viewer-canvas {
-  position: absolute;
-  inset: 0;
-}
-
-.viewer-canvas canvas {
-  display: block;
-  touch-action: none;
-}
-
-.view-hint {
-  position: absolute;
-  top: 16px;
-  left: 18px;
-  z-index: 1;
-  color: var(--graphite);
-  font-size: var(--text-xs);
-  pointer-events: none;
-}
-
-.title-block {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  margin: 0;
-  max-width: calc(100% - 12px);
-  border-top: 1px solid var(--ink);
-  border-left: 1px solid var(--ink);
-  background: var(--sheet);
-}
-
-.title-block > div {
-  padding: 5px 12px 6px;
-  border-right: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
-  min-width: 0;
-}
-
-.title-block > div:nth-last-child(-n + 3) {
-  border-bottom: 0;
-}
-
-.title-block > div:nth-child(3n) {
-  border-right: 0;
-}
-
-.title-block dt {
-  color: var(--graphite);
-  font-size: var(--text-xs);
-}
-
-.title-block dd {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.title-block .tb-job dd {
-  max-width: 15em;
-  font-family: var(--font-title), var(--font-text), sans-serif;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* Checks */
-
-.checked-against {
-  margin-bottom: 14px;
-  color: var(--graphite);
-  font-size: var(--text-sm);
-}
-
-.all-clear {
-  padding: 10px 12px;
-  border-left: 3px solid var(--ok);
-  background: #e6efe8;
-  color: var(--ok);
-  font-weight: 500;
-}
-
-.issues,
-.confirm ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.issues li {
-  padding: 8px 10px 9px 12px;
-  border-left: 3px solid var(--redline);
-  background: var(--redline-wash);
-}
-
-.issues p,
-.confirm p {
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-.issues .link,
-.confirm .link {
-  margin-top: 4px;
-}
-
-.build {
-  display: grid;
-  gap: 8px;
-  margin: 22px 0 26px;
-  padding-top: 18px;
-  border-top: 1px solid var(--ink);
-}
-
-.build-note {
-  color: var(--graphite);
-  font-size: var(--text-sm);
-}
-
-.confirm li {
-  padding: 6px 0 8px 12px;
-  border-left: 2px solid var(--rule);
-}
-
-/* Smaller screens: checks move under the form, then everything stacks. */
-
-@media (max-width: 1180px) {
-  .workspace {
-    grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    grid-template-areas:
-      "form view"
-      "checks view";
-    overflow: auto;
+  --ok-wash: #e6efe8;
+  --paper: #e9ecea;
+  --border: #c5cccf; /* rule */
+  --input: #c5cccf;
+  --ring: #2f4a63;
+}
+
+@theme inline {
+  --font-sans: var(--font-text), "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-title), var(--font-text), sans-serif;
+  --radius-sm: calc(var(--radius) * 0.67);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.33);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-redline-wash: var(--redline-wash);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-paper: var(--paper);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
   }
 
-  .form-panel,
-  .checks-panel {
-    overflow: visible;
-    border-left: 0;
-    border-right: 1px solid var(--rule);
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-text), "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .checks-panel {
-    border-top: 1px solid var(--rule);
-  }
-
-  .view {
-    position: sticky;
-    top: 0;
-    height: calc(100dvh - 60px);
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-@media (max-width: 760px) {
+/* Page layout, the drawing-sheet frame and its title block. Controls are
+   shadcn/ui components styled in place; only the page's own structure is here. */
+@layer components {
   .app {
-    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
   }
 
-  .topbar {
-    padding: 12px 16px;
-  }
-
-  .topbar-controls,
-  .topbar-controls .control {
-    width: 100%;
-  }
-
-  .topbar-controls select {
-    flex: 1;
-    width: 100%;
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(340px, 390px) minmax(0, 1fr) minmax(280px, 330px);
+    grid-template-areas: "form view checks";
+    min-height: 0;
   }
 
   .panel {
-    padding: 16px;
-  }
-
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "view"
-      "form"
-      "checks";
-  }
-
-  .view {
-    position: static;
-    height: auto;
-  }
-
-  /* On a phone the title block sits under the view instead of over it. */
-  .sheet {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-  }
-
-  .viewer-canvas {
-    position: relative;
-    inset: auto;
-    height: 50vh;
+    min-height: 0;
+    overflow: auto;
+    padding: 18px 20px 28px;
+    background: var(--card);
   }
 
   .form-panel {
-    border-right: 0;
+    grid-area: form;
+    border-right: 1px solid var(--border);
+  }
+
+  .checks-panel {
+    grid-area: checks;
+    border-left: 1px solid var(--border);
   }
 
   .view {
-    padding: 10px;
+    grid-area: view;
+    min-width: 0;
+    min-height: 0;
+    padding: 14px;
+    background: var(--background);
+  }
+
+  /* The view is framed like one of the company's drawing sheets. */
+  .sheet {
+    position: relative;
+    height: 100%;
+    border: 1.5px solid var(--foreground);
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px solid var(--foreground);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .viewer-canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  .viewer-canvas canvas {
+    display: block;
+    touch-action: none;
   }
 
   .view-hint {
-    display: none;
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    z-index: 1;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    pointer-events: none;
   }
 
   .title-block {
-    position: relative;
-    inset: auto;
-    z-index: 0;
-    max-width: none;
-    margin: 0 6px 6px;
-    border-right: 1px solid var(--ink);
-    border-bottom: 1px solid var(--ink);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    margin: 0;
+    max-width: calc(100% - 12px);
+    border-top: 1px solid var(--foreground);
+    border-left: 1px solid var(--foreground);
+    background: var(--card);
+  }
+
+  .title-block > div {
+    padding: 5px 12px 6px;
+    border-right: 1px solid var(--foreground);
+    border-bottom: 1px solid var(--foreground);
+    min-width: 0;
   }
 
   .title-block > div:nth-last-child(-n + 3) {
     border-bottom: 0;
   }
 
-  .title-block > div {
-    padding: 4px 8px 5px;
+  .title-block > div:nth-child(3n) {
+    border-right: 0;
   }
 
-  .title-block .tb-job dd {
-    font-size: var(--text-md);
+  .title-block dt {
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
   }
 
   .title-block dd {
-    overflow-wrap: anywhere;
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .title-block .tb-job dd {
+    max-width: 15em;
+    font-family: var(--font-title), var(--font-text), sans-serif;
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* Smaller screens: checks move under the form, then everything stacks. */
+  @media (max-width: 1180px) {
+    .workspace {
+      grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        "form view"
+        "checks view";
+      overflow: auto;
+    }
+
+    .form-panel,
+    .checks-panel {
+      overflow: visible;
+      border-left: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .checks-panel {
+      border-top: 1px solid var(--border);
+    }
+
+    .view {
+      position: sticky;
+      top: 0;
+      height: calc(100dvh - 60px);
+    }
+  }
+
+  @media (max-width: 760px) {
+    .app {
+      height: auto;
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "view"
+        "form"
+        "checks";
+    }
+
+    .view {
+      position: static;
+      height: auto;
+      padding: 10px;
+    }
+
+    /* On a phone the title block sits under the view instead of over it. */
+    .sheet {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+    }
+
+    .viewer-canvas {
+      position: relative;
+      inset: auto;
+      height: 50vh;
+    }
+
+    .form-panel {
+      border-right: 0;
+    }
+
+    .view-hint {
+      display: none;
+    }
+
+    .title-block {
+      position: relative;
+      inset: auto;
+      z-index: 0;
+      max-width: none;
+      margin: 0 6px 6px;
+      border-right: 1px solid var(--foreground);
+      border-bottom: 1px solid var(--foreground);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .title-block > div {
+      padding: 4px 8px 5px;
+    }
+
+    .title-block .tb-job dd {
+      font-size: 0.9375rem;
+    }
+
+    .title-block dd {
+      overflow-wrap: anywhere;
+    }
   }
 }
 

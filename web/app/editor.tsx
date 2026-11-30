@@ -1,28 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import type { Spec } from "../../spec/layout.ts";
 import { cemeteryRules, findSection } from "../../spec/rules.ts";
 import { validateSpec, type Issue } from "../../spec/validator.ts";
-import { DIMS, looksLikeSpec, setNumber, setSection, type Dim } from "../lib/edit.ts";
+import { DIMS, looksLikeSpec, setNumber, setSection } from "../lib/edit.ts";
 import type { SpecFile } from "../lib/specs.ts";
 import { queueBuild, type BuildResult } from "./actions";
+import { DIM_NAMES, SizeRow, fieldId } from "./sizes";
+import { TitleBlock } from "./title-block";
 import { Viewer } from "./viewer";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Loaded = { key: string; label: string; original: Spec; count: number };
 
-const DIM_NAMES: Record<Dim, string> = { w: "Width", d: "Depth", h: "Height" };
-const TYPE_NAMES: Record<Spec["type"], string> = {
-  headstone_on_base: "Headstone on base",
-  full_monument: "Full monument",
-};
-const fieldId = (path: string) => `field${path.replace(/\//g, "-")}`;
 const partIndex = (path?: string) => {
   const m = path && /^\/parts\/(\d+)(\/|$)/.exec(path);
   return m ? Number(m[1]) : undefined;
 };
 const words = (s: string) => s.replace(/_/g, " ");
-const mm = (n: number) => (Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "?");
 
 export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder: string }) {
   const usable = useMemo(() => specs.filter((s) => looksLikeSpec(s.spec)), [specs]);
@@ -124,25 +126,32 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
 
   return (
     <div className="app">
-      <header className="topbar">
-        <h1 className="brand">Monument preview</h1>
-        <div className="topbar-controls">
-          <label className="control">
-            <span className="control-label">Spec</span>
-            <select value={loaded?.key.startsWith("file/") ? "" : (loaded?.key ?? "")} onChange={(e) => chooseSpec(e.target.value)}>
-              {loaded?.key.startsWith("file/") && <option value="">{loaded.label}</option>}
+      <header className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-border bg-card px-5 py-3 max-[760px]:px-4">
+        <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Monument preview</h1>
+        <div className="flex flex-wrap items-center gap-2.5 max-[760px]:w-full">
+          <div className="flex min-w-0 items-center gap-2 max-[760px]:w-full">
+            <Label htmlFor="spec-select" className="text-[0.8125rem] font-normal text-muted-foreground">
+              Spec
+            </Label>
+            <NativeSelect
+              id="spec-select"
+              className="min-w-0 max-[760px]:flex-1"
+              value={loaded?.key.startsWith("file/") ? "" : (loaded?.key ?? "")}
+              onChange={(e) => chooseSpec(e.target.value)}
+            >
+              {loaded?.key.startsWith("file/") && <NativeSelectOption value="">{loaded.label}</NativeSelectOption>}
               {groups.map((g) => (
-                <optgroup key={g} label={g}>
+                <NativeSelectOptGroup key={g} label={g}>
                   {usable.filter((s) => s.group === g).map((s) => (
-                    <option key={s.id} value={s.id}>{s.label}</option>
+                    <NativeSelectOption key={s.id} value={s.id}>{s.label}</NativeSelectOption>
                   ))}
-                </optgroup>
+                </NativeSelectOptGroup>
               ))}
-            </select>
-          </label>
-          <button type="button" className="button" onClick={() => fileInput.current?.click()}>
+            </NativeSelect>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
             Open file
-          </button>
+          </Button>
           <input
             ref={fileInput}
             type="file"
@@ -155,30 +164,36 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
             }}
           />
           {edited.size > 0 && (
-            <button type="button" className="button" onClick={reset}>
+            <Button type="button" variant="outline" size="sm" onClick={reset}>
               Undo {edited.size === 1 ? "1 change" : `${edited.size} changes`}
-            </button>
+            </Button>
           )}
         </div>
-        {fileError && <p className="file-error" role="alert">{fileError}</p>}
+        {fileError && <p className="basis-full text-[0.8125rem] text-destructive" role="alert">{fileError}</p>}
       </header>
 
       {!spec ? (
-        <main className="empty">
+        <main className="grid place-items-center p-10 text-muted-foreground">
           <p>No spec files found in spec/reference. Open a spec file to start.</p>
         </main>
       ) : (
         <main className="workspace">
           <section className="panel form-panel" aria-labelledby="sizes-title">
-            <h2 id="sizes-title" className="panel-title">Sizes <span className="unit">mm</span></h2>
-            <table className="sizes">
-              <thead>
-                <tr>
-                  <th scope="col"><span className="visually-hidden">Part</span></th>
-                  {DIMS.map((d) => <th key={d} scope="col">{DIM_NAMES[d]}</th>)}
-                </tr>
-              </thead>
-              <tbody>
+            <h2 id="sizes-title" className="mb-3 flex items-baseline gap-2.5 font-heading text-[1.1875rem] font-semibold">
+              Sizes <span className="font-sans text-[0.8125rem] font-normal text-muted-foreground">mm</span>
+            </h2>
+            <Table className="text-[0.9375rem]">
+              <TableHeader className="[&_tr]:border-b-foreground">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead scope="col"><span className="sr-only">Part</span></TableHead>
+                  {DIMS.map((d) => (
+                    <TableHead key={d} scope="col" className="h-auto px-1 pb-1.5 text-right text-[0.8125rem] font-medium text-muted-foreground">
+                      {DIM_NAMES[d]}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <SizeRow
                   label="Envelope"
                   detail="overall"
@@ -188,6 +203,7 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
                   edited={edited}
                   onChange={change}
                   rowIssues={issuesByPath.has("/envelope")}
+                  ruled
                 />
                 {spec.parts.map((p, i) => (
                   <SizeRow
@@ -205,23 +221,25 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
                     rowIssues={issues.some((x) => partIndex(x.path) === i && !x.path.includes("/size/"))}
                   />
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
 
-            <label className="control control-block">
-              <span className="control-label">Cemetery section</span>
-              <select value={sectionValue} onChange={(e) => changeSection(e.target.value)}>
-                <option value="">None: general rules only</option>
-                {!knownSection && sectionValue && <option value={sectionValue}>Unknown: {sectionValue}</option>}
+            <div className="mt-[22px] grid gap-1.5">
+              <Label htmlFor="section-select" className="text-[0.8125rem] font-normal text-muted-foreground">
+                Cemetery section
+              </Label>
+              <NativeSelect id="section-select" className="w-full" value={sectionValue} onChange={(e) => changeSection(e.target.value)}>
+                <NativeSelectOption value="">None: general rules only</NativeSelectOption>
+                {!knownSection && sectionValue && <NativeSelectOption value={sectionValue}>Unknown: {sectionValue}</NativeSelectOption>}
                 {cemeteryRules.cemeteries.map((c) => (
-                  <optgroup key={c.id} label={c.name}>
+                  <NativeSelectOptGroup key={c.id} label={c.name}>
                     {c.sections.map((s) => (
-                      <option key={s.id} value={`${c.id}/${s.id}`}>{s.name}</option>
+                      <NativeSelectOption key={s.id} value={`${c.id}/${s.id}`}>{s.name}</NativeSelectOption>
                     ))}
-                  </optgroup>
+                  </NativeSelectOptGroup>
                 ))}
-              </select>
-            </label>
+              </NativeSelect>
+            </div>
           </section>
 
           <section className="view" aria-label="Model">
@@ -242,13 +260,15 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
           </section>
 
           <section className="panel checks-panel" aria-labelledby="checks-title">
-            <h2 id="checks-title" className="panel-title">
+            <h2 id="checks-title" className="mb-3 flex items-baseline gap-2.5 font-heading text-[1.1875rem] font-semibold">
               Checks{" "}
               {issues.length > 0 && (
-                <span className="count">{issues.length === 1 ? "1 problem" : `${issues.length} problems`}</span>
+                <Badge variant="destructive" className="self-center font-sans">
+                  {issues.length === 1 ? "1 problem" : `${issues.length} problems`}
+                </Badge>
               )}
             </h2>
-            <p className="checked-against">
+            <p className="mb-3.5 text-[0.8125rem] text-muted-foreground">
               {result?.checkedAgainst
                 ? `Checked against ${result.checkedAgainst} and the general rules.`
                 : "Checked against the general rules. Choose a cemetery section to check its rules too."}
@@ -256,33 +276,36 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
 
             <div aria-live="polite">
               {issues.length === 0 ? (
-                <p className="all-clear">No problems. The spec is ready to build.</p>
+                <Alert role={undefined} className={ALL_CLEAR}>
+                  <p>No problems. The spec is ready to build.</p>
+                </Alert>
               ) : (
-                <ul className="issues">
+                <ul className="grid gap-2">
                   {issues.map((issue, k) => (
                     <li key={`${issue.code}-${issue.path}-${k}`}>
-                      <p>{issue.message}</p>
-                      {(partIndex(issue.path) !== undefined || issue.path.startsWith("/envelope")) && (
-                        <button type="button" className="link" onClick={() => show(issue.path)}>
-                          Show in form
-                        </button>
-                      )}
+                      <Alert role={undefined} variant="destructive" className={PROBLEM}>
+                        <p>{issue.message}</p>
+                        {(partIndex(issue.path) !== undefined || issue.path.startsWith("/envelope")) && (
+                          <ShowInForm onClick={() => show(issue.path)} />
+                        )}
+                      </Alert>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
 
-            <div className="build">
-              <button
+            <div className="mt-[22px] mb-[26px] grid gap-2">
+              <Separator className="mb-2.5 bg-foreground" />
+              <Button
                 type="button"
-                className="button button-primary"
+                className="h-auto w-full py-2.5 text-[0.9375rem] font-semibold hover:bg-primary-hover"
                 disabled={issues.length > 0 || building}
                 onClick={queue}
               >
                 {building ? "Queueing build" : "Queue build"}
-              </button>
-              <p className="build-note" aria-live="polite">
+              </Button>
+              <p className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
                 {build?.ok
                   ? `Queued as ${build.file}.`
                   : issues.length > 0
@@ -290,23 +313,27 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
                     : `Writes the spec to ${queueFolder}/ for the SketchUp machine to build.`}
               </p>
               {build && !build.ok && (
-                <ul className="issues">
-                  {build.messages.map((m, k) => <li key={k}><p>{m}</p></li>)}
+                <ul className="grid gap-2">
+                  {build.messages.map((m, k) => (
+                    <li key={k}>
+                      <Alert role={undefined} variant="destructive" className={PROBLEM}>
+                        <p>{m}</p>
+                      </Alert>
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>
 
             {(spec.to_confirm?.length ?? 0) > 0 && (
-              <div className="confirm">
-                <h3 className="sub-title">To confirm</h3>
-                <ul>
+              <div>
+                <h3 className="mb-2 text-[0.9375rem] font-semibold">To confirm</h3>
+                <ul className="grid gap-2">
                   {spec.to_confirm!.map((c, k) => (
-                    <li key={k}>
+                    <li key={k} className="border-l-2 border-border pt-1.5 pb-2 pl-3 text-[0.8125rem]">
                       <p>{c.note}</p>
                       {c.path && (partIndex(c.path) !== undefined || c.path.startsWith("/envelope")) && (
-                        <button type="button" className="link" onClick={() => show(c.path)}>
-                          Show in form
-                        </button>
+                        <ShowInForm onClick={() => show(c.path)} />
                       )}
                     </li>
                   ))}
@@ -320,128 +347,22 @@ export function Editor({ specs, queueFolder }: { specs: SpecFile[]; queueFolder:
   );
 }
 
-function SizeRow(props: {
-  id?: string;
-  label: string;
-  detail: string;
-  base: string;
-  values: Record<Dim, number>;
-  issuesByPath: Map<string, Issue[]>;
-  edited: Set<string>;
-  onChange: (path: string, value: number) => void;
-  selected?: boolean;
-  onSelect?: () => void;
-  rowIssues?: boolean;
-}) {
-  const { base, values } = props;
+/** Ruled like a redline note on a drawing: a left bar and a light wash. */
+const PROBLEM =
+  "block rounded-none border-0 border-l-[3px] border-l-destructive bg-redline-wash px-3 py-2 text-[0.8125rem] text-foreground";
+const ALL_CLEAR =
+  "block rounded-none border-0 border-l-[3px] border-l-ok bg-ok-wash px-3 py-2.5 text-[0.9375rem] font-medium text-ok";
+
+function ShowInForm({ onClick }: { onClick: () => void }) {
   return (
-    <tr
-      id={props.id}
-      className={[props.selected && "is-selected", props.rowIssues && "has-issue"].filter(Boolean).join(" ") || undefined}
-      onClick={props.onSelect}
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      className="mt-1 h-auto p-0 text-[0.8125rem] font-normal underline underline-offset-2"
+      onClick={onClick}
     >
-      <th scope="row">
-        <span className="part-id">{props.label}</span>
-        <span className="part-detail">{props.detail}</span>
-      </th>
-      {DIMS.map((d) => {
-        const path = `${base}/${d}`;
-        const problems = props.issuesByPath.get(path) ?? [];
-        return (
-          <td key={d}>
-            <NumberField
-              id={fieldId(path)}
-              label={`${props.label} ${DIM_NAMES[d].toLowerCase()}`}
-              value={values[d]}
-              problems={problems.map((p) => p.message)}
-              edited={props.edited.has(path)}
-              onCommit={(n) => props.onChange(path, n)}
-              onFocus={props.onSelect}
-            />
-          </td>
-        );
-      })}
-    </tr>
-  );
-}
-
-function NumberField(props: {
-  id: string;
-  label: string;
-  value: number;
-  problems: string[];
-  edited: boolean;
-  onCommit: (n: number) => void;
-  onFocus?: () => void;
-}) {
-  const [text, setText] = useState(mm(props.value));
-  // Follow the spec when it changes from outside (undo, a new file), but keep
-  // what the person is typing when it already means the same number.
-  useEffect(() => {
-    setText((t) => (t.trim() !== "" && Number(t) === props.value ? t : mm(props.value)));
-  }, [props.value]);
-
-  const notNumber = text.trim() === "" || !Number.isFinite(Number(text));
-  const commit = (raw: string) => {
-    setText(raw);
-    const n = Number(raw);
-    if (raw.trim() !== "" && Number.isFinite(n)) props.onCommit(n);
-  };
-  const nudge = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-    e.preventDefault();
-    const step = (e.shiftKey ? 10 : 1) * (e.key === "ArrowUp" ? 1 : -1);
-    commit(mm((notNumber ? props.value : Number(text)) + step));
-  };
-  const problems = notNumber ? ["Enter a number in millimetres.", ...props.problems] : props.problems;
-
-  return (
-    <input
-      id={props.id}
-      className={["number", props.edited && "is-edited"].filter(Boolean).join(" ")}
-      type="text"
-      inputMode="decimal"
-      autoComplete="off"
-      spellCheck={false}
-      aria-label={props.label}
-      aria-invalid={problems.length > 0}
-      title={problems.join("\n") || undefined}
-      value={text}
-      onChange={(e) => commit(e.target.value)}
-      onKeyDown={nudge}
-      onFocus={props.onFocus}
-    />
-  );
-}
-
-function TitleBlock({ spec, checkedAgainst }: { spec: Spec; checkedAgainst?: string }) {
-  const { w, d, h } = spec.envelope;
-  return (
-    <dl className="title-block">
-      <div className="tb-job">
-        <dt>Job</dt>
-        <dd>{spec.job.name}</dd>
-      </div>
-      <div>
-        <dt>Type</dt>
-        <dd>{TYPE_NAMES[spec.type] ?? spec.type}</dd>
-      </div>
-      <div>
-        <dt>Overall</dt>
-        <dd className="tabular">{mm(w)} × {mm(d)} × {mm(h)}</dd>
-      </div>
-      <div className="tb-wide">
-        <dt>Materials</dt>
-        <dd>{spec.job.materials.join(", ") || "Not set"}</dd>
-      </div>
-      <div className="tb-wide">
-        <dt>Section</dt>
-        <dd>{checkedAgainst ?? "None"}</dd>
-      </div>
-      <div>
-        <dt>Schema</dt>
-        <dd className="tabular">{spec.schema_version}</dd>
-      </div>
-    </dl>
+      Show in form
+    </Button>
   );
 }

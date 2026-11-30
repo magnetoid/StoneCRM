@@ -9,7 +9,19 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@/*": [
+        "./web/*"
+      ]
+    }
   },
-  "include": ["spec/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "web/lib/**/*.ts"]
+  "include": [
+    "spec/**/*.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "web/lib/**/*.ts"
+  ]
 }
