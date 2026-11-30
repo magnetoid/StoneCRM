@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 describe("app menu", () => {
   it("lists only pages that exist", () => {
     expect(MENU_ITEMS.map((i) => [i.href, i.label])).toEqual([
+      ["/dashboard", "Dashboard"],
       ["/", "Editor"],
       ["/library", "Library"],
       ["/janus", "Janus"],

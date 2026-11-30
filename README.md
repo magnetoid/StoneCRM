@@ -39,6 +39,7 @@ library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js app (session 6 onward), with a menu down the left on every page
   app/                   the editor (/), its 3D view (three.js) and Build action, the app menu
+  app/dashboard/         the start dashboard (/dashboard), one per role, on made-up sample jobs for now
   app/library/           the Library page (/library), a placeholder for the finished jobs
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
@@ -46,6 +47,7 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   hooks/                 shadcn's phone-width hook, used by the menu
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
+  lib/crm/               the dashboard rules for each role, and the invented sample jobs
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce
   stand-in-janus.ts      a fake Janus for tests and browser checks (never the real one)
 components.json          shadcn/ui config (at the root, where package.json is)
