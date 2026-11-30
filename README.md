@@ -102,7 +102,8 @@ of five roles, and the role decides the pages and actions it may use (`web/lib/a
 
 On `/users` the owner adds people, changes roles, sets new passwords, and turns accounts off and on.
 Nobody can turn off their own account, and there is always an active owner. A turned-off account is
-signed out at once.
+signed out at once, and so is anyone the owner sets a new password for. After 5 wrong passwords for one
+email in 15 minutes, sign-in refuses that email until the 15 minutes pass (or the app restarts).
 
 **On the dev Mac**, the app uses the Homebrew Postgres 16 database `monument`:
 
