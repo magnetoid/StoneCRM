@@ -1,0 +1,13 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm test && npm run validate -- spec/reference/karaolis.json spec/reference/lezes.json && npm run web:build
+RUN mkdir -p /app/queue && chown -R node:node /app
+ENV NODE_ENV=production
+ENV MONUMENT_QUEUE_DIR=/app/queue
+USER node
+EXPOSE 3007
+CMD ["npm","run","web:start","--","--hostname","0.0.0.0"]
