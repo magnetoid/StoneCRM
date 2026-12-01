@@ -140,6 +140,26 @@ export function designsPage(data: CrmData, enquiries: Enquiry[], today: string) 
   return steps;
 }
 
+/** Installed more than 14 days ago and still owing: what the dashboard calls overdue. */
+function overdueJobs(data: CrmData, today: string): Job[] {
+  return data.jobs.filter(
+    (j) => j.stage !== "cancelled" && balance(j) > 0 && j.installation.status === "installed" && j.installation.date && daysBetween(j.installation.date, today) > 14,
+  );
+}
+
+export type Figure = { label: string; value: string; detail?: string };
+
+/** The Designs page's figures. Site visits to book are step 3 alone: step 4's jobs are measured already. */
+export function designFigures(steps: ReturnType<typeof designsPage>): Figure[] {
+  const n = (i: number) => steps[i].rows.length;
+  return [
+    { label: "New enquiries", value: String(n(0)) },
+    { label: "Drawings in progress", value: String(n(1)) },
+    { label: "Site visits to book", value: String(n(2)) },
+    { label: "Final layout and sign-off", value: String(n(4) + n(5)) },
+  ];
+}
+
 export function paymentsPage(data: CrmData, today: string) {
   const received = data.jobs
     .flatMap((job) => job.payments.map((p) => ({ job, ...p })))
@@ -157,7 +177,8 @@ export function paymentsPage(data: CrmData, today: string) {
   return {
     owedCents: balances.reduce((s, b) => s + b.balanceCents, 0),
     paidThisMonthCents: received.filter((p) => p.date.slice(0, 7) === month).reduce((s, p) => s + p.amountCents, 0),
-    overdue: balances.filter((b) => b.installed && daysBetween(b.installed, today) > 14).length,
+    overdue: overdueJobs(data, today).length,
+    overdueCents: overdueJobs(data, today).reduce((s, j) => s + balance(j), 0),
     received,
     balances,
   };
@@ -178,7 +199,10 @@ export function permitsPage(data: CrmData, today: string) {
   return { notApplied: group("not_applied"), applied: group("applied"), approved: group("approved") };
 }
 
-export function cemeteriesPage(data: CrmData, ruleBooks: readonly { name: string }[]) {
+/** A cemetery's id in rules/cemetery-rules.json: "Macquarie Park" is macquarie_park. */
+const cemeteryId = (name: string) => name.toLowerCase().trim().replace(/\s+/g, "_");
+
+export function cemeteriesPage(data: CrmData, ruleBooks: readonly { id: string; name: string }[]) {
   const names = [...new Set(data.jobs.map((j) => j.cemetery))];
   return names
     .map((name) => {
@@ -188,7 +212,7 @@ export function cemeteriesPage(data: CrmData, ruleBooks: readonly { name: string
         .sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name));
       return {
         name,
-        ruleBook: ruleBooks.find((r) => r.name.split(" ")[0] === name)?.name,
+        ruleBook: ruleBooks.find((r) => r.id === cemeteryId(name))?.name,
         sections,
         openJobs: jobs.filter(open).length,
         totalJobs: jobs.length,
@@ -220,6 +244,18 @@ export function stockPage(stock: StockItem[], data: CrmData) {
   }));
 }
 
+const SLABS_AND_BLANKS = ["Granite slab", "Headstone blank"];
+
+/** The Stock page's figures. Bases and kerbs have sizes too, but they aren't slabs or blanks. */
+export function stockFigures(items: ReturnType<typeof stockPage>): Figure[] {
+  return [
+    { label: "Items", value: String(items.length) },
+    { label: "Slabs and blanks on hand", value: String(items.filter((i) => SLABS_AND_BLANKS.includes(i.kind)).reduce((s, i) => s + i.onHand, 0)) },
+    { label: "Items on order", value: String(items.filter((i) => i.onOrder > 0).length) },
+    { label: "Set aside for jobs", value: String(items.filter((i) => i.setAsideFamilies.length).length) },
+  ];
+}
+
 export function reportsPage(data: CrmData, today: string) {
   const live = data.jobs.filter((j) => j.stage !== "cancelled");
   const [year, month] = today.split("-").map(Number);
@@ -238,7 +274,7 @@ export function reportsPage(data: CrmData, today: string) {
   const done = live.filter((j) => j.installation.status === "installed" && j.installation.date && j.order.status === "ordered");
   const average = (days: number[]) => Math.round(days.reduce((s, d) => s + d, 0) / Math.max(1, days.length));
   const owed = live.filter((j) => balance(j) > 0);
-  const overdue = owed.filter((j) => j.installation.status === "installed" && j.installation.date && daysBetween(j.installation.date, today) > 14);
+  const overdue = overdueJobs(data, today);
   return {
     months,
     cemeteries,
@@ -249,6 +285,7 @@ export function reportsPage(data: CrmData, today: string) {
       { label: "Contract to installation", days: average(done.map((j) => daysBetween(j.contractDate, j.installation.date!))) },
     ],
     owedCents: owed.reduce((s, j) => s + balance(j), 0),
+    overdue: overdue.length,
     overdueCents: overdue.reduce((s, j) => s + balance(j), 0),
   };
 }

@@ -58,6 +58,20 @@ describe("the shared sample", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("uses only phone numbers set aside for fiction", () => {
+    // ACMA keeps (0x) 5550 xxxx and (0x) 7010 xxxx for made-up works; nobody can own them.
+    const fiction = /^0[2378] (5550|7010) \d{4}$/;
+    for (const job of data.jobs) expect(job.phone, job.id).toMatch(fiction);
+    for (const e of sampleEnquiries(TODAY)) expect(e.phone, e.id).toMatch(fiction);
+    for (const s of sampleSuppliers()) expect(s.phone, s.id).toMatch(s.place.endsWith("NSW") || s.place.endsWith("VIC") ? fiction : /^Email only$/);
+  });
+
+  it("gives each family name to one family", () => {
+    const contacts = new Map<string, Set<string>>();
+    for (const job of data.jobs) contacts.set(job.family, (contacts.get(job.family) ?? new Set()).add(job.contact));
+    for (const [family, people] of contacts) expect([...people], family).toHaveLength(1);
+  });
+
   it("is the same on every load", () => {
     expect(sampleData(TODAY)).toEqual(data);
     expect(sampleEnquiries(TODAY)).toEqual(sampleEnquiries(TODAY));

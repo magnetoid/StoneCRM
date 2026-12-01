@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
-import { stockPage } from "../../lib/crm/pages.ts";
+import { stockFigures, stockPage } from "../../lib/crm/pages.ts";
 import type { StockItem } from "../../lib/crm/sample.ts";
 import { Figures, SampleShell, TableCard } from "../sample-shell";
 
@@ -9,14 +9,7 @@ export function StockView({ data, stock }: { data: CrmData; stock: StockItem[]; 
   const items = stockPage(stock, data);
   return (
     <SampleShell title="Stock" intro="What is in the yard: granite, blanks, vases, frames, plaques and lettering supplies.">
-      <Figures
-        items={[
-          { label: "Items", value: String(items.length) },
-          { label: "Slabs and blanks on hand", value: String(items.filter((i) => i.sizeMm).reduce((s, i) => s + i.onHand, 0)) },
-          { label: "Items on order", value: String(items.filter((i) => i.onOrder > 0).length) },
-          { label: "Set aside for jobs", value: String(items.filter((i) => i.setAsideFamilies.length).length) },
-        ]}
-      />
+      <Figures items={stockFigures(items)} />
       <TableCard title="In the yard" count={items.length}>
         <Table>
           <TableHeader>

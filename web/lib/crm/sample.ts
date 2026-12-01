@@ -18,21 +18,52 @@ function seeded(seed: number): () => number {
   };
 }
 
-// Invented families and given names, in the communities the company works with. None is a client.
-const FAMILIES = [
-  "Andreou", "Athanasiou", "Christou", "Economou", "Fotiou", "Galanis", "Hatzis", "Kallis", "Karras",
-  "Kontos", "Lambrou", "Manolis", "Mavros", "Nikolaidis", "Pappas", "Raptis", "Sarris", "Theodorou",
-  "Zervas", "Babic", "Djordjevic", "Ivanovic", "Jankovic", "Kostic", "Lukic", "Marinkovic", "Nikolic",
-  "Pavlovic", "Radovic", "Simic", "Todorovic", "Vukovic", "Zivkovic", "Abboud", "Daher", "Fakhoury",
-  "Ghanem", "Habib", "Issa", "Jabbour", "Khalil", "Nader", "Rizk", "Sleiman", "Tannous", "Yazbek",
-  "Bianchi", "Colombo", "Esposito", "Ferrari", "Greco", "Marino", "Ricci", "Romano", "Russo",
-  "Santoro", "Novak", "Horvat", "Kovac", "Petrov", "Stojanov", "Trajkovski", "Angelovski",
+// Invented families in the communities the company works with, each with given names from the same
+// community. None is a client. Every family name is used once, so a name always means one family.
+const COMMUNITIES: { families: string[]; given: string[] }[] = [
+  {
+    families: [
+      "Andreou", "Athanasiou", "Christou", "Economou", "Fotiou", "Galanis", "Hatzis", "Kallis", "Karras", "Kontos",
+      "Lambrou", "Manolis", "Mavros", "Nikolaidis", "Pappas", "Raptis", "Sarris", "Theodorou", "Zervas",
+    ],
+    given: ["Andreas", "Eleni", "Ioanna", "Stelios", "Vasilis", "Katerina", "Panagiota", "Michalis", "Despina", "Theo"],
+  },
+  {
+    families: [
+      "Babic", "Djordjevic", "Ivanovic", "Jankovic", "Kostic", "Lazic", "Lukic", "Marinkovic", "Nikolic", "Pavlovic",
+      "Radovic", "Ristic", "Simic", "Stevanovic", "Todorovic", "Vukovic", "Zivkovic",
+    ],
+    given: ["Dusan", "Milica", "Nemanja", "Snezana", "Bojan", "Ljiljana", "Dragana", "Milos", "Jasna", "Vladimir"],
+  },
+  {
+    families: [
+      "Abboud", "Chidiac", "Daher", "Fakhoury", "Ghanem", "Habib", "Issa", "Jabbour", "Khalil", "Maalouf", "Nader",
+      "Rizk", "Saad", "Sleiman", "Tannous", "Yazbek",
+    ],
+    given: ["Georges", "Leila", "Rami", "Mona", "Charbel", "Hiba", "Elie", "Nadine", "Walid", "Maya"],
+  },
+  {
+    families: [
+      "Bianchi", "Colombo", "Conti", "Esposito", "Ferrari", "Gallo", "Greco", "Mancini", "Marino", "Moretti", "Ricci",
+      "Romano", "Russo", "Santoro",
+    ],
+    given: ["Marco", "Lucia", "Paolo", "Giulia", "Antonio", "Francesca", "Salvatore", "Carmela", "Giuseppe", "Teresa"],
+  },
+  {
+    families: [
+      "Angelovski", "Dimovski", "Jovanovski", "Nikolovski", "Petrovski", "Ristovski", "Spasovski", "Stefanovski",
+      "Stojanov", "Trajkovski",
+    ],
+    given: ["Toni", "Vera", "Biljana", "Zlatko", "Aleksandar", "Suzana", "Dragi", "Elena", "Goce", "Marija"],
+  },
 ];
-const GIVEN = [
-  "Andreas", "Eleni", "Ioanna", "Stelios", "Vasilis", "Katerina", "Dusan", "Milica", "Nemanja",
-  "Snezana", "Bojan", "Ljiljana", "Georges", "Leila", "Rami", "Mona", "Charbel", "Hiba", "Marco",
-  "Lucia", "Paolo", "Giulia", "Ivan", "Marija", "Toni", "Vera", "Nicholas", "Sofia", "Peter", "Diana",
-];
+// The families in turn from each community, so every stretch of the jobs mixes them.
+const FAMILIES = Array.from({ length: Math.max(...COMMUNITIES.map((c) => c.families.length)) }, (_, i) =>
+  COMMUNITIES.flatMap(({ families, given }) => (i < families.length ? [{ family: families[i], given }] : [])),
+).flat();
+
+/** Numbers Australia keeps for made-up works (ACMA): (0x) 5550 xxxx rings no one. */
+const fictionPhone = (area: "02" | "03", n: number) => `${area} 5550 ${String(n).padStart(4, "0")}`;
 const CEMETERIES: [string, string][] = [
   ["Rookwood", "Orthodox 6"], ["Rookwood", "Orthodox 7"], ["Rookwood", "Serbian Orthodox 6"],
   ["Rookwood", "Antiochian Orthodox"], ["Rookwood", "Maronite"], ["Rookwood", "Catholic 12"],
@@ -65,7 +96,7 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
       id: `job-${String(id).padStart(3, "0")}`,
       family,
       contact,
-      phone: `0400 000 ${String(id).padStart(3, "0")}`,
+      phone: fictionPhone("02", id),
       cemetery,
       section,
       grave,
@@ -235,7 +266,7 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
     signed(32, "Kyriakou", "Marina Kyriakou", woronora, 45, 22_000, { stage: "cancelled" }),
   ];
 
-  jobs.push(...generated(jobs.length, signed, approved, ordered, ago));
+  jobs.push(...generated(jobs.length, signed, approved, ordered, ago, code));
 
   const containers: Container[] = [
     ...Array.from({ length: 9 }, (_, i): Container => ({ number: 18 + i, status: "arrived", since: ago(arrivedDaysAgo(18 + i)) })),
@@ -260,7 +291,7 @@ type Signed = (
 ) => Job;
 
 /**
- * About 60 more jobs from the invented names: mostly finished ones over the last two years, a few
+ * About 70 more jobs from the invented names: mostly finished ones over the last two years, a few
  * installed and still owing, a few cancelled, and some more in progress.
  */
 function generated(
@@ -269,6 +300,7 @@ function generated(
   approved: (drawn: number, lettered: number, measured: number, footings?: boolean) => Partial<Job>,
   ordered: (days: number, n: number, container: number, price: number) => Partial<Job>,
   ago: (days: number) => string,
+  code: (days: number, n: number) => string,
 ): Job[] {
   const random = seeded(20261201);
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
@@ -276,21 +308,29 @@ function generated(
   const price = () => Math.round((14_000 + random() * 32_000) / 100) * 100;
   let next = 0;
   const person = () => {
-    const family = FAMILIES[next++ % FAMILIES.length];
-    return { family, contact: `${pick(GIVEN)} ${family}` };
+    if (next >= FAMILIES.length) throw new Error("More sample jobs than invented family names: add some names.");
+    const { family, given } = FAMILIES[next++];
+    return { family, contact: `${pick(given)} ${family}` };
   };
   const place = (): [string, string, string] => {
     const [cemetery, section] = pick(CEMETERIES);
     return [cemetery, section, String(between(1, 420))];
   };
+  type Who = { family: string; contact: string; place: [string, string, string] };
   const jobs: Job[] = [];
-  const add = (days: number, dollars: number, change: Partial<Job>) => {
-    const { family, contact } = person();
-    jobs.push(signed(written + jobs.length + 1, family, contact, place(), days, dollars, change));
+  const add = (days: number, dollars: number, change: Partial<Job>, who?: Who) => {
+    const { family, contact, place: grave } = who ?? { ...person(), place: place() };
+    jobs.push(signed(written + jobs.length + 1, family, contact, grave, days, dollars, change));
   };
+  /** The family of an earlier job, back for the grave beside it. */
+  const besides = (earlier: Job): Who => ({
+    family: earlier.family,
+    contact: earlier.contact,
+    place: [earlier.cemetery, earlier.section, String(Number(earlier.grave) + 1)],
+  });
 
   /** Installed `days` ago, from the newest container that arrived at least a week before, with `share` of the price paid. */
-  const finished = (days: number, dollars: number, share: number, stage: Job["stage"]) => {
+  const finished = (days: number, dollars: number, share: number, stage: Job["stage"], who?: Who) => {
     const n = [18, 19, 20, 21, 22, 23, 24, 25, 26].reverse().find((c) => arrivedDaysAgo(c) >= days + 7) ?? 18;
     const orderedAgo = arrivedDaysAgo(n) + 60;
     const contractAgo = orderedAgo + between(80, 110);
@@ -305,12 +345,12 @@ function generated(
       stage,
       photo: random() < 0.3 ? { status: "received", since: ago(orderedAgo) } : { status: "not_needed", since: ago(contractAgo) },
       icon: random() < 0.15 ? { status: "received", since: ago(orderedAgo) } : { status: "not_needed", since: ago(contractAgo) },
-      order: { status: "ordered", since: ago(orderedAgo), code: `TAN-${ago(orderedAgo).slice(2).replace(/-/g, "")}-${String(between(1, 9)).padStart(2, "0")}` },
+      order: { status: "ordered", since: ago(orderedAgo), code: code(orderedAgo, between(1, 9)) },
       container: n,
       permit: { status: "approved", since: ago(days + between(10, 30)) },
       installation: { status: "installed", date: ago(days) },
       payments,
-    });
+    }, who);
   };
 
   // Finished: about one every two weeks, back two years.
@@ -328,6 +368,12 @@ function generated(
   add(44, price(), { ...approved(24, 6, 30), lettering: { status: "layout_sent", since: ago(6) } });
   for (const days of [66, 72]) add(days, price(), { ...approved(45, 9, 50, days === 72) });
   { const dollars = price(); add(88, dollars, { ...ordered(15, 4, 31, dollars) }); }
+  // Families who came back for the grave beside the first: one finished twice, one with drawings out,
+  // one ready to order, one just signed. Last, so the jobs above keep their numbers.
+  finished(110, price(), 1, "completed", besides(jobs[43]));
+  add(19, price(), { drawings: { status: "sent", since: ago(9) } }, besides(jobs[36]));
+  add(68, price(), { ...approved(47, 8, 52) }, besides(jobs[29]));
+  add(5, price(), {}, besides(jobs[24]));
   return jobs;
 }
 
@@ -352,7 +398,7 @@ export function sampleEnquiries(today: string): Enquiry[] {
     id: `enquiry-${String(i + 1).padStart(2, "0")}`,
     family,
     contact,
-    phone: `0400 100 ${String(i + 1).padStart(3, "0")}`,
+    phone: fictionPhone("02", 1000 + i + 1),
     since: ago(days),
     note,
   }));
@@ -446,7 +492,8 @@ export function sampleSuppliers(): Supplier[] {
     supplies,
     place,
     contact,
-    phone: place.endsWith("China") ? `+86 592 000 ${String(i + 1).padStart(4, "0")}` : place.endsWith("Italy") ? `+39 045 000 ${String(i + 1).padStart(4, "0")}` : `0400 200 ${String(i + 1).padStart(3, "0")}`,
+    // Overseas makers are reached by email; there are no made-up numbers set aside abroad to borrow.
+    phone: place.endsWith("NSW") ? fictionPhone("02", 2000 + i + 1) : place.endsWith("VIC") ? fictionPhone("03", 2000 + i + 1) : "Email only",
     email: `${contact.split(" ")[0].toLowerCase()}@example.com`,
     leadWeeks,
     onOrder,

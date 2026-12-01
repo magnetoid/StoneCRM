@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import rules from "../rules/cemetery-rules.json" with { type: "json" };
-import { balance, type Job } from "../web/lib/crm/dashboard.ts";
+import { balance, dashboard, money, type Job } from "../web/lib/crm/dashboard.ts";
 import { DESIGN_STEPS } from "../web/lib/crm/design-steps.ts";
 import {
   cemeteriesPage,
   clientsPage,
   containersPage,
+  designFigures,
   designsPage,
   formatDate,
   installationsPage,
@@ -15,6 +16,7 @@ import {
   permitsPage,
   reportsPage,
   stageLabel,
+  stockFigures,
   stockPage,
 } from "../web/lib/crm/pages.ts";
 import { sampleData, sampleEnquiries, sampleStock } from "../web/lib/crm/sample.ts";
@@ -60,6 +62,10 @@ describe("Clients", () => {
     expect(clients.reduce((s, c) => s + c.balanceCents, 0)).toBe(owed);
     for (const c of clients) expect(c.email, c.family).toMatch(/^[a-z.]+@example\.com$/);
   });
+
+  it("has families who came back, for the grave beside the first", () => {
+    expect(clientsPage(data).filter((c) => c.jobs.length > 1).length).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe("Installations", () => {
@@ -82,6 +88,17 @@ describe("Designs", () => {
     for (const s of steps) expect(s.rows.length, s.title).toBeGreaterThan(0);
     const families = steps.slice(1).flatMap((s) => s.rows.map((r) => r.family));
     expect(new Set(families).size).toBe(families.length);
+  });
+
+  it("counts site visits to book apart from jobs already measured", () => {
+    const steps = designsPage(data, sampleEnquiries(TODAY), TODAY);
+    const n = (i: number) => steps[i].rows.length;
+    expect(designFigures(steps).map((f) => [f.label, f.value])).toEqual([
+      ["New enquiries", String(n(0))],
+      ["Drawings in progress", String(n(1))],
+      ["Site visits to book", String(n(2))],
+      ["Final layout and sign-off", String(n(4) + n(5))],
+    ]);
   });
 
   it("keeps the owner's six steps, in order", () => {
@@ -130,6 +147,15 @@ describe("Cemeteries", () => {
     expect(page.find((c) => c.name === "Botany")?.ruleBook).toBeUndefined();
     expect(page.reduce((s, c) => s + c.totalJobs, 0)).toBe(data.jobs.length);
   });
+
+  it("matches a rule book by its id, not by the first word of its name", () => {
+    const page = cemeteriesPage(data, [
+      { id: "macquarie_park", name: "Macquarie Park Cemetery" },
+      { id: "eastern_suburbs", name: "Botany Cemetery" },
+    ]);
+    expect(page.find((c) => c.name === "Macquarie Park")?.ruleBook).toBe("Macquarie Park Cemetery");
+    expect(page.find((c) => c.name === "Botany")?.ruleBook).toBeUndefined();
+  });
 });
 
 describe("Containers", () => {
@@ -147,6 +173,12 @@ describe("Stock", () => {
     const blue = page.find((s) => s.setAsideFor.includes("job-012"))!;
     expect(blue.setAsideFamilies).toContain("Ioannou");
   });
+
+  it("counts only slabs and blanks as slabs and blanks", () => {
+    const items = stockPage(sampleStock(), data);
+    const slabs = items.filter((i) => i.kind === "Granite slab" || i.kind === "Headstone blank").reduce((s, i) => s + i.onHand, 0);
+    expect(stockFigures(items).find((f) => f.label === "Slabs and blanks on hand")?.value).toBe(String(slabs));
+  });
 });
 
 describe("Reports", () => {
@@ -159,5 +191,13 @@ describe("Reports", () => {
     expect(page.months.reduce((s, m) => s + m.contracts, 0)).toBe(signed.length);
     expect(page.months.reduce((s, m) => s + m.valueCents, 0)).toBe(signed.reduce((s, j) => s + j.priceCents, 0));
     for (const a of page.averages) expect(a.days, a.label).toBeGreaterThan(0);
+  });
+
+  it("means the same by overdue as Payments and the dashboard: how many, and how much", () => {
+    const owner = dashboard("owner", data, TODAY).figures.find((f) => f.id === "overdue")!;
+    const payments = paymentsPage(data, TODAY);
+    const reports = reportsPage(data, TODAY);
+    expect([String(payments.overdue), money(payments.overdueCents)]).toEqual([owner.value, owner.detail]);
+    expect([String(reports.overdue), money(reports.overdueCents)]).toEqual([owner.value, owner.detail]);
   });
 });

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Job } from "../lib/crm/dashboard.ts";
+import type { Figure } from "../lib/crm/pages.ts";
 
 export function SampleShell({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
   return (
@@ -26,8 +27,6 @@ export function SampleShell({ title, intro, children }: { title: string; intro: 
     </div>
   );
 }
-
-export type Figure = { label: string; value: string; detail?: string };
 
 export function Figures({ items }: { items: Figure[] }) {
   return (

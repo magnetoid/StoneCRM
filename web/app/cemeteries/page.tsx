@@ -16,5 +16,5 @@ export default async function CemeteriesPage() {
   const today = todayInSydney();
   // No database yet: made-up records stand in for the company's real ones, with no money for roles
   // that don't see it.
-  return <CemeteriesView data={dataFor(user.role, sampleData(today))} ruleBooks={rules.cemeteries.map((c) => ({ name: c.name }))} role={user.role} today={today} />;
+  return <CemeteriesView data={dataFor(user.role, sampleData(today))} ruleBooks={rules.cemeteries.map((c) => ({ id: c.id, name: c.name }))} role={user.role} today={today} />;
 }

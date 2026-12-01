@@ -19,7 +19,7 @@ export function ReportsView({ data, today }: { data: CrmData; role: Role; today:
           { label: "Contracts, last 12 months", value: String(year.contracts), detail: money(year.value) },
           { label: "Average contract", value: money(year.contracts ? Math.round(year.value / year.contracts) : 0) },
           { label: "Owed to us", value: money(page.owedCents) },
-          { label: "Overdue", value: money(page.overdueCents), detail: "Installed more than 14 days ago" },
+          { label: "Overdue", value: String(page.overdue), detail: `${money(page.overdueCents)}, installed over 14 days ago` },
         ]}
       />
       <div className="grid gap-4 @min-[1000px]:grid-cols-2">

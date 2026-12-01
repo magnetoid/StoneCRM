@@ -87,7 +87,9 @@
   Stock, Suppliers, Reports) draw read-only tables of invented sample data (`web/lib/crm/sample.ts`,
   rows worked out in `web/lib/crm/pages.ts`), like the dashboard. Each page passes jobs through
   `dataFor(role, …)`; `tests/sample-pages.test.ts` checks no money reaches drafter, site or production.
-  Stock and Suppliers carry no prices. The Editor is not part of this. Real records replace the sample
+  Stock and Suppliers carry no prices. Sample phone numbers are the ones ACMA keeps for fiction
+  ((02) or (03) 5550 xxxx), and each family name is one family (`tests/sample-data.test.ts`).
+  The Editor is not part of this. Real records replace the sample
   page by page; each page's use in `web/lib/auth/roles.ts` stays.
 - The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
   not media queries, so they measure the space beside the menu.

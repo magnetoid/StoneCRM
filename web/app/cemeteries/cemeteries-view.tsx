@@ -3,7 +3,7 @@ import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
 import { cemeteriesPage } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard } from "../sample-shell";
 
-export function CemeteriesView({ data, ruleBooks }: { data: CrmData; ruleBooks: { name: string }[]; role: Role; today: string }) {
+export function CemeteriesView({ data, ruleBooks }: { data: CrmData; ruleBooks: { id: string; name: string }[]; role: Role; today: string }) {
   const cemeteries = cemeteriesPage(data, ruleBooks);
   return (
     <SampleShell title="Cemeteries" intro="The cemeteries you work in, their sections, and the rule book the editor checks designs against.">

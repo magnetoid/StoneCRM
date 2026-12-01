@@ -11,7 +11,7 @@ export function PaymentsView({ data, today }: { data: CrmData; role: Role; today
       <Figures
         items={[
           { label: "Owed to us", value: money(page.owedCents), detail: `${page.balances.length} jobs` },
-          { label: "Overdue", value: String(page.overdue), detail: "Installed more than 14 days ago" },
+          { label: "Overdue", value: String(page.overdue), detail: `${money(page.overdueCents)}, installed over 14 days ago` },
           { label: "Paid this month", value: money(page.paidThisMonthCents) },
           { label: "Payments received", value: String(page.received.length) },
         ]}
