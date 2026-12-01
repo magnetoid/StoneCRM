@@ -25,6 +25,12 @@ function rootVar(text: string, name: string): string | undefined {
   return new RegExp(`(?:^|\\s)${name}:\\s*([^;]+);`).exec(block)?.[1].trim();
 }
 
+/** The declarations of the first rule whose selector is exactly `selector`. */
+function rule(text: string, selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(text)?.[1] ?? "";
+}
+
 describe("the app's theme", () => {
   it("uses shadcn's neutral theme", () => {
     for (const [name, value] of [
@@ -54,6 +60,14 @@ describe("the app's theme", () => {
   it("sets the page in Geist", () => {
     expect(layout).toMatch(/import \{[^}]*\bGeist\b[^}]*\} from "next\/font\/google"/);
     expect(layout).not.toMatch(/Barlow/);
+  });
+
+  it("shows the 3D view in a plain card, not a drawing-sheet frame", () => {
+    const sheet = rule(css, ".sheet");
+    expect(sheet).toContain("var(--radius-2xl)");
+    // No solid ink border; a faint ring of ink at 10% is how shadcn's own cards are drawn.
+    expect(sheet).not.toMatch(/border:[^;]*var\(--foreground\)/);
+    expect(css).not.toContain(".sheet::before");
   });
 
   it("draws the 3D view in the same neutral tones", () => {

@@ -113,8 +113,8 @@
   }
 }
 
-/* Page layout, the drawing-sheet frame and its title block. Controls are
-   shadcn/ui components styled in place; only the page's own structure is here. */
+/* Page layout, the 3D view's card and its title block. Controls are shadcn/ui
+   components styled in place; only the page's own structure is here. */
 @layer components {
   .app {
     display: grid;
@@ -134,7 +134,7 @@
     min-height: 0;
     overflow: auto;
     padding: 18px 20px 28px;
-    background: var(--card);
+    background: var(--background);
   }
 
   .form-panel {
@@ -155,22 +155,14 @@
     background: var(--background);
   }
 
-  /* The view is framed like one of the company's drawing sheets. */
+  /* The 3D view sits in a card shaped like Maia's (rounded-2xl, a faint ring). */
   .sheet {
     position: relative;
     height: 100%;
-    border: 1.5px solid var(--foreground);
+    border-radius: var(--radius-2xl);
     background: var(--muted);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
     overflow: hidden;
-  }
-
-  .sheet::before {
-    content: "";
-    position: absolute;
-    inset: 6px;
-    border: 1px solid var(--foreground);
-    pointer-events: none;
-    z-index: 1;
   }
 
   .viewer-canvas {
@@ -185,32 +177,34 @@
 
   .view-hint {
     position: absolute;
-    top: 16px;
-    left: 18px;
+    top: 14px;
+    left: 16px;
     z-index: 1;
     color: var(--muted-foreground);
     font-size: 0.75rem;
     pointer-events: none;
   }
 
+  /* The job's facts, in a small card over the view's corner. */
   .title-block {
     position: absolute;
-    right: 6px;
-    bottom: 6px;
+    right: 10px;
+    bottom: 10px;
     z-index: 2;
     display: grid;
     grid-template-columns: repeat(3, auto);
     margin: 0;
-    max-width: calc(100% - 12px);
-    border-top: 1px solid var(--foreground);
-    border-left: 1px solid var(--foreground);
+    max-width: calc(100% - 20px);
+    border-radius: var(--radius-xl);
     background: var(--card);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+    overflow: hidden;
   }
 
   .title-block > div {
-    padding: 5px 12px 6px;
-    border-right: 1px solid var(--foreground);
-    border-bottom: 1px solid var(--foreground);
+    padding: 6px 12px 7px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
     min-width: 0;
   }
 
@@ -235,8 +229,7 @@
 
   .title-block .tb-job dd {
     max-width: 15em;
-    font-family: var(--font-title), var(--font-text), sans-serif;
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
     font-weight: 600;
     line-height: 1.2;
   }
@@ -323,9 +316,7 @@
       inset: auto;
       z-index: 0;
       max-width: none;
-      margin: 0 6px 6px;
-      border-right: 1px solid var(--foreground);
-      border-bottom: 1px solid var(--foreground);
+      margin: 0 10px 10px;
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
