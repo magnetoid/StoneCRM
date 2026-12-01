@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { requirePage } from "../../lib/auth/guard.ts";
-import { PlaceholderView } from "../placeholder-view";
+import { sampleSuppliers } from "../../lib/crm/sample.ts";
+import { todayInSydney } from "../../lib/crm/today.ts";
+import { SuppliersView } from "./suppliers-view";
 
 export const metadata: Metadata = { title: "Suppliers" };
 
-// In the menu now, built out later (web/lib/placeholders.ts says what it will hold).
+export const dynamic = "force-dynamic";
+
 export default async function SuppliersPage() {
-  await requirePage("suppliers");
-  return <PlaceholderView slug="suppliers" />;
+  const user = await requirePage("suppliers");
+  // No database yet: made-up suppliers, with no prices (production sees this page).
+  return <SuppliersView suppliers={sampleSuppliers()} role={user.role} today={todayInSydney()} />;
 }
