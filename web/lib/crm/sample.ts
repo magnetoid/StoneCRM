@@ -1,10 +1,49 @@
-// Made-up jobs for the dashboard preview, until the CRM has a database. Every name and number here
-// is invented; no real client data belongs in this file. Dates are counted back from `today`, so the
-// preview always looks current.
+// Made-up jobs for the CRM's pages, until the CRM has a database. Every name and number here is
+// invented; no real client data belongs in this file. Dates are counted back from `today`, so the
+// pages always look current. The 32 written jobs tell the dashboard's stories; the generated ones
+// (a fixed seed, so every load is the same) give the other pages two years of history.
 
 import type { Container, Job } from "./dashboard.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/** A small seeded random number generator (mulberry32): the same numbers on every load. */
+function seeded(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Invented families and given names, in the communities the company works with. None is a client.
+const FAMILIES = [
+  "Andreou", "Athanasiou", "Christou", "Economou", "Fotiou", "Galanis", "Hatzis", "Kallis", "Karras",
+  "Kontos", "Lambrou", "Manolis", "Mavros", "Nikolaidis", "Pappas", "Raptis", "Sarris", "Theodorou",
+  "Zervas", "Babic", "Djordjevic", "Ivanovic", "Jankovic", "Kostic", "Lukic", "Marinkovic", "Nikolic",
+  "Pavlovic", "Radovic", "Simic", "Todorovic", "Vukovic", "Zivkovic", "Abboud", "Daher", "Fakhoury",
+  "Ghanem", "Habib", "Issa", "Jabbour", "Khalil", "Nader", "Rizk", "Sleiman", "Tannous", "Yazbek",
+  "Bianchi", "Colombo", "Esposito", "Ferrari", "Greco", "Marino", "Ricci", "Romano", "Russo",
+  "Santoro", "Novak", "Horvat", "Kovac", "Petrov", "Stojanov", "Trajkovski", "Angelovski",
+];
+const GIVEN = [
+  "Andreas", "Eleni", "Ioanna", "Stelios", "Vasilis", "Katerina", "Dusan", "Milica", "Nemanja",
+  "Snezana", "Bojan", "Ljiljana", "Georges", "Leila", "Rami", "Mona", "Charbel", "Hiba", "Marco",
+  "Lucia", "Paolo", "Giulia", "Ivan", "Marija", "Toni", "Vera", "Nicholas", "Sofia", "Peter", "Diana",
+];
+const CEMETERIES: [string, string][] = [
+  ["Rookwood", "Orthodox 6"], ["Rookwood", "Orthodox 7"], ["Rookwood", "Serbian Orthodox 6"],
+  ["Rookwood", "Antiochian Orthodox"], ["Rookwood", "Maronite"], ["Rookwood", "Catholic 12"],
+  ["Botany", "General Lawn 12"], ["Botany", "Orthodox 3"], ["Woronora", "Olive Grove"],
+  ["Woronora", "Lawn 5"], ["Macquarie Park", "Lawn 3"], ["Macquarie Park", "Orthodox 2"],
+  ["Pinegrove", "Lawn 7"], ["Liverpool", "Catholic 4"],
+];
+const METHODS = ["Xero", "Direct debit", "Bank transfer", "Card"];
+
+/** Days ago that container `n` (18 to 26) arrived: one about every 75 days. */
+const arrivedDaysAgo = (n: number) => 100 + (26 - n) * 75;
 
 export function sampleData(today: string): { jobs: Job[]; containers: Container[] } {
   const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
@@ -192,7 +231,10 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
     signed(32, "Kyriakou", "Marina Kyriakou", woronora, 45, 22_000, { stage: "cancelled" }),
   ];
 
+  jobs.push(...generated(jobs.length, signed, approved, ordered, ago));
+
   const containers: Container[] = [
+    ...Array.from({ length: 9 }, (_, i): Container => ({ number: 18 + i, status: "arrived", since: ago(arrivedDaysAgo(18 + i)) })),
     { number: 27, status: "arrived", since: ago(9) },
     { number: 28, status: "shipped", since: ago(20) },
     { number: 29, status: "shipped", since: ago(5) },
@@ -201,4 +243,206 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
   ];
 
   return { jobs, containers };
+}
+
+type Signed = (
+  id: number,
+  family: string,
+  contact: string,
+  place: [string, string, string],
+  days: number,
+  dollars: number,
+  change?: Partial<Job>,
+) => Job;
+
+/**
+ * About 60 more jobs from the invented names: mostly finished ones over the last two years, a few
+ * installed and still owing, a few cancelled, and some more in progress.
+ */
+function generated(
+  written: number,
+  signed: Signed,
+  approved: (drawn: number, lettered: number, measured: number, footings?: boolean) => Partial<Job>,
+  ordered: (days: number, n: number, container: number, price: number) => Partial<Job>,
+  ago: (days: number) => string,
+): Job[] {
+  const random = seeded(20261201);
+  const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+  const between = (low: number, high: number) => low + Math.floor(random() * (high - low + 1));
+  const price = () => Math.round((14_000 + random() * 32_000) / 100) * 100;
+  let next = 0;
+  const person = () => {
+    const family = FAMILIES[next++ % FAMILIES.length];
+    return { family, contact: `${pick(GIVEN)} ${family}` };
+  };
+  const place = (): [string, string, string] => {
+    const [cemetery, section] = pick(CEMETERIES);
+    return [cemetery, section, String(between(1, 420))];
+  };
+  const jobs: Job[] = [];
+  const add = (days: number, dollars: number, change: Partial<Job>) => {
+    const { family, contact } = person();
+    jobs.push(signed(written + jobs.length + 1, family, contact, place(), days, dollars, change));
+  };
+
+  /** Installed `days` ago from container `n`, with `share` of the price paid. */
+  const finished = (days: number, dollars: number, share: number, stage: Job["stage"]) => {
+    const n = [18, 19, 20, 21, 22, 23, 24, 25, 26].reverse().find((c) => arrivedDaysAgo(c) >= days + 7) ?? 18;
+    const orderedAgo = arrivedDaysAgo(n) + 60;
+    const contractAgo = orderedAgo + between(80, 110);
+    const cents = dollars * 100;
+    const payments: Job["payments"] = [
+      { amountCents: Math.round(cents * 0.2), date: ago(contractAgo), method: pick(METHODS) },
+      { amountCents: Math.round(cents * 0.4), date: ago(orderedAgo), method: pick(METHODS) },
+    ];
+    if (share > 0.6) payments.push({ amountCents: Math.round(cents * (share - 0.6)), date: ago(days), method: pick(METHODS) });
+    add(contractAgo, dollars, {
+      ...approved(orderedAgo + 30, orderedAgo + 10, orderedAgo + 40, random() < 0.25),
+      stage,
+      photo: random() < 0.3 ? { status: "received", since: ago(orderedAgo) } : { status: "not_needed", since: ago(contractAgo) },
+      icon: random() < 0.15 ? { status: "received", since: ago(orderedAgo) } : { status: "not_needed", since: ago(contractAgo) },
+      order: { status: "ordered", since: ago(orderedAgo), code: `TAN-${ago(orderedAgo).slice(2).replace(/-/g, "")}-${String(between(1, 9)).padStart(2, "0")}` },
+      container: n,
+      permit: { status: "approved", since: ago(days + between(10, 30)) },
+      installation: { status: "installed", date: ago(days) },
+      payments,
+    });
+  };
+
+  // Finished: about one every two weeks, back two years.
+  for (let i = 0; i < 44; i++) finished(15 + i * 15 + between(0, 9), price(), 1, "completed");
+  // Installed, still owing.
+  for (const days of [8, 17, 26, 41, 55, 70]) finished(days, price(), pick([0.6, 0.8]), "installed");
+  // Cancelled after the deposit.
+  for (const days of [34, 96, 188]) add(days, price(), { stage: "cancelled" });
+  // In progress: new, drawings with the family, lettering, ready to order, being loaded.
+  for (const days of [1, 4, 8]) add(days, price(), {});
+  for (const days of [14, 21]) add(days, price(), { drawings: { status: "sent", since: ago(days - 6) } });
+  add(38, price(), { ...approved(20, 3, 25), lettering: { status: "provided", since: ago(3) } });
+  add(44, price(), { ...approved(24, 6, 30), lettering: { status: "layout_sent", since: ago(6) } });
+  for (const days of [66, 72]) add(days, price(), { ...approved(45, 9, 50, days === 72) });
+  { const dollars = price(); add(88, dollars, { ...ordered(15, 4, 31, dollars) }); }
+  return jobs;
+}
+
+export type Enquiry = { id: string; family: string; contact: string; phone: string; since: string; note: string };
+
+/** Families who asked about a monument and haven't signed yet: the designer's first step. */
+export function sampleEnquiries(today: string): Enquiry[] {
+  const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
+  const rows: [string, string, number, string][] = [
+    ["Galatis", "Irini Galatis", 0, "Called about a single headstone in Blue Pearl"],
+    ["Mitrovic", "Stefan Mitrovic", 1, "Bringing reference photos on Saturday"],
+    ["Haddad-Nasr", "Joelle Haddad-Nasr", 2, "Wants a concept image before choosing the stone"],
+    ["Pellegrino", "Anna Pellegrino", 3, "Double grave, asked for two options"],
+    ["Spiros", "Tasos Spiros", 5, "Inscription in Greek and English"],
+    ["Bogdanovic", "Mira Bogdanovic", 6, "Viewing stones in the yard next week"],
+    ["Moussa", "Karim Moussa", 8, "Matching an existing family monument"],
+    ["Vitale", "Rosa Vitale", 9, "Concept sent, waiting to hear back"],
+    ["Kalogeropoulos", "Dina Kalogeropoulos", 12, "Asked about photo plaques"],
+    ["Stankovic", "Luka Stankovic", 15, "Wants the price for Steel Grey and Black Galaxy"],
+  ];
+  return rows.map(([family, contact, days, note], i) => ({
+    id: `enquiry-${String(i + 1).padStart(2, "0")}`,
+    family,
+    contact,
+    phone: `0400 100 ${String(i + 1).padStart(3, "0")}`,
+    since: ago(days),
+    note,
+  }));
+}
+
+export type StockItem = {
+  id: string;
+  kind: string;
+  material: string;
+  /** Width, depth and height in millimetres, for slabs and blanks. */
+  sizeMm?: [number, number, number];
+  onHand: number;
+  onOrder: number;
+  /** The jobs this stock is set aside for (job ids). */
+  setAsideFor: string[];
+};
+
+/** What is in the yard. Quantities only: production sees this page, so no prices. */
+export function sampleStock(): StockItem[] {
+  const rows: [string, string, [number, number, number] | undefined, number, number, string[]][] = [
+    ["Granite slab", "Blue Pearl", [2400, 1200, 80], 4, 2, ["job-012"]],
+    ["Granite slab", "Steel Grey", [2400, 1200, 80], 6, 0, ["job-013"]],
+    ["Granite slab", "Black Galaxy", [2400, 1200, 80], 3, 4, []],
+    ["Granite slab", "Imperial Red", [2100, 1000, 80], 1, 0, []],
+    ["Granite slab", "Absolute Black", [2400, 1200, 100], 5, 2, ["job-009"]],
+    ["Granite slab", "Indian Aurora", [2100, 1000, 80], 2, 0, []],
+    ["Headstone blank", "Blue Pearl", [900, 100, 700], 3, 0, []],
+    ["Headstone blank", "Steel Grey", [900, 100, 700], 2, 3, ["job-010"]],
+    ["Headstone blank", "Black Galaxy", [1000, 100, 800], 4, 0, []],
+    ["Headstone blank", "Absolute Black", [800, 80, 600], 6, 0, []],
+    ["Base", "Steel Grey", [1100, 380, 150], 5, 0, ["job-011"]],
+    ["Base", "Black Galaxy", [1100, 380, 150], 2, 2, []],
+    ["Kerb set", "Blue Pearl", [2200, 100, 150], 2, 0, []],
+    ["Kerb set", "Steel Grey", [2200, 100, 150], 3, 1, []],
+    ["Vase", "Bronze, 200 mm", undefined, 14, 10, ["job-012", "job-019"]],
+    ["Vase", "Granite, Black Galaxy", undefined, 8, 0, []],
+    ["Vase", "Granite, Blue Pearl", undefined, 6, 4, []],
+    ["Photo frame", "Bronze oval", undefined, 9, 6, ["job-014"]],
+    ["Photo frame", "Granite oval", undefined, 4, 0, []],
+    ["Plaque", "Bronze, 400 × 300 mm", undefined, 3, 2, []],
+    ["Plaque", "Bronze, 300 × 200 mm", undefined, 7, 0, []],
+    ["Lamp", "Bronze, glass", undefined, 5, 5, []],
+    ["Lamp", "Granite, Black Galaxy", undefined, 3, 0, []],
+    ["Lettering", "Gold leaf, booklets", undefined, 40, 20, []],
+    ["Lettering", "Silver leaf, booklets", undefined, 15, 0, []],
+    ["Lettering", "Black enamel, tins", undefined, 12, 6, []],
+    ["Fixings", "Stainless dowels, 16 mm", undefined, 300, 0, []],
+    ["Fixings", "Monument adhesive, tubes", undefined, 24, 24, []],
+  ];
+  return rows.map(([kind, material, sizeMm, onHand, onOrder, setAsideFor], i) => ({
+    id: `stock-${String(i + 1).padStart(2, "0")}`,
+    kind,
+    material,
+    ...(sizeMm ? { sizeMm } : {}),
+    onHand,
+    onOrder,
+    setAsideFor,
+  }));
+}
+
+export type Supplier = {
+  id: string;
+  name: string;
+  supplies: string;
+  place: string;
+  contact: string;
+  phone: string;
+  email: string;
+  /** Usual weeks from order to delivery. */
+  leadWeeks: number;
+  /** Orders open with them now. */
+  onOrder: number;
+};
+
+/** The makers the company orders from. Invented names and addresses; no prices. */
+export function sampleSuppliers(): Supplier[] {
+  const rows: [string, string, string, string, number, number][] = [
+    ["Eastern Granite Works", "Monuments cut and polished to drawing", "Xiamen, China", "Lin Wei", 14, 9],
+    ["Coastal Stone Factory", "Granite slabs and blanks", "Shuitou, China", "Chen Hui", 16, 3],
+    ["Southern Bronze Foundry", "Bronze vases, lamps and plaques", "Melbourne, VIC", "Alan Brooks", 4, 5],
+    ["Porcelain Portraits", "Ceramic photos and icons", "Sydney, NSW", "Teresa Marchetti", 3, 6],
+    ["Fine Lettering Supply", "Gold and silver leaf, enamels", "Sydney, NSW", "Paul Grant", 1, 2],
+    ["Marmi del Nord", "Marble statues and crosses", "Verona, Italy", "Luca Bassi", 20, 1],
+    ["Harbourside Freight", "Container shipping from China", "Port Botany, NSW", "Kate Morrison", 6, 2],
+    ["Western Footings", "Concrete footings and beams", "Smithfield, NSW", "Darko Ilievski", 2, 4],
+    ["Monument Fixings Co.", "Dowels, adhesives, sealants", "Wetherill Park, NSW", "Sam Patel", 1, 1],
+  ];
+  return rows.map(([name, supplies, place, contact, leadWeeks, onOrder], i) => ({
+    id: `supplier-${String(i + 1).padStart(2, "0")}`,
+    name,
+    supplies,
+    place,
+    contact,
+    phone: place.endsWith("China") ? `+86 592 000 ${String(i + 1).padStart(4, "0")}` : place.endsWith("Italy") ? `+39 045 000 ${String(i + 1).padStart(4, "0")}` : `0400 200 ${String(i + 1).padStart(3, "0")}`,
+    email: `${contact.split(" ")[0].toLowerCase()}@example.com`,
+    leadWeeks,
+    onOrder,
+  }));
 }
