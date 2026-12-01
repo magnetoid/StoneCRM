@@ -71,6 +71,7 @@
 ## Project notes (added with step 1, shadcn/ui)
 - The web UI uses shadcn/ui in the Maia style (`base-maia`, as on ui.shadcn.com), Tailwind CSS 4,
   shadcn's neutral theme and Geist (design: `docs/superpowers/specs/2026-12-01-shadcn-maia-look-design.md`).
+  Corners are a notch under stock Maia at the owner's request: `--radius` 0.5rem, controls 12 px, not pills.
   Add components with `npx shadcn add <name>` from the repo root; they land in `web/components/ui`.
   The CLI writes `from "cn"` and adds the `cn` package: change the import to `@/lib/utils` and
   `npm uninstall cn` (`tests/ui-kit.test.ts` checks).

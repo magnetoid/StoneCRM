@@ -3,8 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The look the owner chose: ui.shadcn.com's (shadcn's neutral theme, Maia's radius scale, Geist),
-// light only. These pin the decisions in docs/superpowers/specs/2026-12-01-shadcn-maia-look-design.md.
+// The look the owner chose: ui.shadcn.com's (shadcn's neutral theme, Maia's components, Geist),
+// light only, with corners a notch smaller than stock Maia. These pin the decisions in docs/superpowers/specs/2026-12-01-shadcn-maia-look-design.md.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const css = read("web/app/globals.css");
@@ -34,7 +34,7 @@ function rule(text: string, selector: string): string {
 describe("the app's theme", () => {
   it("uses shadcn's neutral theme", () => {
     for (const [name, value] of [
-      ["--radius", "0.625rem"],
+      ["--radius", "0.5rem"],
       ["--background", "oklch(1 0 0)"],
       ["--foreground", "oklch(0.145 0 0)"],
       ["--primary", "oklch(0.205 0 0)"],
@@ -43,9 +43,13 @@ describe("the app's theme", () => {
     ]) expect(rootVar(css, name), name).toBe(value);
   });
 
-  it("maps shadcn's radius scale, up to Maia's pill buttons", () => {
+  it("rounds buttons and fields softly, not into pills", () => {
+    // The owner found stock Maia "everything rounded" (the old 3 px corners were "too sharp"): one step
+    // down shadcn's radius scale, and Maia's largest corner (buttons, fields, selects, badges, dialogs)
+    // at 12 px: under half the smallest (28 px) control, and a little under the cards' 14.4 px.
     expect(css).toContain("--radius-2xl: calc(var(--radius) * 1.8)");
-    expect(css).toContain("--radius-4xl: calc(var(--radius) * 2.6)");
+    expect(css).toContain("--radius-3xl: calc(var(--radius) * 1.5)");
+    expect(css).toContain("--radius-4xl: calc(var(--radius) * 1.5)");
   });
 
   it("keeps a theme colour for every one the pages use", () => {

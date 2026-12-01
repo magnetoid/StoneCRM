@@ -58,6 +58,10 @@ The owner pointed at ui.shadcn.com, which is approach 1 with the Maia style.
 ## Decided
 
 - Style `base-maia`, base colour neutral, `--radius` 0.625rem, Geist (via `next/font/google`).
+- Changed after the owner saw it live (2026-12-01, "everything is rounded… just slightly less"):
+  `--radius` 0.5rem, and Maia's largest corner (`--radius-4xl`, on buttons, fields, selects,
+  badges and dialogs) at 1.5× the radius, 12 px, so controls are softly rounded rather than pills.
+  Cards keep 1.8×, 14.4 px.
 - The app's extra colours stay, re-picked in shadcn's neutral palette: red for problems
   (`destructive`, with a light wash) and green for passing checks (`ok`, with a light wash).
   Granite, paper and pearl go.
