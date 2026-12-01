@@ -318,6 +318,8 @@ function generated(
   // In progress: new, drawings with the family, lettering, ready to order, being loaded.
   for (const days of [1, 4, 8]) add(days, price(), {});
   for (const days of [14, 21]) add(days, price(), { drawings: { status: "sent", since: ago(days - 6) } });
+  for (const days of [26, 31]) add(days, price(), { drawings: { status: "approved", since: ago(days - 18) } });
+  add(35, price(), { drawings: { status: "approved", since: ago(22) }, measurement: { status: "done", since: ago(9), footings: true } });
   add(38, price(), { ...approved(20, 3, 25), lettering: { status: "provided", since: ago(3) } });
   add(44, price(), { ...approved(24, 6, 30), lettering: { status: "layout_sent", since: ago(6) } });
   for (const days of [66, 72]) add(days, price(), { ...approved(45, 9, 50, days === 72) });

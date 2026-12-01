@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import rules from "../rules/cemetery-rules.json" with { type: "json" };
+import { balance, type Job } from "../web/lib/crm/dashboard.ts";
+import { DESIGN_STEPS } from "../web/lib/crm/design-steps.ts";
+import {
+  cemeteriesPage,
+  clientsPage,
+  containersPage,
+  designsPage,
+  formatDate,
+  installationsPage,
+  jobStep,
+  jobsPage,
+  paymentsPage,
+  permitsPage,
+  reportsPage,
+  stageLabel,
+  stockPage,
+} from "../web/lib/crm/pages.ts";
+import { sampleData, sampleEnquiries, sampleStock } from "../web/lib/crm/sample.ts";
+
+// Each page's rows, worked out from the shared sample. The pages only draw them.
+const TODAY = "2026-12-01";
+const data = sampleData(TODAY);
+const ids = (jobs: { job: Job }[]) => jobs.map((r) => r.job.id);
+
+describe("Jobs", () => {
+  it("lists every job, newest contract first, each saying where it is", () => {
+    const { rows, counts } = jobsPage(data, TODAY);
+    expect(rows).toHaveLength(data.jobs.length);
+    for (let i = 1; i < rows.length; i++) expect(rows[i - 1].job.contractDate >= rows[i].job.contractDate).toBe(true);
+    for (const r of rows) {
+      expect(r.step.length, r.job.id).toBeGreaterThan(0);
+      expect(r.step, r.job.id).not.toMatch(/undefined|NaN/);
+    }
+    expect(counts.reduce((s, c) => s + c.count, 0)).toBe(data.jobs.length);
+  });
+
+  it("says plainly where a job without a container or date is", () => {
+    const fresh = data.jobs.find((j) => j.drawings.status === "not_started")!;
+    expect(jobStep(fresh, data, TODAY)).toBe("Drawings to make");
+    const ready = data.jobs.find((j) => j.stage === "active" && j.order.status === "not_ordered" && j.lettering.status === "approved")!;
+    expect(jobStep(ready, data, TODAY)).toBe("Ready to order");
+    expect(formatDate(undefined)).toBe("—");
+    expect(formatDate("2026-12-03")).toBe("3 Dec 2026");
+  });
+
+  it("doesn't tell roles without money that a job is chasing payment", () => {
+    expect(stageLabel("installed", true)).toBe("Installed, chasing payment");
+    expect(stageLabel("installed", false)).toBe("Installed");
+  });
+});
+
+describe("Clients", () => {
+  it("gives each family one row, with what all its jobs still owe", () => {
+    const clients = clientsPage(data);
+    expect(new Set(clients.map((c) => `${c.family}|${c.contact}`)).size).toBe(clients.length);
+    expect(clients.reduce((s, c) => s + c.jobs.length, 0)).toBe(data.jobs.length);
+    const owed = data.jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0);
+    expect(clients.reduce((s, c) => s + c.balanceCents, 0)).toBe(owed);
+    for (const c of clients) expect(c.email, c.family).toMatch(/^[a-z.]+@example\.com$/);
+  });
+});
+
+describe("Installations", () => {
+  it("puts booked installations soonest first, and the rest in their groups", () => {
+    const page = installationsPage(data, TODAY);
+    expect(page.booked.length).toBeGreaterThan(0);
+    for (const r of page.booked) expect(r.job.installation.status).toBe("scheduled");
+    for (let i = 1; i < page.booked.length; i++) expect(page.booked[i - 1].days <= page.booked[i].days).toBe(true);
+    for (const r of page.ready) expect([r.job.permit.status, r.job.installation.status]).toEqual(["approved", "not_scheduled"]);
+    for (const r of page.waitingOnPermit) expect(r.job.permit.status).not.toBe("approved");
+    expect(page.recent.length).toBeGreaterThan(0);
+    for (const r of page.recent) expect(r.days).toBeLessThanOrEqual(90);
+  });
+});
+
+describe("Designs", () => {
+  it("shows the owner's six steps, each with something at it, each job at one step only", () => {
+    const steps = designsPage(data, sampleEnquiries(TODAY), TODAY);
+    expect(steps.map((s) => s.title)).toEqual(DESIGN_STEPS.map((s) => s.title));
+    for (const s of steps) expect(s.rows.length, s.title).toBeGreaterThan(0);
+    const families = steps.slice(1).flatMap((s) => s.rows.map((r) => r.family));
+    expect(new Set(families).size).toBe(families.length);
+  });
+
+  it("keeps the owner's six steps, in order", () => {
+    expect(DESIGN_STEPS.map((s) => s.title)).toEqual([
+      "Customer consultation and initial concept",
+      "Initial SketchUp design",
+      "Contract signed",
+      "On-site measurements and footing assessment",
+      "Final detailed layout",
+      "Final customer sign-off",
+    ]);
+  });
+});
+
+describe("Payments", () => {
+  it("lists every payment received, newest first, and only balances still owing", () => {
+    const page = paymentsPage(data, TODAY);
+    const all = data.jobs.flatMap((j) => j.payments);
+    expect(page.received).toHaveLength(all.length);
+    expect(page.received.reduce((s, p) => s + p.amountCents, 0)).toBe(all.reduce((s, p) => s + p.amountCents, 0));
+    for (let i = 1; i < page.received.length; i++) expect(page.received[i - 1].date >= page.received[i].date).toBe(true);
+    for (const b of page.balances) expect(b.balanceCents, b.job.id).toBeGreaterThan(0);
+    expect(page.owedCents).toBe(page.balances.reduce((s, b) => s + b.balanceCents, 0));
+    const thisMonth = all.filter((p) => p.date.slice(0, 7) === "2026-12").reduce((s, p) => s + p.amountCents, 0);
+    expect(page.paidThisMonthCents).toBe(thisMonth);
+  });
+});
+
+describe("Permits", () => {
+  it("sorts every active job into one permit group", () => {
+    const page = permitsPage(data, TODAY);
+    const grouped = [...ids(page.notApplied), ...ids(page.applied), ...ids(page.approved)];
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect(grouped.sort()).toEqual(data.jobs.filter((j) => j.stage === "active").map((j) => j.id).sort());
+  });
+});
+
+describe("Cemeteries", () => {
+  it("lists each cemetery once, with its rule book where there is one", () => {
+    const page = cemeteriesPage(data, rules.cemeteries);
+    const names = page.map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.sort()).toEqual([...new Set(data.jobs.map((j) => j.cemetery))].sort());
+    expect(page.find((c) => c.name === "Rookwood")?.ruleBook).toBe("Rookwood General Cemetery");
+    expect(page.find((c) => c.name === "Woronora")?.ruleBook).toBe("Woronora Memorial Park");
+    expect(page.find((c) => c.name === "Botany")?.ruleBook).toBeUndefined();
+    expect(page.reduce((s, c) => s + c.totalJobs, 0)).toBe(data.jobs.length);
+  });
+});
+
+describe("Containers", () => {
+  it("lists containers newest first, each job in one container at most", () => {
+    const page = containersPage(data, TODAY);
+    expect(page.map((c) => c.number)).toEqual(Array.from({ length: 14 }, (_, i) => 31 - i));
+    const carried = page.flatMap((c) => c.jobs.map((j) => j.id));
+    expect(new Set(carried).size).toBe(carried.length);
+  });
+});
+
+describe("Stock", () => {
+  it("names the families stock is set aside for", () => {
+    const page = stockPage(sampleStock(), data);
+    const blue = page.find((s) => s.setAsideFor.includes("job-012"))!;
+    expect(blue.setAsideFamilies).toContain("Ioannou");
+  });
+});
+
+describe("Reports", () => {
+  it("counts the last 12 months' contracts, ending this month", () => {
+    const page = reportsPage(data, TODAY);
+    expect(page.months).toHaveLength(12);
+    expect(page.months.at(-1)?.month).toBe("2026-12");
+    expect(page.months[0].month).toBe("2026-01");
+    const signed = data.jobs.filter((j) => j.stage !== "cancelled" && j.contractDate >= "2026-01-01");
+    expect(page.months.reduce((s, m) => s + m.contracts, 0)).toBe(signed.length);
+    expect(page.months.reduce((s, m) => s + m.valueCents, 0)).toBe(signed.reduce((s, j) => s + j.priceCents, 0));
+    for (const a of page.averages) expect(a.days, a.label).toBeGreaterThan(0);
+  });
+});
