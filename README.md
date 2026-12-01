@@ -46,15 +46,17 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   app/api/auth/          the sign-in API (better-auth); app/api/health/ answers "ok" for Coolify
   proxy.ts               sends a visitor without a session cookie to /login (the API answers 401)
   app/library/           the Library page (/library), a placeholder for the finished jobs
-  app/jobs/ … app/reports/ placeholder pages in the menu (Jobs, Clients, Installations, Designs, Payments,
-                         Permits, Cemeteries, Containers, Stock, Suppliers, Reports); text in lib/placeholders.ts
+  app/jobs/ … app/reports/ the business pages (Jobs, Clients, Installations, Designs, Payments, Permits,
+                         Cemeteries, Containers, Stock, Suppliers, Reports): read-only sample data for now
+  app/sample-shell.tsx   the header, figures and table cards those pages share
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
   components/ui/         shadcn/ui components (style base-maia, Tailwind CSS 4)
   hooks/                 shadcn's phone-width hook, used by the menu
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
-  lib/crm/               the dashboard rules for each role, and the invented sample jobs
+  lib/crm/               the dashboard rules for each role, the invented sample (jobs, enquiries,
+                         stock, suppliers), each business page's rows (pages.ts), the six design steps
   lib/auth/              logins and roles: who may use what, the page and route guard, the Users logic
   lib/db/                the database tables (Drizzle), the committed migrations, the local test accounts
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce

@@ -83,9 +83,12 @@
 - Every page sits in the root layout beside the app menu (shadcn `sidebar`, `web/app/app-menu.tsx`).
   Add a page to `MENU_ITEMS` in `web/lib/menu.ts` only once it exists; `tests/menu.test.ts` checks.
   The menu has five groups: Work, Design, Office, Production, Team.
-- Placeholder pages (Jobs, Clients, Installations, Designs, Payments, Permits, Cemeteries, Containers,
-  Stock, Suppliers, Reports) say what they will hold (`web/lib/placeholders.ts`) and read no data.
-  Building one out replaces its `PlaceholderView`; its use in `web/lib/auth/roles.ts` stays.
+- The business pages (Jobs, Clients, Installations, Designs, Payments, Permits, Cemeteries, Containers,
+  Stock, Suppliers, Reports) draw read-only tables of invented sample data (`web/lib/crm/sample.ts`,
+  rows worked out in `web/lib/crm/pages.ts`), like the dashboard. Each page passes jobs through
+  `dataFor(role, …)`; `tests/sample-pages.test.ts` checks no money reaches drafter, site or production.
+  Stock and Suppliers carry no prices. The Editor is not part of this. Real records replace the sample
+  page by page; each page's use in `web/lib/auth/roles.ts` stays.
 - The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
   not media queries, so they measure the space beside the menu.
 - `/api/janus/chat` passes chat messages to the app's own Janus (`JANUS_URL`, default port 8643) with
