@@ -3,7 +3,26 @@
 
 import { ROLES, type Role } from "../crm/dashboard.ts";
 
-export type Use = "dashboard" | "editor" | "library" | "janus" | "build" | "users" | "switch-role";
+export type Use =
+  | "dashboard"
+  | "editor"
+  | "library"
+  | "janus"
+  | "build"
+  | "users"
+  | "switch-role"
+  // The placeholder pages (web/lib/placeholders.ts): in the menu now, built out later.
+  | "jobs"
+  | "clients"
+  | "installations"
+  | "designs"
+  | "payments"
+  | "permits"
+  | "cemeteries"
+  | "containers"
+  | "stock"
+  | "suppliers"
+  | "reports";
 
 const EVERYONE: readonly Role[] = ["owner", "office", "drafter", "site", "production"];
 
@@ -15,6 +34,18 @@ const ALLOWED: Record<Use, readonly Role[]> = {
   build: ["owner", "drafter"],
   users: ["owner"],
   "switch-role": ["owner"],
+  jobs: EVERYONE,
+  clients: ["owner", "office"],
+  installations: ["owner", "office", "site"],
+  designs: ["owner", "office", "drafter"],
+  // Money: the owner and the office only, as on the dashboards.
+  payments: ["owner", "office"],
+  permits: ["owner", "office", "production"],
+  cemeteries: ["owner", "office", "drafter"],
+  containers: ["owner", "office", "production"],
+  stock: ["owner", "office", "production"],
+  suppliers: ["owner", "office", "production"],
+  reports: ["owner"],
 };
 
 export function isRole(value: unknown): value is Role {

@@ -2,13 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Library, LogOut, MessageSquare, PencilRuler, UserCog } from "lucide-react";
+import {
+  Boxes,
+  CalendarDays,
+  ChartColumn,
+  ClipboardList,
+  Contact,
+  Container,
+  Factory,
+  FileCheck,
+  LayoutDashboard,
+  Library,
+  LogOut,
+  MapPin,
+  MessageSquare,
+  PencilRuler,
+  PenTool,
+  UserCog,
+  Wallet,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -17,16 +36,27 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { Role } from "../lib/crm/dashboard.ts";
-import { isCurrent, menuFor } from "../lib/menu.ts";
+import { isCurrent, menuGroupsFor, type MenuHref } from "../lib/menu.ts";
 import { signOut } from "./sign-out";
 
-const ICONS = {
+const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
   "/dashboard": LayoutDashboard,
+  "/jobs": ClipboardList,
+  "/clients": Contact,
+  "/installations": CalendarDays,
+  "/designs": PenTool,
   "/": PencilRuler,
   "/library": Library,
+  "/payments": Wallet,
+  "/permits": FileCheck,
+  "/cemeteries": MapPin,
+  "/containers": Container,
+  "/stock": Boxes,
+  "/suppliers": Factory,
+  "/reports": ChartColumn,
   "/janus": MessageSquare,
   "/users": UserCog,
-} as const;
+};
 
 /** The menu down the left side of every page: the pages this person's role may open, and who is signed in. */
 export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; roleLabel: string }) {
@@ -47,34 +77,37 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
         </span>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {menuFor(role).map((item) => {
-                const Icon = ICONS[item.href];
-                const current = isCurrent(item.href, pathname);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      render={
-                        <Link
-                          href={item.href}
-                          aria-current={current ? "page" : undefined}
-                          onClick={() => setOpenMobile(false)}
-                        />
-                      }
-                      isActive={current}
-                      tooltip={item.label}
-                    >
-                      <Icon />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {menuGroupsFor(role).map(({ group, items }) => (
+          <SidebarGroup key={group}>
+            <SidebarGroupLabel>{group}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {items.map((item) => {
+                  const Icon = ICONS[item.href];
+                  const current = isCurrent(item.href, pathname);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        render={
+                          <Link
+                            href={item.href}
+                            aria-current={current ? "page" : undefined}
+                            onClick={() => setOpenMobile(false)}
+                          />
+                        }
+                        isActive={current}
+                        tooltip={item.label}
+                      >
+                        <Icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="grid px-2 pt-1 group-data-[collapsible=icon]:hidden">

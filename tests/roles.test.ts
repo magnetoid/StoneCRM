@@ -11,6 +11,18 @@ const TABLE: Record<Use, Role[]> = {
   build: ["owner", "drafter"],
   users: ["owner"],
   "switch-role": ["owner"],
+  // The placeholder pages (owner's menu proposal, 2026-12-01).
+  jobs: ["owner", "office", "drafter", "site", "production"],
+  clients: ["owner", "office"],
+  installations: ["owner", "office", "site"],
+  designs: ["owner", "office", "drafter"],
+  payments: ["owner", "office"],
+  permits: ["owner", "office", "production"],
+  cemeteries: ["owner", "office", "drafter"],
+  containers: ["owner", "office", "production"],
+  stock: ["owner", "office", "production"],
+  suppliers: ["owner", "office", "production"],
+  reports: ["owner"],
 };
 
 describe("who can use what", () => {
