@@ -313,7 +313,7 @@ export function Editor({
               <Separator className="mb-2.5 bg-foreground" />
               <Button
                 type="button"
-                className="h-auto w-full py-2.5 text-[0.9375rem] font-semibold hover:bg-primary-hover"
+                className="h-auto w-full py-2.5 text-[0.9375rem] font-semibold"
                 disabled={issues.length > 0 || building}
                 onClick={queue}
               >

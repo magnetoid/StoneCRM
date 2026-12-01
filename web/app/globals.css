@@ -5,52 +5,57 @@
 /* The page is light only. Dark styles apply under a .dark class, which the app never sets. */
 @custom-variant dark (&:is(.dark *));
 
-/* Theme for shadcn/ui. The values are the app's own: granite and drawing-paper
-   tones, one pearl blue for actions, one redline for problems. */
+/* shadcn's neutral theme, as on ui.shadcn.com, plus the app's own colours for checks:
+   ok (green) for a spec that passes, and light washes behind problems and passes. */
 :root {
   color-scheme: light;
-  --radius: 0.1875rem;
-  --background: #dde1df; /* ground */
-  --foreground: #1e2a33; /* ink */
-  --card: #f6f7f5; /* sheet */
-  --card-foreground: #1e2a33;
-  --popover: #f6f7f5;
-  --popover-foreground: #1e2a33;
-  --primary: #2f4a63; /* pearl */
-  --primary-hover: #253c51;
-  --primary-foreground: #ffffff;
-  --secondary: #e9ecea; /* paper */
-  --secondary-foreground: #1e2a33;
-  --muted: #e9ecea;
-  --muted-foreground: #56626b; /* graphite */
-  --accent: #e9ecea;
-  --accent-foreground: #1e2a33;
-  --destructive: #b8382a; /* redline */
-  --redline-wash: #f6e4e1;
-  --ok: #3d6a4e;
-  --ok-wash: #e6efe8;
-  --paper: #e9ecea;
-  --border: #c5cccf; /* rule */
-  --input: #c5cccf;
-  --ring: #2f4a63;
-  /* The app menu: the sheet colour, with pearl for the current page. */
-  --sidebar: #f6f7f5;
-  --sidebar-foreground: #1e2a33;
-  --sidebar-primary: #2f4a63;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e9ecea;
-  --sidebar-accent-foreground: #1e2a33;
-  --sidebar-border: #c5cccf;
-  --sidebar-ring: #2f4a63;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --ok: oklch(0.527 0.154 150.069);
+  --ok-wash: oklch(0.982 0.018 155.826);
+  --redline-wash: oklch(0.971 0.013 17.38);
 }
 
 @theme inline {
-  --font-sans: var(--font-text), "Helvetica Neue", Arial, sans-serif;
-  --font-heading: var(--font-title), var(--font-text), sans-serif;
-  --radius-sm: calc(var(--radius) * 0.67);
-  --radius-md: var(--radius);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.33);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -58,7 +63,6 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -67,13 +71,14 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
-  --color-redline-wash: var(--redline-wash);
-  --color-ok: var(--ok);
-  --color-ok-wash: var(--ok-wash);
-  --color-paper: var(--paper);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -82,23 +87,26 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-redline-wash: var(--redline-wash);
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
   html,
   body {
     height: 100%;
   }
 
   body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-text), "Helvetica Neue", Arial, sans-serif;
-    font-size: 0.9375rem;
-    line-height: 1.45;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
+  /* Keyboard focus on the page's own controls; shadcn components draw their own ring. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -152,7 +160,7 @@
     position: relative;
     height: 100%;
     border: 1.5px solid var(--foreground);
-    background: var(--paper);
+    background: var(--muted);
     overflow: hidden;
   }
 

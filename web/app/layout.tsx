@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+import { Geist } from "next/font/google";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getUser } from "../lib/auth/guard.ts";
@@ -8,8 +8,7 @@ import { ROLES } from "../lib/crm/dashboard.ts";
 import { AppMenu } from "./app-menu";
 import "./globals.css";
 
-const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-text" });
-const barlowSemi = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-title" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
   title: { default: "StoneCRM", template: "%s | StoneCRM" },
@@ -20,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // shadcn's sidebar remembers whether it was folded in this cookie.
   const open = (await cookies()).get("sidebar_state")?.value !== "false";
   const user = await getUser();
-  const fonts = `${barlow.variable} ${barlowSemi.variable}`;
+  const fonts = geist.variable;
   // Signed out, the only page that renders is /login, which stands alone without the menu.
   if (!user) {
     return (
