@@ -1,0 +1,59 @@
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { balance, money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
+import { formatDate, jobsPage, stageLabel } from "../../lib/crm/pages.ts";
+import { Figures, JobName, SampleShell, TableCard, place } from "../sample-shell";
+
+export function JobsView({ data, role, today }: { data: CrmData; role: Role; today: string }) {
+  const { rows, counts } = jobsPage(data, today);
+  const withMoney = seesMoney(role);
+  const owed = data.jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0);
+  return (
+    <SampleShell title="Jobs" intro="Every monument order, from the signed contract to installed and paid.">
+      <Figures
+        items={[
+          ...counts
+            .filter((c) => c.stage !== "cancelled" || !withMoney)
+            .map((c) => ({ label: stageLabel(c.stage, withMoney), value: String(c.count) })),
+          ...(withMoney ? [{ label: "Owed to us", value: money(owed) }] : []),
+        ]}
+      />
+      <TableCard title="All jobs" count={rows.length} description="Newest contract first.">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Job</TableHead>
+              <TableHead>Cemetery</TableHead>
+              <TableHead>Stage</TableHead>
+              <TableHead>Where it is</TableHead>
+              <TableHead>Signed</TableHead>
+              {withMoney && <TableHead className="text-right">Price</TableHead>}
+              {withMoney && <TableHead className="text-right">Balance</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(({ job, step }) => (
+              <TableRow key={job.id}>
+                <TableCell>
+                  <JobName job={job} />
+                </TableCell>
+                <TableCell className="text-muted-foreground">{place(job)}</TableCell>
+                <TableCell>
+                  <Badge variant={job.stage === "active" ? "secondary" : "outline"}>{stageLabel(job.stage, withMoney)}</Badge>
+                </TableCell>
+                <TableCell>{step}</TableCell>
+                <TableCell className="tabular-nums">{formatDate(job.contractDate)}</TableCell>
+                {withMoney && <TableCell className="text-right tabular-nums">{money(job.priceCents)}</TableCell>}
+                {withMoney && (
+                  <TableCell className="text-right tabular-nums">
+                    {job.stage === "cancelled" || balance(job) <= 0 ? "—" : money(balance(job))}
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableCard>
+    </SampleShell>
+  );
+}

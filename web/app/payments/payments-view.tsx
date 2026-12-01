@@ -1,0 +1,73 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { daysBetween, money, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
+import { formatDate, paymentsPage, stageLabel } from "../../lib/crm/pages.ts";
+import { Figures, JobName, SampleShell, TableCard, days } from "../sample-shell";
+
+// Owner and office only (the roles table); the page never reaches anyone without money.
+export function PaymentsView({ data, today }: { data: CrmData; role: Role; today: string }) {
+  const page = paymentsPage(data, today);
+  return (
+    <SampleShell title="Payments" intro="Deposits, progress payments and what each family still owes.">
+      <Figures
+        items={[
+          { label: "Owed to us", value: money(page.owedCents), detail: `${page.balances.length} jobs` },
+          { label: "Overdue", value: String(page.overdue), detail: "Installed more than 14 days ago" },
+          { label: "Paid this month", value: money(page.paidThisMonthCents) },
+          { label: "Payments received", value: String(page.received.length) },
+        ]}
+      />
+      <TableCard title="Balances owing" count={page.balances.length} description="Installed jobs first, longest since installation at the top." empty="Nothing is owed.">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Job</TableHead>
+              <TableHead>Stage</TableHead>
+              <TableHead>Installed</TableHead>
+              <TableHead className="text-right">Price</TableHead>
+              <TableHead className="text-right">Paid</TableHead>
+              <TableHead className="text-right">Balance</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {page.balances.map((b) => (
+              <TableRow key={b.job.id}>
+                <TableCell>
+                  <JobName job={b.job} />
+                </TableCell>
+                <TableCell>{stageLabel(b.job.stage, true)}</TableCell>
+                <TableCell className="tabular-nums">
+                  {b.installed ? `${formatDate(b.installed)} (${days(daysBetween(b.installed, today))} ago)` : "—"}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{money(b.job.priceCents)}</TableCell>
+                <TableCell className="text-right tabular-nums">{money(b.paidCents)}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">{money(b.balanceCents)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableCard>
+      <TableCard title="Payments received" count={page.received.length} description="Newest first.">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>Job</TableHead>
+              <TableHead>How</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {page.received.map((p, i) => (
+              <TableRow key={`${p.job.id}-${p.date}-${i}`}>
+                <TableCell className="tabular-nums">{formatDate(p.date)}</TableCell>
+                <TableCell className="font-medium">{p.job.family}</TableCell>
+                <TableCell className="text-muted-foreground">{p.method}</TableCell>
+                <TableCell className="text-right tabular-nums">{money(p.amountCents)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableCard>
+    </SampleShell>
+  );
+}

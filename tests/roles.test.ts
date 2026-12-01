@@ -11,7 +11,7 @@ const TABLE: Record<Use, Role[]> = {
   build: ["owner", "drafter"],
   users: ["owner"],
   "switch-role": ["owner"],
-  // The placeholder pages (owner's menu proposal, 2026-12-01).
+  // The business pages (owner's menu proposal, 2026-12-01), showing sample data for now.
   jobs: ["owner", "office", "drafter", "site", "production"],
   clients: ["owner", "office"],
   installations: ["owner", "office", "site"],
