@@ -37,6 +37,27 @@ describe("the shared sample", () => {
     for (const e of sampleEnquiries(TODAY)) expect(REAL_JOBS, e.family).not.toContain(e.family.toLowerCase());
   });
 
+  it("tells each job's story in a possible order", () => {
+    // The pages list contract, payment, order, container and installation dates side by side, so
+    // a stone ordered after its container arrived, or a deposit weeks after signing, would show.
+    const box = new Map(data.containers.map((c) => [c.number, c]));
+    const wrong: string[] = [];
+    for (const job of data.jobs) {
+      const say = (what: string) => wrong.push(`${job.id} ${job.family}: ${what}`);
+      if (job.payments.length && job.payments[0].date !== job.contractDate) say("first payment not on the contract date");
+      for (const p of job.payments) if (p.date < job.contractDate) say("a payment before the contract");
+      if (job.order.status === "ordered" && job.order.since < job.contractDate) say("ordered before the contract");
+      const c = job.container === undefined ? undefined : box.get(job.container);
+      if (c && job.order.since > c.since) say(`ordered after container ${c.number} was ${c.status}`);
+      const installed = job.installation.date;
+      if (installed && c?.status === "arrived" && installed < c.since) say("installed before the stone arrived");
+      if (job.installation.status === "installed" && job.permit.status === "approved" && installed && job.permit.since > installed) {
+        say("permit approved after installation");
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("is the same on every load", () => {
     expect(sampleData(TODAY)).toEqual(data);
     expect(sampleEnquiries(TODAY)).toEqual(sampleEnquiries(TODAY));

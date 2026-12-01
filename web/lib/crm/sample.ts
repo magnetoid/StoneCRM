@@ -61,7 +61,7 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
   ): Job => {
     const since = ago(days);
     const priceCents = dollars * 100;
-    return {
+    const job: Job = {
       id: `job-${String(id).padStart(3, "0")}`,
       family,
       contact,
@@ -83,6 +83,9 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
       installation: { status: "not_scheduled" },
       ...change,
     };
+    // The deposit is paid when the contract is signed, whatever else the job's story changes.
+    const [deposit, ...rest] = job.payments;
+    return deposit ? { ...job, payments: [{ ...deposit, date: since }, ...rest] } : job;
   };
 
   /** Drawings and lettering approved and the site measured: the job is ready to go to China. */
@@ -105,7 +108,8 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
 
   /** Installed `days` ago with `share` of the price paid. */
   const installed = (days: number, price: number, share: number, stage: Job["stage"] = "installed"): Partial<Job> => ({
-    ...ordered(days + 70, 1, 26, price),
+    // Container 26 brought these: ordered about two months before it arrived.
+    ...ordered(arrivedDaysAgo(26) + 60, 1, 26, price),
     stage,
     permit: { status: "approved", since: ago(days + 30) },
     installation: { status: "installed", date: ago(days) },
@@ -285,7 +289,7 @@ function generated(
     jobs.push(signed(written + jobs.length + 1, family, contact, place(), days, dollars, change));
   };
 
-  /** Installed `days` ago from container `n`, with `share` of the price paid. */
+  /** Installed `days` ago, from the newest container that arrived at least a week before, with `share` of the price paid. */
   const finished = (days: number, dollars: number, share: number, stage: Job["stage"]) => {
     const n = [18, 19, 20, 21, 22, 23, 24, 25, 26].reverse().find((c) => arrivedDaysAgo(c) >= days + 7) ?? 18;
     const orderedAgo = arrivedDaysAgo(n) + 60;
