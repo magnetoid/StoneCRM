@@ -12,7 +12,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="font-heading text-[1.375rem] font-semibold">Metropolis Monuments</CardTitle>
+        <CardTitle className="font-heading text-[1.375rem] font-semibold">StoneCRM</CardTitle>
         <CardDescription>Sign in with the email and password the owner gave you.</CardDescription>
       </CardHeader>
       <CardContent>

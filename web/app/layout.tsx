@@ -12,8 +12,8 @@ const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], varia
 const barlowSemi = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-title" });
 
 export const metadata: Metadata = {
-  title: { default: "Metropolis Monuments", template: "%s | Metropolis Monuments" },
-  description: "Design a monument, check it against the cemetery's rules, and send it to SketchUp.",
+  title: { default: "StoneCRM", template: "%s | StoneCRM" },
+  description: "Metropolis Monuments' CRM: design a monument, check it against the cemetery's rules, and send it to SketchUp.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

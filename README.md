@@ -1,7 +1,8 @@
-# monu-ment
+# StoneCRM
 
-Monument design app for Metropolis Monuments. A written brief becomes a spec (JSON), and the
-spec becomes a SketchUp model that matches the drawing to the millimetre.
+StoneCRM is Metropolis Monuments' CRM and monument design app (this repository is `monu-ment`).
+A written brief becomes a spec (JSON), and the spec becomes a SketchUp model that matches the
+drawing to the millimetre.
 
 This repository follows the "Monument design app: vibe coding starter kit" (29 November 2026),
 which runs the initial test as six sessions. `CLAUDE.md` holds the rules for the coding agent.

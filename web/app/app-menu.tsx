@@ -37,13 +37,13 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-[61px] justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:px-2">
         <span className="truncate font-heading text-[1.0625rem] font-semibold group-data-[collapsible=icon]:hidden">
-          Metropolis Monuments
+          StoneCRM
         </span>
         <span
           className="hidden text-center font-heading text-[0.9375rem] font-semibold group-data-[collapsible=icon]:block"
           aria-hidden="true"
         >
-          MM
+          SC
         </span>
       </SidebarHeader>
       <SidebarContent>

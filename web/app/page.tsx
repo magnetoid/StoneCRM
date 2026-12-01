@@ -9,7 +9,7 @@ import { listSpecs, queueDir, repoRoot } from "../lib/specs.ts";
 export const dynamic = "force-dynamic";
 
 // The root layout's title template skips its own segment, so the editor names itself in full.
-export const metadata: Metadata = { title: { absolute: "Editor | Metropolis Monuments" } };
+export const metadata: Metadata = { title: { absolute: "Editor | StoneCRM" } };
 
 export default async function Page() {
   const user = await requirePage("editor");

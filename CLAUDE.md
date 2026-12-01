@@ -1,4 +1,4 @@
-# Monument app: rules for the coding agent
+# StoneCRM: rules for the coding agent
 
 ## Units
 - All dimensions are millimetres.
