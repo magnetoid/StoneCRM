@@ -16,7 +16,7 @@ type Stage = {
   render: () => void;
 };
 
-const PAPER = "#e9ecea";
+const CANVAS = "#f5f5f5";
 
 /**
  * The 3D view. It redraws whenever the spec changes, and frames the camera
@@ -44,7 +44,7 @@ export function Viewer({
     const el = mount.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(PAPER);
+    renderer.setClearColor(CANVAS);
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();

@@ -1,19 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MENU_ITEMS, isCurrent, menuFor } from "../web/lib/menu.ts";
+import { MENU_ITEMS, isCurrent, menuFor, menuGroupsFor } from "../web/lib/menu.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 describe("app menu", () => {
   it("lists only pages that exist", () => {
-    expect(MENU_ITEMS.map((i) => [i.href, i.label, i.use])).toEqual([
-      ["/dashboard", "Dashboard", "dashboard"],
-      ["/", "Editor", "editor"],
-      ["/library", "Library", "library"],
-      ["/janus", "Janus", "janus"],
-      ["/users", "Users", "users"],
+    expect(MENU_ITEMS.map((i) => [i.group, i.href, i.label, i.use])).toEqual([
+      ["Work", "/dashboard", "Dashboard", "dashboard"],
+      ["Work", "/jobs", "Jobs", "jobs"],
+      ["Work", "/clients", "Clients", "clients"],
+      ["Work", "/installations", "Installations", "installations"],
+      ["Design", "/designs", "Designs", "designs"],
+      ["Design", "/", "Editor", "editor"],
+      ["Design", "/library", "Library", "library"],
+      ["Office", "/payments", "Payments", "payments"],
+      ["Office", "/permits", "Permits", "permits"],
+      ["Office", "/cemeteries", "Cemeteries", "cemeteries"],
+      ["Production", "/containers", "Containers", "containers"],
+      ["Production", "/stock", "Stock", "stock"],
+      ["Production", "/suppliers", "Suppliers", "suppliers"],
+      ["Team", "/reports", "Reports", "reports"],
+      ["Team", "/janus", "Janus", "janus"],
+      ["Team", "/users", "Users", "users"],
     ]);
     for (const item of MENU_ITEMS) {
       const page = join(root, "web", "app", item.href === "/" ? "" : item.href, "page.tsx");
@@ -23,11 +34,30 @@ describe("app menu", () => {
 
   it("shows each role only the pages it may use", () => {
     const labels = (role: Parameters<typeof menuFor>[0]) => menuFor(role).map((i) => i.label);
-    expect(labels("owner")).toEqual(["Dashboard", "Editor", "Library", "Janus", "Users"]);
-    for (const role of ["office", "drafter"] as const) {
-      expect(labels(role), role).toEqual(["Dashboard", "Editor", "Library", "Janus"]);
-    }
-    for (const role of ["site", "production"] as const) expect(labels(role), role).toEqual(["Dashboard"]);
+    expect(labels("owner")).toEqual(MENU_ITEMS.map((i) => i.label));
+    expect(labels("office")).toEqual(
+      MENU_ITEMS.map((i) => i.label).filter((l) => l !== "Reports" && l !== "Users"),
+    );
+    expect(labels("drafter")).toEqual(["Dashboard", "Jobs", "Designs", "Editor", "Library", "Cemeteries", "Janus"]);
+    expect(labels("site")).toEqual(["Dashboard", "Jobs", "Installations"]);
+    expect(labels("production")).toEqual(["Dashboard", "Jobs", "Permits", "Containers", "Stock", "Suppliers"]);
+  });
+
+  it("groups each role's pages, leaving out groups it has nothing in", () => {
+    const groups = menuGroupsFor("drafter").map((g) => [g.group, g.items.map((i) => i.label)]);
+    expect(groups).toEqual([
+      ["Work", ["Dashboard", "Jobs"]],
+      ["Design", ["Designs", "Editor", "Library"]],
+      ["Office", ["Cemeteries"]],
+      ["Team", ["Janus"]],
+    ]);
+    expect(menuGroupsFor("site").map((g) => g.group)).toEqual(["Work"]);
+  });
+
+  it("lets the collapsed menu scroll, so a short window still reaches every page", () => {
+    // shadcn's SidebarContent hides overflow when collapsed to icons; the owner's 16 items don't fit 680 px.
+    const menu = readFileSync(join(root, "web", "app", "app-menu.tsx"), "utf8");
+    expect(menu).toContain('<SidebarContent className="group-data-[collapsible=icon]:overflow-auto">');
   });
 
   it("marks the page you are on", () => {

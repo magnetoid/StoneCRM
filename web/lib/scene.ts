@@ -8,8 +8,8 @@
 import * as THREE from "three";
 import { computeLayout, type Box, type Size, type Spec } from "../../spec/layout.ts";
 
-export const INK = "#1e2a33";
-export const REDLINE = "#b8382a";
+export const INK = "#0a0a0a";
+export const REDLINE = "#e7000b";
 
 const STONES: [RegExp, string][] = [
   [/blue pearl/i, "#46566a"],

@@ -69,16 +69,22 @@
   readings, not dimensions the builder may correct.
 
 ## Project notes (added with step 1, shadcn/ui)
-- The web UI uses shadcn/ui (style base-nova, Tailwind CSS 4). Add components with
-  `npx shadcn add <name>` from the repo root; they land in `web/components/ui`. Check that new
-  components import `cn` from `@/lib/utils` (the CLI once wrote `from "cn"`).
+- The web UI uses shadcn/ui in the Maia style (`base-maia`, as on ui.shadcn.com), Tailwind CSS 4,
+  shadcn's neutral theme and Geist (design: `docs/superpowers/specs/2026-12-01-shadcn-maia-look-design.md`).
+  Add components with `npx shadcn add <name>` from the repo root; they land in `web/components/ui`.
+  The CLI writes `from "cn"` and adds the `cn` package: change the import to `@/lib/utils` and
+  `npm uninstall cn` (`tests/ui-kit.test.ts` checks).
 - Do not hand-style buttons, inputs or selects. `web/app/globals.css` holds the theme and the
-  page's own structure only (layout, drawing-sheet frame, title block). The page is light only.
+  page's own structure only (layout, the 3D view's card, title block). The page is light only.
 - The design for the coming steps is `docs/superpowers/specs/2026-11-30-janus-in-app-design.md`.
 
 ## Project notes (added with step 2, menu and chat)
 - Every page sits in the root layout beside the app menu (shadcn `sidebar`, `web/app/app-menu.tsx`).
   Add a page to `MENU_ITEMS` in `web/lib/menu.ts` only once it exists; `tests/menu.test.ts` checks.
+  The menu has five groups: Work, Design, Office, Production, Team.
+- Placeholder pages (Jobs, Clients, Installations, Designs, Payments, Permits, Cemeteries, Containers,
+  Stock, Suppliers, Reports) say what they will hold (`web/lib/placeholders.ts`) and read no data.
+  Building one out replaces its `PlaceholderView`; its use in `web/lib/auth/roles.ts` stays.
 - The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
   not media queries, so they measure the space beside the menu.
 - `/api/janus/chat` passes chat messages to the app's own Janus (`JANUS_URL`, default port 8643) with

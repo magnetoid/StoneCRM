@@ -254,7 +254,7 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
             <p className="min-w-0 flex-1 text-[0.8125rem] text-muted-foreground" aria-live="polite">
               {replying ? "Janus is replying…" : problem && <span className="text-destructive">{problem}</span>}
             </p>
-            <Button type="submit" size="sm" className="hover:bg-primary-hover" disabled={!canSend}>
+            <Button type="submit" size="sm" disabled={!canSend}>
               Send
             </Button>
           </div>

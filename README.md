@@ -46,9 +46,11 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   app/api/auth/          the sign-in API (better-auth); app/api/health/ answers "ok" for Coolify
   proxy.ts               sends a visitor without a session cookie to /login (the API answers 401)
   app/library/           the Library page (/library), a placeholder for the finished jobs
+  app/jobs/ … app/reports/ placeholder pages in the menu (Jobs, Clients, Installations, Designs, Payments,
+                         Permits, Cemeteries, Containers, Stock, Suppliers, Reports); text in lib/placeholders.ts
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
-  components/ui/         shadcn/ui components (style base-nova, Tailwind CSS 4)
+  components/ui/         shadcn/ui components (style base-maia, Tailwind CSS 4)
   hooks/                 shadcn's phone-width hook, used by the menu
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
