@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MENU_ITEMS, isCurrent, menuFor, menuGroupsFor } from "../web/lib/menu.ts";
@@ -52,6 +52,12 @@ describe("app menu", () => {
       ["Team", ["Janus"]],
     ]);
     expect(menuGroupsFor("site").map((g) => g.group)).toEqual(["Work"]);
+  });
+
+  it("lets the collapsed menu scroll, so a short window still reaches every page", () => {
+    // shadcn's SidebarContent hides overflow when collapsed to icons; the owner's 16 items don't fit 680 px.
+    const menu = readFileSync(join(root, "web", "app", "app-menu.tsx"), "utf8");
+    expect(menu).toContain('<SidebarContent className="group-data-[collapsible=icon]:overflow-auto">');
   });
 
   it("marks the page you are on", () => {

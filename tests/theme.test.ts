@@ -70,6 +70,15 @@ describe("the app's theme", () => {
     expect(css).not.toContain(".sheet::before");
   });
 
+  it("draws keyboard focus in ink where a page draws it itself", () => {
+    // shadcn's --ring grey is about 2.6:1 on white: too faint to be the only sign of focus,
+    // which it is on a size field with a problem (its red border and ring win).
+    const sizes = read("web/app/sizes.tsx");
+    expect(sizes).toContain("focus-visible:outline-primary");
+    expect(sizes).not.toContain("focus-visible:outline-ring");
+    expect(rule(css, ":focus-visible")).toContain("var(--foreground)");
+  });
+
   it("draws the 3D view in the same neutral tones", () => {
     expect(scene).toContain('INK = "#0a0a0a"');
     expect(scene).toContain('REDLINE = "#e7000b"');

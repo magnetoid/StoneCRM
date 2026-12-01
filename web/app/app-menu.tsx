@@ -76,7 +76,8 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
           SC
         </span>
       </SidebarHeader>
-      <SidebarContent>
+      {/* Collapsed to icons, shadcn hides what doesn't fit; scroll instead, so short windows reach every page. */}
+      <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         {menuGroupsFor(role).map(({ group, items }) => (
           <SidebarGroup key={group}>
             <SidebarGroupLabel>{group}</SidebarGroupLabel>
