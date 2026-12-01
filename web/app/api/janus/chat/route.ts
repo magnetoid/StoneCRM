@@ -15,8 +15,8 @@ const TOO_BIG = "Pictures must be 10 MB or smaller.";
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
 /**
- * The posted form, read no further than MAX_BODY_BYTES: the site is public, and request.formData()
- * would hold an upload of any size in memory before the picture's size could be checked.
+ * The posted form, read no further than MAX_BODY_BYTES: request.formData() would hold an upload of
+ * any size in memory before the picture's size could be checked.
  */
 async function readForm(request: Request): Promise<FormData | "too big" | null> {
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return "too big";

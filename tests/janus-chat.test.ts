@@ -107,7 +107,7 @@ describe("chat route", () => {
     expect(janus.requests).toHaveLength(0);
   });
 
-  // The site is public, so a huge upload must not be held in memory before it is refused.
+  // A huge upload must not be held in memory before it is refused.
   function postStream(pieces: number, headers: Record<string, string> = {}) {
     const piece = new Uint8Array(1024 * 1024);
     const read = { pieces: 0 };

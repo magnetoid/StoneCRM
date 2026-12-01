@@ -88,10 +88,11 @@
 
 ## Project notes (added with the dashboards)
 - `/dashboard` shows each role's start page: Owner, Office, Drafter, Site and installation,
-  Production and ordering. The rules are in `web/lib/crm/dashboard.ts`; "Viewing as" stands in
-  for logins until they exist. There is no database yet.
+  Production and ordering. The rules are in `web/lib/crm/dashboard.ts`. The role comes from the
+  signed-in account; only the owner can switch with "Viewing as". The jobs are still sample data:
+  the database holds only accounts and sessions so far.
 - The jobs in `web/lib/crm/sample.ts` are invented. Never copy real clients from the company's
-  files into the repo, tests or sample data; monu.aispona.com is public with no login.
+  files into the repo, tests, seeds or sample data, even now that the site needs a sign-in.
 - Drafter, site and production never see prices or payments, on screen or in what the page sends: pages
   pass jobs through `dataFor(role, data)` (`tests/crm-dashboard.test.ts`, `tests/dashboard-page.test.ts`).
 
