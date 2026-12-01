@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Library, MessageSquare, PencilRuler } from "lucide-react";
+import { LayoutDashboard, Library, LogOut, MessageSquare, PencilRuler, UserCog } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarHeader,
@@ -15,12 +16,20 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { MENU_ITEMS, isCurrent } from "../lib/menu.ts";
+import type { Role } from "../lib/crm/dashboard.ts";
+import { isCurrent, menuFor } from "../lib/menu.ts";
+import { signOut } from "./sign-out";
 
-const ICONS = { "/dashboard": LayoutDashboard, "/": PencilRuler, "/library": Library, "/janus": MessageSquare } as const;
+const ICONS = {
+  "/dashboard": LayoutDashboard,
+  "/": PencilRuler,
+  "/library": Library,
+  "/janus": MessageSquare,
+  "/users": UserCog,
+} as const;
 
-/** The menu down the left side of every page. */
-export function AppMenu() {
+/** The menu down the left side of every page: the pages this person's role may open, and who is signed in. */
+export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; roleLabel: string }) {
   const pathname = usePathname();
   // On a phone the menu slides over the page, so choosing a page closes it.
   const { setOpenMobile } = useSidebar();
@@ -41,7 +50,7 @@ export function AppMenu() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {MENU_ITEMS.map((item) => {
+              {menuFor(role).map((item) => {
                 const Icon = ICONS[item.href];
                 const current = isCurrent(item.href, pathname);
                 return (
@@ -67,6 +76,22 @@ export function AppMenu() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter className="border-t border-sidebar-border">
+        <div className="grid px-2 pt-1 group-data-[collapsible=icon]:hidden">
+          <span className="truncate text-[0.875rem] font-medium">{name}</span>
+          <span className="truncate text-[0.8125rem] text-muted-foreground">{roleLabel}</span>
+        </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <form action={signOut}>
+              <SidebarMenuButton type="submit" tooltip="Sign out">
+                <LogOut />
+                <span>Sign out</span>
+              </SidebarMenuButton>
+            </form>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

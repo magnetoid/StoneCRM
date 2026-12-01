@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, balance, dashboard, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
+import { ROLES, balance, dashboard, dataFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
 import { sampleData } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
@@ -157,6 +157,17 @@ describe("money on the owner's dashboard", () => {
         k === "job" ? undefined : v,
       );
       expect(text, role).not.toContain("$");
+    }
+  });
+});
+
+describe("money kept from the browser", () => {
+  it("leaves the drafter's, site's and production's lists as they were", () => {
+    const data = sampleData(TODAY);
+    const shown = (role: Role, d: typeof data) =>
+      dashboard(role, d, TODAY).lists.map((l) => [l.id, l.rows.map((r) => [r.job.id, r.days, r.note])]);
+    for (const role of ["drafter", "site", "production"] as const) {
+      expect(shown(role, dataFor(role, data)), role).toEqual(shown(role, data));
     }
   });
 });

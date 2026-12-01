@@ -66,6 +66,19 @@ export type Dashboard = {
 
 export type CrmData = { jobs: Job[]; containers: Container[] };
 
+/** Only these roles see prices and payments. */
+const SEES_MONEY: readonly Role[] = ["owner", "office"];
+export const seesMoney = (role: Role) => SEES_MONEY.includes(role);
+
+/**
+ * The jobs as they may reach this role's browser. Hiding money on screen is not enough: whatever the
+ * page passes to the client can be read there, so roles without money get no prices or payments.
+ */
+export function dataFor(role: Role, data: CrmData): CrmData {
+  if (seesMoney(role)) return data;
+  return { ...data, jobs: data.jobs.map((job) => ({ ...job, priceCents: 0, payments: [] })) };
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
 /** Whole days from `from` to `to`. */
