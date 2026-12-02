@@ -13,6 +13,7 @@ export type Use =
   | "switch-role"
   // The business pages beside the dashboard: sample data (web/lib/crm/sample.ts) until the CRM has records.
   | "jobs"
+  | "new-job"
   | "clients"
   | "installations"
   | "designs"
@@ -35,6 +36,8 @@ const ALLOWED: Record<Use, readonly Role[]> = {
   users: ["owner"],
   "switch-role": ["owner"],
   jobs: EVERYONE,
+  // Creating jobs, like changing a client or money: the owner and the office (the CRM design's table).
+  "new-job": ["owner", "office"],
   clients: ["owner", "office"],
   installations: ["owner", "office", "site"],
   designs: ["owner", "office", "drafter"],

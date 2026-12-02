@@ -13,6 +13,7 @@ const TABLE: Record<Use, Role[]> = {
   "switch-role": ["owner"],
   // The business pages (owner's menu proposal, 2026-12-01), showing sample data for now.
   jobs: ["owner", "office", "drafter", "site", "production"],
+  "new-job": ["owner", "office"],
   clients: ["owner", "office"],
   installations: ["owner", "office", "site"],
   designs: ["owner", "office", "drafter"],

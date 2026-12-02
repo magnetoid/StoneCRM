@@ -3,9 +3,10 @@
 // The start dashboard for each role. It opens on the signed-in person's role; the owner can use
 // "Viewing as" to see any other role's dashboard.
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -270,6 +271,9 @@ function JobSheet({ job, role, today, onClose }: { job: Job | null; role: Role; 
               </SheetDescription>
             </SheetHeader>
             <div className="flex flex-col gap-5 px-4 pb-6 text-[0.875rem]">
+              <Link href={`/jobs/${job.id}`} className={buttonVariants({ variant: "outline", size: "sm", className: "self-start" })}>
+                Open the job page
+              </Link>
               <Facts
                 title="Client"
                 rows={[

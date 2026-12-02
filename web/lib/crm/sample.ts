@@ -62,6 +62,20 @@ const FAMILIES = Array.from({ length: Math.max(...COMMUNITIES.map((c) => c.famil
   COMMUNITIES.flatMap(({ families, given }) => (i < families.length ? [{ family: families[i], given }] : [])),
 ).flat();
 
+/**
+ * The given names of the community a sample family name comes from, for inventing a relative. The
+ * dashboard's 32 written families aren't in the lists above, so those go by the name's ending.
+ */
+export function givenNamesOf(family: string): string[] {
+  const listed = COMMUNITIES.find((c) => c.families.includes(family));
+  if (listed) return listed.given;
+  const [greek, serbian, lebanese, , macedonian] = COMMUNITIES;
+  if (/ic$/.test(family)) return serbian.given;
+  if (/(ski|ov)$/.test(family)) return macedonian.given;
+  if (/(ou|is|os|as)$/.test(family)) return greek.given;
+  return lebanese.given;
+}
+
 /** Numbers Australia keeps for made-up works (ACMA): (0x) 5550 xxxx rings no one. */
 const fictionPhone = (area: "02" | "03", n: number) => `${area} 5550 ${String(n).padStart(4, "0")}`;
 const CEMETERIES: [string, string][] = [

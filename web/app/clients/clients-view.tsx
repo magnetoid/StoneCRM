@@ -1,7 +1,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
+import { clientSlug } from "../../lib/crm/job-page.ts";
 import { clientsPage, stageLabel } from "../../lib/crm/pages.ts";
-import { Figures, SampleShell, TableCard } from "../sample-shell";
+import { Figures, SampleShell, TableCard, TextLink } from "../sample-shell";
 
 export function ClientsView({ data, role }: { data: CrmData; role: Role; today: string }) {
   const clients = clientsPage(data);
@@ -32,7 +33,9 @@ export function ClientsView({ data, role }: { data: CrmData; role: Role; today: 
           <TableBody>
             {clients.map((c) => (
               <TableRow key={`${c.family}|${c.contact}`}>
-                <TableCell className="font-medium">{c.family}</TableCell>
+                <TableCell>
+                  <TextLink href={`/clients/${clientSlug(c.family)}`}>{c.family}</TextLink>
+                </TableCell>
                 <TableCell>{c.contact}</TableCell>
                 <TableCell className="tabular-nums">{c.phone}</TableCell>
                 <TableCell className="text-muted-foreground">{c.email}</TableCell>
