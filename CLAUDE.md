@@ -91,6 +91,11 @@
   ((02) or (03) 5550 xxxx), and each family name is one family (`tests/sample-data.test.ts`).
   The Editor is not part of this. Real records replace the sample
   page by page; each page's use in `web/lib/auth/roles.ts` stays.
+- Every job name opens `/jobs/<id>`, every family on Clients opens `/clients/<family in lower case>`
+  (rows in `web/lib/crm/job-page.ts`), and `/jobs/new` is a form that checks and saves nothing (use
+  `new-job`: owner and office). What a sample job lacks (who the grave is for, stone, pieces, notes) comes
+  from `web/lib/crm/sample-detail.ts`, worked out from the job itself. Notes never mention money; staff
+  appear by role, not by name (`tests/job-page.test.ts`, `tests/job-routes.test.ts`).
 - The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
   not media queries, so they measure the space beside the menu.
 - `/api/janus/chat` passes chat messages to the app's own Janus (`JANUS_URL`, default port 8643) with

@@ -62,7 +62,7 @@ export function jobsPage(data: CrmData, today: string) {
 }
 
 /** A made-up address for a sample contact: "rania.haddad@example.com". */
-const email = (contact: string) => `${contact.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".")}@example.com`;
+export const sampleEmail = (contact: string) => `${contact.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".")}@example.com`;
 
 export function clientsPage(data: CrmData) {
   const families = new Map<string, Job[]>();
@@ -77,7 +77,7 @@ export function clientsPage(data: CrmData) {
         family: newest[0].family,
         contact: newest[0].contact,
         phone: newest[0].phone,
-        email: email(newest[0].contact),
+        email: sampleEmail(newest[0].contact),
         jobs: newest,
         balanceCents: jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0),
       };

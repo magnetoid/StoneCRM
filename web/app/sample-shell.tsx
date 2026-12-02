@@ -1,6 +1,7 @@
 // The frame every sample-data page shares: the header (menu button, title, "Sample data"), a line on
 // what the page is for, figures and table cards. Server components: the pages draw static tables.
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,15 +9,42 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import type { Job } from "../lib/crm/dashboard.ts";
 import type { Figure } from "../lib/crm/pages.ts";
 
-export function SampleShell({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+export function SampleShell({
+  title,
+  intro,
+  back,
+  badges,
+  actions,
+  children,
+}: {
+  title: string;
+  intro: string;
+  /** The list this page was opened from. */
+  back?: { href: string; label: string };
+  /** Shown beside the title, before "Sample data". */
+  badges?: ReactNode;
+  /** Buttons at the right of the header. */
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ml-1.5" />
+          {back && (
+            <>
+              <Link href={back.href} className="text-[0.875rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                {back.label}
+              </Link>
+              <span aria-hidden className="text-muted-foreground">/</span>
+            </>
+          )}
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">{title}</h1>
         </div>
+        {badges}
         <Badge variant="outline">Sample data</Badge>
+        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </header>
       <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
@@ -81,12 +109,55 @@ export const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n
 /** "Rookwood, Orthodox 6, grave 204". */
 export const place = (job: Job) => `${job.cemetery}, ${job.section}, grave ${job.grave}`;
 
-/** The family's name, with the contact under it. */
+/** A link to the job's own page, or to the family's. */
+export function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="font-medium underline-offset-4 hover:underline">
+      {children}
+    </Link>
+  );
+}
+
+/** The family's name, opening the job's page, with the contact under it. */
 export function JobName({ job }: { job: Job }) {
   return (
     <>
-      <div className="font-medium">{job.family}</div>
+      <TextLink href={`/jobs/${job.id}`}>{job.family}</TextLink>
       <div className="text-[0.8125rem] text-muted-foreground">{job.contact}</div>
     </>
+  );
+}
+
+/** An address that, in a narrow column, wraps before the "@" rather than mid-word. */
+export function Email({ address }: { address: string }) {
+  const at = address.indexOf("@");
+  return at < 0 ? address : (
+    <>
+      {address.slice(0, at)}
+      <wbr />
+      {address.slice(at)}
+    </>
+  );
+}
+
+/** A card of labelled facts: "Phone  02 5550 0012". */
+export function FactsCard({ title, rows, children }: { title: string; rows: [string, ReactNode][]; children?: ReactNode }) {
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-[0.875rem]">
+        <dl className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="min-w-0 break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {children}
+      </CardContent>
+    </Card>
   );
 }

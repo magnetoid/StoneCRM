@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { daysBetween, money, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
 import { formatDate, paymentsPage, stageLabel } from "../../lib/crm/pages.ts";
-import { Figures, JobName, SampleShell, TableCard, days } from "../sample-shell";
+import { Figures, JobName, SampleShell, TableCard, TextLink, days } from "../sample-shell";
 
 // Owner and office only (the roles table); the page never reaches anyone without money.
 export function PaymentsView({ data, today }: { data: CrmData; role: Role; today: string }) {
@@ -60,7 +60,9 @@ export function PaymentsView({ data, today }: { data: CrmData; role: Role; today
             {page.received.map((p, i) => (
               <TableRow key={`${p.job.id}-${p.date}-${i}`}>
                 <TableCell className="tabular-nums">{formatDate(p.date)}</TableCell>
-                <TableCell className="font-medium">{p.job.family}</TableCell>
+                <TableCell>
+                  <TextLink href={`/jobs/${p.job.id}`}>{p.job.family}</TextLink>
+                </TableCell>
                 <TableCell className="text-muted-foreground">{p.method}</TableCell>
                 <TableCell className="text-right tabular-nums">{money(p.amountCents)}</TableCell>
               </TableRow>

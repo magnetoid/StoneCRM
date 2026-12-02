@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { can } from "../../lib/auth/roles.ts";
 import { balance, money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
 import { formatDate, jobsPage, stageLabel } from "../../lib/crm/pages.ts";
 import { Figures, JobName, SampleShell, TableCard, place } from "../sample-shell";
@@ -9,7 +12,17 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
   const withMoney = seesMoney(role);
   const owed = data.jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0);
   return (
-    <SampleShell title="Jobs" intro="Every monument order, from the signed contract to installed and paid.">
+    <SampleShell
+      title="Jobs"
+      intro="Every monument order, from the signed contract to installed and paid."
+      actions={
+        can(role, "new-job") && (
+          <Link href="/jobs/new" className={buttonVariants({ size: "sm" })}>
+            New job
+          </Link>
+        )
+      }
+    >
       <Figures
         items={[
           ...counts
