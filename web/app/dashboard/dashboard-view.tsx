@@ -4,7 +4,7 @@
 // "Viewing as" to see any other role's dashboard.
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,12 +22,16 @@ import {
   money,
   paid,
   seesMoney,
+  shortDate,
   type ContainerRow,
   type CrmData,
+  type Dashboard,
   type Job,
   type List,
+  type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
+import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
 const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -36,11 +40,17 @@ const date = (d?: string) =>
 
 export function DashboardView({
   data,
+  enquiries,
+  stock,
   today,
   role: own,
   canSwitch,
 }: {
   data: CrmData;
+  /** For the office's dashboard; empty for roles that don't see it. */
+  enquiries: Enquiry[];
+  /** For production's dashboard; empty for roles that don't see it. */
+  stock: StockItem[];
   today: string;
   role: Role;
   canSwitch: boolean;
@@ -48,7 +58,7 @@ export function DashboardView({
   const [role, setRole] = useState<Role>(own);
   const [open, setOpen] = useState<Job | null>(null);
 
-  const view = useMemo(() => dashboard(role, data, today), [role, data, today]);
+  const view = useMemo(() => dashboard(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -94,19 +104,23 @@ export function DashboardView({
           </div>
         )}
 
+        {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
+
         {(view.stages || view.containers) && (
-          <div className="grid gap-4 @min-[900px]:grid-cols-2">
+          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
             {view.stages && <StagesCard stages={view.stages} />}
-            {view.containers && (
-              <ContainersCard title={view.containers.title} rows={view.containers.rows} today={today} onOpen={setOpen} />
-            )}
+            {view.containers?.map((c) => (
+              <ContainersCard key={c.title} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
+            ))}
           </div>
         )}
 
         <div className="grid gap-4 @min-[900px]:grid-cols-2">
+          {view.enquiries && <EnquiriesCard enquiries={view.enquiries} />}
           {view.lists.map((l) => (
             <ListCard key={l.id} list={l} onOpen={setOpen} />
           ))}
+          {view.stock && <StockCard stock={view.stock} />}
         </div>
       </div>
 
@@ -214,6 +228,7 @@ function ContainersCard({
                 <TableHead>Container</TableHead>
                 <TableHead>Jobs</TableHead>
                 <TableHead className="text-right">{rows[0].status === "loading" ? "Loading for" : "At sea for"}</TableHead>
+                {rows[0].due && <TableHead className="text-right">Due about</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -235,11 +250,137 @@ function ContainersCard({
                     )}
                   </TableCell>
                   <TableCell className="text-right align-top tabular-nums">{days(daysBetween(c.since, today))}</TableCell>
+                  {c.due && (
+                    <TableCell className="text-right align-top tabular-nums">{c.due <= today ? "Any day" : shortDate(c.due)}</TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A card with a title and how many rows it holds, like the lists. */
+function CountCard({ title, n, description, empty, children }: { title: string; n: number; description?: string; empty: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          {title}
+          <Badge variant={n ? "secondary" : "outline"} className="tabular-nums">
+            {n}
+          </Badge>
+        </CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent>{n === 0 ? <p className="text-[0.875rem] text-muted-foreground">{empty}</p> : children}</CardContent>
+    </Card>
+  );
+}
+
+function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquiries"]> }) {
+  return (
+    <CountCard title={enquiries.title} n={enquiries.rows.length} description="Families who asked and haven't signed, oldest first." empty="No enquiries to call back.">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Family</TableHead>
+            <TableHead>What they asked</TableHead>
+            <TableHead className="text-right">Days since</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {enquiries.rows.map(({ enquiry: e, days: d }) => (
+            <TableRow key={e.id}>
+              <TableCell>
+                <div className="font-medium">{e.contact}</div>
+                <div className="text-[0.8125rem] text-muted-foreground tabular-nums">{e.phone}</div>
+              </TableCell>
+              <TableCell className="whitespace-normal">{e.note}</TableCell>
+              <TableCell className="text-right tabular-nums">{days(d)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </CountCard>
+  );
+}
+
+function StockCard({ stock }: { stock: NonNullable<Dashboard["stock"]> }) {
+  return (
+    <CountCard title={stock.title} n={stock.rows.length} description="Two or fewer left once the jobs' stock is set aside." empty="Nothing is running low.">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Item</TableHead>
+            <TableHead className="text-right">Free</TableHead>
+            <TableHead className="text-right">Set aside</TableHead>
+            <TableHead className="text-right">On order</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {stock.rows.map(({ item, free }) => (
+            <TableRow key={item.id}>
+              <TableCell>
+                <div className="font-medium">{item.material}</div>
+                <div className="text-[0.8125rem] text-muted-foreground">{item.kind}</div>
+              </TableCell>
+              <TableCell className={free === 0 ? "text-right font-medium text-destructive tabular-nums" : "text-right font-medium tabular-nums"}>{free}</TableCell>
+              <TableCell className="text-right tabular-nums">{item.setAsideFor.length}</TableCell>
+              <TableCell className="text-right tabular-nums">{item.onOrder}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </CountCard>
+  );
+}
+
+/** Two weeks, Monday to Sunday, each day with its installations and site visits. */
+function PlannerCard({ days: planner, today, onOpen }: { days: PlannerDay[]; today: string; onOpen: (job: Job) => void }) {
+  const weeks = [planner.slice(0, 7), planner.slice(7)];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>This week and next</CardTitle>
+        <CardDescription>Installations and booked site visits, day by day.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {weeks.map((week, w) => (
+          <section key={w} aria-label={w === 0 ? "This week" : "Next week"}>
+            <h3 className="mb-2 text-[0.8125rem] font-medium text-muted-foreground">{w === 0 ? "This week" : "Next week"}</h3>
+            <ol className="grid gap-2 @min-[900px]:grid-cols-7">
+              {week.map((day) => (
+                <li
+                  key={day.date}
+                  className={
+                    day.date === today
+                      ? "flex min-h-24 flex-col gap-1.5 rounded-lg border border-foreground/40 p-2"
+                      : day.past
+                        ? "flex min-h-24 flex-col gap-1.5 rounded-lg border border-border bg-muted/50 p-2 text-muted-foreground"
+                        : "flex min-h-24 flex-col gap-1.5 rounded-lg border border-border p-2"
+                  }
+                >
+                  <div className="text-[0.8125rem] font-medium tabular-nums">
+                    {shortDate(day.date)}
+                    {day.date === today && <span className="font-normal text-muted-foreground"> · today</span>}
+                  </div>
+                  {day.items.map((item) => (
+                    <div key={`${item.job.id}-${item.what}`} className="flex flex-col text-[0.8125rem] leading-tight">
+                      <span className="text-muted-foreground">{item.what}</span>
+                      <Button variant="link" className="h-auto justify-start p-0 text-[0.8125rem]" onClick={() => onOpen(item.job)}>
+                        {item.job.family}
+                      </Button>
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
       </CardContent>
     </Card>
   );
@@ -252,7 +393,13 @@ function JobSheet({ job, role, today, onClose }: { job: Job | null; role: Role; 
         ["Lettering", words(job.lettering.status), job.lettering.since],
         ["Photo", words(job.photo.status), job.photo.since],
         ["Icon", words(job.icon.status), job.icon.since],
-        ["Site measurement", `${words(job.measurement.status)}${job.measurement.footings ? ", footings needed" : ""}`, job.measurement.since],
+        [
+          "Site measurement",
+          `${words(job.measurement.status)}${job.measurement.footings ? ", footings needed" : ""}${
+            job.measurement.status === "to_do" && job.measurement.booked ? `, visit booked ${shortDate(job.measurement.booked)}` : ""
+          }`,
+          job.measurement.since,
+        ],
         ["Permit", words(job.permit.status), job.permit.since],
         ["Order", `${words(job.order.status)}${job.order.code ? ` (${job.order.code})` : ""}`, job.order.since],
         ["Container", job.container ? String(job.container) : "Not yet"],

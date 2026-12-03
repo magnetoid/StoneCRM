@@ -58,6 +58,19 @@ describe("the shared sample", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("books about half the site visits still to do, in the next fortnight, never on a Sunday", () => {
+    const toDo = data.jobs.filter((j) => j.stage === "active" && j.measurement.status === "to_do");
+    const booked = toDo.flatMap((j) => (j.measurement.booked ? [j.measurement.booked] : []));
+    expect(booked.length).toBeGreaterThanOrEqual(Math.floor(toDo.length / 3));
+    expect(booked.length).toBeLessThan(toDo.length);
+    const fortnight = new Date(Date.parse(`${TODAY}T00:00:00Z`) + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    for (const date of booked) {
+      expect(date > TODAY && date <= fortnight, date).toBe(true);
+      expect(new Date(`${date}T00:00:00Z`).getUTCDay(), date).not.toBe(0);
+    }
+    for (const j of data.jobs) if (j.measurement.status === "done") expect(j.measurement.booked, j.id).toBeUndefined();
+  });
+
   it("uses only phone numbers set aside for fiction", () => {
     // ACMA keeps (0x) 5550 xxxx and (0x) 7010 xxxx for made-up works; nobody can own them.
     const fiction = /^0[2378] (5550|7010) \d{4}$/;

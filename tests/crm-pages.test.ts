@@ -96,9 +96,15 @@ describe("Designs", () => {
     expect(designFigures(steps).map((f) => [f.label, f.value])).toEqual([
       ["New enquiries", String(n(0))],
       ["Drawings in progress", String(n(1))],
-      ["Site visits to book", String(n(2))],
+      ["Site visits to book", String(steps[2].rows.filter((r) => r.note === "Site visit to book").length)],
       ["Final layout and sign-off", String(n(4) + n(5))],
     ]);
+  });
+
+  it("tells booked site visits apart from those still to book", () => {
+    const notes = designsPage(data, sampleEnquiries(TODAY), TODAY)[2].rows.map((r) => r.note);
+    expect(notes).toContain("Site visit booked");
+    expect(notes).toContain("Site visit to book");
   });
 
   it("keeps the owner's six steps, in order", () => {

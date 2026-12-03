@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, balance, dashboard, dataFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
-import { sampleData } from "../web/lib/crm/sample.ts";
+import { sampleData, sampleEnquiries, sampleStock, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
 
@@ -173,10 +173,195 @@ describe("money kept from the browser", () => {
 });
 
 describe("sample data", () => {
-  it("gives every role's lists something to show", () => {
+  it("gives every role's lists and cards something to show", () => {
     const data = sampleData(TODAY);
+    const more = { enquiries: sampleEnquiries(TODAY), stock: sampleStock() };
     for (const { id } of ROLES) {
-      for (const list of dashboard(id, data, TODAY).lists) expect(list.rows.length, `${id} ${list.id}`).toBeGreaterThan(0);
+      const view = dashboard(id, data, TODAY, more);
+      for (const list of view.lists) expect(list.rows.length, `${id} ${list.id}`).toBeGreaterThan(0);
+      expect(view.figures.length, id).toBe(4);
+      if (view.enquiries) expect(view.enquiries.rows.length, id).toBeGreaterThan(0);
+      if (view.stock) expect(view.stock.rows.length, id).toBeGreaterThan(0);
+      if (view.planner) expect(view.planner.flatMap((d) => d.items).length, id).toBeGreaterThan(0);
     }
+  });
+});
+
+/** Each headline number on `role`'s dashboard, by id: [value, detail]. */
+const figures = (role: Role, jobs: Job[], containers: Container[] = [], more = {}, today = TODAY) =>
+  Object.fromEntries(dashboard(role, { jobs, containers }, today, more).figures.map((f) => [f.id, [f.value, f.detail]]));
+
+const visit = (booked?: string) => ({ measurement: { status: "to_do" as const, since: "2026-11-20", footings: false, ...(booked ? { booked } : {}) } });
+
+describe("the office's dashboard", () => {
+  const enquiry = (id: string, since: string): Enquiry => ({
+    id,
+    family: id,
+    contact: `${id} Contact`,
+    phone: "02 5550 1000",
+    since,
+    note: "Asked about a headstone",
+  });
+
+  it("lists the enquiries to call back, oldest first", () => {
+    const view = dashboard("office", { jobs: [], containers: [] }, TODAY, {
+      enquiries: [enquiry("a", "2026-11-28"), enquiry("b", "2026-11-20")],
+    });
+    expect(view.enquiries?.rows.map((r) => `${r.enquiry.id}:${r.days}`)).toEqual(["b:10", "a:2"]);
+  });
+
+  it("lists the jobs signed in the last 7 days", () => {
+    const jobs = [job("a", { contractDate: "2026-11-24" }), job("b", { contractDate: "2026-11-23" }), job("c", { contractDate: "2026-11-30" })];
+    expect(ids("office", "signed-this-week", jobs)).toEqual(["a:6", "c:0"]);
+  });
+
+  it("counts what the office has to chase", () => {
+    const jobs = [
+      job("a", { drawings: { status: "sent", since: "2026-11-20" }, lettering: { status: "layout_sent", since: "2026-11-21" } }),
+      job("b", { photo: { status: "sent_for_approval", since: "2026-11-25" } }),
+      job("c", { contractDate: "2026-11-28", priceCents: 12_000_00, payments: [] }),
+      job("d", {
+        stage: "installed",
+        installation: { status: "installed", date: "2026-11-01" },
+        payments: [{ amountCents: 15_000_00, date: "2026-06-01", method: "Xero" }],
+      }),
+    ];
+    expect(figures("office", jobs, [], { enquiries: [enquiry("e", "2026-11-26")] })).toEqual({
+      enquiries: ["1", "Oldest 4 days"],
+      "signed-this-week": ["1", "$12,000"],
+      "waiting-on-families": ["2", undefined],
+      "payments-to-chase": ["1", "$5,000"],
+    });
+  });
+});
+
+describe("the drafter's dashboard", () => {
+  it("lists drawings and lettering layouts sent out and waiting for the family", () => {
+    const jobs = [
+      job("a", { drawings: { status: "sent", since: "2026-11-20" } }),
+      job("b", { lettering: { status: "layout_sent", since: "2026-11-27" } }),
+      job("c", { drawings: { status: "approved", since: "2026-11-01" } }),
+    ];
+    const list = dashboard("drafter", { jobs, containers: [] }, TODAY).lists.find((l) => l.id === "with-families");
+    expect(list?.rows.map((r) => [r.job.id, r.days, r.note])).toEqual([
+      ["a", 10, "Drawings"],
+      ["b", 3, "Lettering layout"],
+    ]);
+  });
+
+  it("counts the drafter's work and names the longest wait", () => {
+    const jobs = [
+      job("a", { drawings: { status: "not_started", since: "2026-11-18" } }),
+      job("b", { drawings: { status: "changes_requested", since: "2026-11-28" } }),
+      job("c", { lettering: { status: "provided", since: "2026-11-25" } }),
+      job("d", { drawings: { status: "sent", since: "2026-11-01" } }),
+    ];
+    expect(figures("drafter", jobs)).toEqual({
+      "drawings-to-make": ["2", undefined],
+      "layouts-to-make": ["1", undefined],
+      "with-families": ["1", undefined],
+      "longest-wait": ["12 days", "a, drawings"],
+    });
+    expect(figures("drafter", [])["longest-wait"]).toEqual(["None", undefined]);
+  });
+});
+
+describe("the site's dashboard", () => {
+  it("plans two weeks from this Monday, with installations and booked site visits", () => {
+    const WEDNESDAY = "2026-12-02";
+    const jobs = [
+      job("a", { installation: { status: "scheduled", date: "2026-12-04" } }),
+      job("b", visit("2026-12-03")),
+      job("c", { stage: "installed", installation: { status: "installed", date: "2026-12-01" } }),
+      job("d", { installation: { status: "scheduled", date: "2026-12-20" } }),
+      job("e", visit()),
+    ];
+    const planner = dashboard("site", { jobs, containers: [] }, WEDNESDAY).planner ?? [];
+    const dates = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10));
+    expect(planner.map((d) => d.date)).toEqual(dates);
+    expect(planner.filter((d) => d.past).map((d) => d.date)).toEqual(["2026-11-30", "2026-12-01"]);
+    const on = (date: string) => planner.find((d) => d.date === date)?.items.map((i) => `${i.job.id} ${i.what}`);
+    expect(on("2026-12-01")).toEqual(["c Installed"]);
+    expect(on("2026-12-03")).toEqual(["b Site visit"]);
+    expect(on("2026-12-04")).toEqual(["a Installation"]);
+    expect(planner.flatMap((d) => d.items)).toHaveLength(3);
+  });
+
+  it("says when each site visit is booked, or that it isn't", () => {
+    const jobs = [job("a", visit("2026-12-03")), job("b", { measurement: { status: "to_do", since: "2026-11-25", footings: false } })];
+    const list = dashboard("site", { jobs, containers: [] }, TODAY).lists.find((l) => l.id === "measurements");
+    expect(list?.rows.map((r) => [r.job.id, r.note])).toEqual([
+      ["a", "Booked Thu 3 Dec"],
+      ["b", "Not booked yet"],
+    ]);
+  });
+
+  it("counts the site's work", () => {
+    const containers: Container[] = [{ number: 28, status: "arrived", since: "2026-11-21" }];
+    const jobs = [
+      job("a", visit("2026-12-03")),
+      job("b", visit()),
+      job("c", { installation: { status: "scheduled", date: "2026-12-04" } }),
+      job("d", { installation: { status: "scheduled", date: "2026-12-08" } }),
+      job("e", { container: 28 }),
+      job("f", { measurement: { status: "done", since: "2026-11-01", footings: true } }),
+    ];
+    expect(figures("site", jobs, containers)).toEqual({
+      "site-visits": ["2", "1 booked"],
+      "installations-next-7-days": ["1", "Next Fri 4 Dec"],
+      "ready-to-install": ["1", undefined],
+      footings: ["1", undefined],
+    });
+  });
+});
+
+describe("production's dashboard", () => {
+  const item = (id: string, onHand: number, setAsideFor: string[]): StockItem => ({
+    id,
+    kind: "Granite slab",
+    material: id,
+    onHand,
+    onOrder: 0,
+    setAsideFor,
+  });
+
+  it("shows stock running low once the set-asides are taken out, lowest first", () => {
+    const stock = [item("a", 4, ["j1"]), item("b", 2, []), item("c", 1, ["j2"]), item("d", 6, [])];
+    const view = dashboard("production", { jobs: [], containers: [] }, TODAY, { stock });
+    expect(view.stock?.rows.map((r) => `${r.item.id}:${r.free}`)).toEqual(["c:0", "b:2"]);
+  });
+
+  it("shows containers being loaded and on the water, with the day each at sea is due", () => {
+    const containers: Container[] = [
+      { number: 29, status: "shipped", since: "2026-10-01" },
+      { number: 28, status: "shipped", since: "2026-11-13" },
+      { number: 30, status: "loading", since: "2026-11-21" },
+      { number: 27, status: "arrived", since: "2026-11-24" },
+    ];
+    const blocks = dashboard("production", { jobs: [], containers }, TODAY).containers ?? [];
+    expect(blocks.map((b) => [b.title, b.rows.map((r) => [r.number, r.due])])).toEqual([
+      ["Containers being loaded", [[30, undefined]]],
+      ["Containers on the water", [[28, "2026-12-18"], [29, "2026-11-05"]]],
+    ]);
+  });
+
+  it("counts production's work", () => {
+    const containers: Container[] = [
+      { number: 28, status: "shipped", since: "2026-11-13" },
+      { number: 29, status: "shipped", since: "2026-11-28" },
+      { number: 30, status: "loading", since: "2026-11-21" },
+    ];
+    const jobs = [
+      job("a", { order: { status: "not_ordered", since: "2026-06-01" } }),
+      job("b", { photo: { status: "to_order", since: "2026-11-20" } }),
+      job("c", { container: 30 }),
+      job("d", { container: 30 }),
+    ];
+    expect(figures("production", jobs, containers)).toEqual({
+      "ready-to-order": ["1", undefined],
+      "items-to-order": ["1", undefined],
+      loading: ["1", "2 jobs"],
+      "on-the-water": ["2", "Next due Fri 18 Dec"],
+    });
   });
 });

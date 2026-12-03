@@ -108,6 +108,10 @@
   Production and ordering. The rules are in `web/lib/crm/dashboard.ts`. The role comes from the
   signed-in account; only the owner can switch with "Viewing as". The jobs are still sample data:
   the database holds only accounts and sessions so far.
+- Every role's dashboard has four headline numbers. The office's also shows enquiries, the site's a
+  two-week planner (installations and booked site visits, `measurement.booked`), production's
+  containers at sea with a due date and low stock. The page passes enquiries only to owner and office,
+  and stock only to owner and production (`tests/dashboard-page.test.ts`).
 - The jobs in `web/lib/crm/sample.ts` are invented. Never copy real clients from the company's
   files into the repo, tests, seeds or sample data, even now that the site needs a sign-in.
 - Drafter, site and production never see prices or payments, on screen or in what the page sends: pages
