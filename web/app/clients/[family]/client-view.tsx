@@ -1,9 +1,10 @@
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { balance, money, paid, seesMoney, type Role } from "../../../lib/crm/dashboard.ts";
 import type { clientPage } from "../../../lib/crm/job-page.ts";
-import { formatDate, stageLabel } from "../../../lib/crm/pages.ts";
+import { formatDate, stageLabel, stageTone } from "../../../lib/crm/pages.ts";
+import { ClickableRow } from "../../clickable-row";
 import { Email, FactsCard, Figures, SampleShell, TableCard, TextLink, place } from "../../sample-shell";
+import { ToneBadge } from "../../tone";
 
 type Client = NonNullable<ReturnType<typeof clientPage>>;
 
@@ -24,7 +25,12 @@ export function ClientView({ client, role }: { client: Client; role: Role }) {
           ...(withMoney
             ? [
                 { label: "Paid so far", value: money(jobs.reduce((s, j) => s + paid(j), 0)) },
-                { label: "Owing", value: client.balanceCents > 0 ? money(client.balanceCents) : "Nothing", detail: `of ${money(live.reduce((s, j) => s + j.priceCents, 0))}` },
+                {
+                  label: "Owing",
+                  value: client.balanceCents > 0 ? money(client.balanceCents) : "Nothing",
+                  detail: `of ${money(live.reduce((s, j) => s + j.priceCents, 0))}`,
+                  tone: client.balanceCents > 0 ? ("warn" as const) : undefined,
+                },
               ]
             : []),
         ]}
@@ -53,12 +59,12 @@ export function ClientView({ client, role }: { client: Client; role: Role }) {
             </TableHeader>
             <TableBody>
               {client.jobs.map(({ job, step }) => (
-                <TableRow key={job.id}>
+                <ClickableRow key={job.id} href={`/jobs/${job.id}`}>
                   <TableCell>
                     <TextLink href={`/jobs/${job.id}`}>{place(job)}</TextLink>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={job.stage === "active" ? "secondary" : "outline"}>{stageLabel(job.stage, withMoney)}</Badge>
+                    <ToneBadge tone={stageTone(job.stage, withMoney)}>{stageLabel(job.stage, withMoney)}</ToneBadge>
                   </TableCell>
                   <TableCell>{step}</TableCell>
                   <TableCell className="tabular-nums">{formatDate(job.contractDate)}</TableCell>
@@ -67,7 +73,7 @@ export function ClientView({ client, role }: { client: Client; role: Role }) {
                       {job.stage === "cancelled" || balance(job) <= 0 ? "—" : money(balance(job))}
                     </TableCell>
                   )}
-                </TableRow>
+                </ClickableRow>
               ))}
             </TableBody>
           </Table>

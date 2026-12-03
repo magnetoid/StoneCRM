@@ -57,7 +57,9 @@ export type Container = { number: number; status: "loading" | "shipped" | "arriv
 
 export type Row = { job: Job; days: number; note?: string };
 export type List = { id: string; title: string; days: string; empty: string; rows: Row[] };
-export type Figure = { id: string; label: string; value: string; detail?: string };
+/** What a colour says: done, waiting on money, overdue or late, out of play. No tone is plain grey. */
+export type Tone = "good" | "warn" | "bad" | "muted";
+export type Figure = { id: string; label: string; value: string; detail?: string; tone?: Tone };
 /** `due`: about when a container at sea reaches Sydney. */
 export type ContainerRow = Container & { jobs: Job[]; permitsMissing: number; due?: string };
 export type ContainerBlock = { title: string; rows: ContainerRow[] };
@@ -190,6 +192,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           label: "Overdue",
           value: String(overdue.rows.length),
           detail: money(overdue.rows.reduce((s, r) => s + balance(r.job), 0)),
+          tone: overdue.rows.length ? "bad" : undefined,
         },
         { id: "contracts", label: "Contracts this month", value: String(signed.length), detail: money(signed.reduce((s, j) => s + j.priceCents, 0)) },
         {
@@ -247,6 +250,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           label: "Payments to chase",
           value: String(chase.rows.length),
           detail: money(chase.rows.reduce((s, r) => s + balance(r.job), 0)),
+          tone: chase.rows.length ? "warn" : undefined,
         },
       ],
       enquiries: { title: "Enquiries to call back", rows: enquiries },

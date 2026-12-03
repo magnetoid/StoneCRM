@@ -1,8 +1,8 @@
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
 import { containersPage, formatDate } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
+import { ToneBadge } from "../tone";
 
 const STATUS = { loading: "Loading", shipped: "On the water", arrived: "Arrived" } as const;
 
@@ -34,7 +34,7 @@ export function ContainersView({ data, today }: { data: CrmData; role: Role; tod
               <TableRow key={c.number}>
                 <TableCell className="align-top font-medium tabular-nums">{c.number}</TableCell>
                 <TableCell className="align-top">
-                  <Badge variant={c.status === "arrived" ? "outline" : "secondary"}>{STATUS[c.status]}</Badge>
+                  <ToneBadge tone={c.status === "arrived" ? "good" : undefined}>{STATUS[c.status]}</ToneBadge>
                 </TableCell>
                 <TableCell className="align-top tabular-nums">
                   {formatDate(c.since)} ({days(c.days)} ago)
