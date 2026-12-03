@@ -39,7 +39,9 @@ export function jobStep(job: Job, data: CrmData, today: string): string {
   if (job.drawings.status === "not_started") return "Drawings to make";
   if (job.drawings.status === "changes_requested") return "Drawings: changes asked";
   if (job.drawings.status === "sent") return "Drawings with the family";
-  if (job.measurement.status === "to_do") return "Site visit to book";
+  if (job.measurement.status === "to_do") {
+    return job.measurement.booked ? `Site visit booked for ${formatDate(job.measurement.booked)}` : "Site visit to book";
+  }
   if (job.lettering.status === "waiting") return "Waiting for the lettering";
   if (job.lettering.status === "provided" || job.lettering.status === "changes_requested") return "Lettering layout to make";
   if (job.lettering.status === "layout_sent") return "Lettering layout with the family";
@@ -117,7 +119,7 @@ function designStep(job: Job): { step: number; note: string; since: string } | n
     const note = d.status === "not_started" ? "To draw" : d.status === "sent" ? "With the family" : "Changes asked";
     return { step: 2, note, since: d.since };
   }
-  if (job.measurement.status === "to_do") return { step: 3, note: "Site visit to book", since: d.since };
+  if (job.measurement.status === "to_do") return { step: 3, note: job.measurement.booked ? "Site visit booked" : "Site visit to book", since: d.since };
   const l = job.lettering;
   if (l.status === "waiting") {
     return { step: 4, note: job.measurement.footings ? "Measured, footings needed" : "Measured, no footings", since: job.measurement.since };
@@ -149,13 +151,16 @@ function overdueJobs(data: CrmData, today: string): Job[] {
 
 export type Figure = { label: string; value: string; detail?: string };
 
-/** The Designs page's figures. Site visits to book are step 3 alone: step 4's jobs are measured already. */
+/**
+ * The Designs page's figures. Site visits to book are step 3's jobs with no visit booked yet: step 4's jobs
+ * are measured already.
+ */
 export function designFigures(steps: ReturnType<typeof designsPage>): Figure[] {
   const n = (i: number) => steps[i].rows.length;
   return [
     { label: "New enquiries", value: String(n(0)) },
     { label: "Drawings in progress", value: String(n(1)) },
-    { label: "Site visits to book", value: String(n(2)) },
+    { label: "Site visits to book", value: String(steps[2].rows.filter((r) => r.note === "Site visit to book").length) },
     { label: "Final layout and sign-off", value: String(n(4) + n(5)) },
   ];
 }

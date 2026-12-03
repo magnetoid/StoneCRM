@@ -282,6 +282,16 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
 
   jobs.push(...generated(jobs.length, signed, approved, ordered, ago, code));
 
+  // About half the site visits still to do are booked, in the next fortnight, never on a Sunday.
+  jobs
+    .filter((j) => j.stage === "active" && j.measurement.status === "to_do")
+    .forEach((job, i) => {
+      if (i % 2) return;
+      const ahead = 1 + ((i * 3) % 10);
+      const sunday = new Date(`${ago(-ahead)}T00:00:00Z`).getUTCDay() === 0;
+      job.measurement = { ...job.measurement, booked: ago(-(ahead + (sunday ? 1 : 0))) };
+    });
+
   const containers: Container[] = [
     ...Array.from({ length: 9 }, (_, i): Container => ({ number: 18 + i, status: "arrived", since: ago(arrivedDaysAgo(18 + i)) })),
     { number: 27, status: "arrived", since: ago(9) },

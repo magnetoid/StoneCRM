@@ -12,10 +12,12 @@ const { requirePage } = await import("../web/lib/auth/guard.ts");
 const PAGE = "../web/app/dashboard/page.tsx";
 const { default: DashboardPage } = (await import(PAGE)) as { default: () => Promise<unknown> };
 
-async function sentTo(role: Role): Promise<{ data: CrmData; role: Role; canSwitch: boolean }> {
+type Sent = { data: CrmData; role: Role; canSwitch: boolean; enquiries: unknown[]; stock: unknown[] };
+
+async function sentTo(role: Role): Promise<Sent> {
   const user: AppUser = { id: "u1", name: "Test", email: "t@monument.test", role };
   vi.mocked(requirePage).mockResolvedValue(user);
-  const element = (await DashboardPage()) as { props: { data: CrmData; role: Role; canSwitch: boolean } };
+  const element = (await DashboardPage()) as { props: Sent };
   return element.props;
 }
 
@@ -30,6 +32,14 @@ describe("what the dashboard page sends to the browser", () => {
         expect(job.priceCents, `${role} ${job.id}`).toBe(0);
         expect(job.payments, `${role} ${job.id}`).toEqual([]);
       }
+    }
+  });
+
+  it("sends enquiries only to the owner and office, and stock only to the owner and production", async () => {
+    for (const role of ["owner", "office", "drafter", "site", "production"] as const) {
+      const { enquiries, stock } = await sentTo(role);
+      expect(enquiries.length > 0, `${role} enquiries`).toBe(role === "owner" || role === "office");
+      expect(stock.length > 0, `${role} stock`).toBe(role === "owner" || role === "production");
     }
   });
 

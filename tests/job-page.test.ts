@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { balance, type Job } from "../web/lib/crm/dashboard.ts";
 import { clientPage, clientSlug, jobPage } from "../web/lib/crm/job-page.ts";
+import { formatDate, jobStep } from "../web/lib/crm/pages.ts";
 import { givenNamesOf, sampleData, sampleStock } from "../web/lib/crm/sample.ts";
 import { sampleDetail } from "../web/lib/crm/sample-detail.ts";
 
@@ -57,6 +58,15 @@ describe("a job's page", () => {
     const page = jobPage(data, booked.id, TODAY)!;
     expect(page.coming).toEqual([{ date: booked.installation.date, what: "Installation booked" }]);
     expect(page.timeline.map((e) => e.what)).not.toContain("Installation booked");
+  });
+
+  it("shows a booked site visit on its track and under what is coming", () => {
+    const booked = find((j) => j.stage === "active" && j.measurement.booked !== undefined);
+    const page = jobPage(data, booked.id, TODAY)!;
+    expect(page.tracks.find((t) => t.label === "Site measurement")?.status).toMatch(/^To do, visit booked for \d+ \w+ \d{4}$/);
+    expect(page.coming).toContainEqual({ date: booked.measurement.booked, what: "Site visit booked" });
+    const drawn = { ...booked, drawings: { status: "approved" as const, since: booked.contractDate } };
+    expect(jobStep(drawn, data, TODAY)).toBe(`Site visit booked for ${formatDate(booked.measurement.booked)}`);
   });
 
   it("says when the stone arrived for a job whose container is in", () => {

@@ -2,7 +2,7 @@
 // here through dataFor(role, …), so for roles without money every price and payment is 0.
 
 import { balance, type CrmData, type Job } from "./dashboard.ts";
-import { jobStep, sampleEmail } from "./pages.ts";
+import { formatDate, jobStep, sampleEmail } from "./pages.ts";
 
 export type TrackRow = { label: string; status: string; since?: string };
 export type Event = { date: string; what: string };
@@ -21,7 +21,14 @@ export function jobTracks(job: Job, data: CrmData): TrackRow[] {
     { label: "Lettering", status: words(job.lettering.status), since: job.lettering.since },
     { label: "Photo", status: words(job.photo.status), since: job.photo.since },
     { label: "Icon", status: words(job.icon.status), since: job.icon.since },
-    { label: "Site measurement", status: m.status === "done" ? (m.footings ? "Done, footings needed" : "Done, no footings") : "To do", since: m.since },
+    {
+      label: "Site measurement",
+      status:
+        m.status === "done"
+          ? m.footings ? "Done, footings needed" : "Done, no footings"
+          : m.booked ? `To do, visit booked for ${formatDate(m.booked)}` : "To do",
+      since: m.since,
+    },
     { label: "Permit", status: job.permit.status === "applied" ? "Applied for" : words(job.permit.status), since: job.permit.since },
     {
       label: "Order",
@@ -66,10 +73,13 @@ export function jobTimeline(job: Job, data: CrmData, today: string): { timeline:
   if (container) at(container.since, `Container ${container.number} ${container.status}`);
 
   const coming: Event[] = [];
+  const visit = job.measurement.status === "to_do" ? job.measurement.booked : undefined;
+  if (visit) (visit >= today ? coming : events).push({ date: visit, what: "Site visit booked" });
   const { status, date } = job.installation;
   if (status === "installed" && date) at(date, "Installed");
   if (status === "scheduled" && date) (date >= today ? coming : events).push({ date, what: "Installation booked" });
 
+  coming.sort((a, b) => a.date.localeCompare(b.date));
   // Newest first; on the same day, the later step first.
   const timeline = events
     .map((event, i) => ({ event, i }))
