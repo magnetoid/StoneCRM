@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { STAGES } from "../web/lib/crm/dashboard.ts";
-import { sampleData, sampleEnquiries, sampleStock, sampleSuppliers } from "../web/lib/crm/sample.ts";
+import { STAGES, daysBetween } from "../web/lib/crm/dashboard.ts";
+import { FACTORIES, sampleData, sampleEnquiries, sampleStock, sampleSuppliers } from "../web/lib/crm/sample.ts";
 
 // The invented data every page shows until the CRM has real records. Enough of it to judge the pages
 // by, the same on every load, and never a real client's name.
@@ -111,5 +111,71 @@ describe("the other sample lists", () => {
       expect(s.email, s.id).toMatch(/@example\.com$/);
       for (const key of Object.keys(s)) expect(key).not.toMatch(/price|cost/i);
     }
+  });
+});
+
+// The client's Phase 1 line (docs/superpowers/specs/2026-12-04-phase1-line-design.md): leads before a
+// job is signed, the factories in China before a container, and customs before the warehouse.
+describe("leads", () => {
+  const data = sampleData(TODAY);
+  const leads = sampleEnquiries(TODAY);
+
+  it("has new, called, appointment and proposal leads, from every source", () => {
+    const n = (s: string) => leads.filter((l) => l.standing === s).length;
+    expect([n("new"), n("called"), n("appointment"), n("proposal")]).toEqual([4, 2, 6, 6]);
+    expect(leads.filter((l) => l.source === "Marketing visit").length).toBeGreaterThanOrEqual(3);
+    for (const source of ["Marketing visit", "Referral", "Website", "Walk-in", "Funeral director"]) {
+      expect(leads.some((l) => l.source === source), source).toBe(true);
+    }
+  });
+
+  it("books appointments in the next 14 days, never on a Sunday, and only for appointment leads", () => {
+    for (const l of leads) {
+      expect(l.appointment !== undefined, l.id).toBe(l.standing === "appointment");
+      if (!l.appointment) continue;
+      const ahead = daysBetween(TODAY, l.appointment.date);
+      expect(ahead >= 0 && ahead <= 13, l.id).toBe(true);
+      expect(new Date(`${l.appointment.date}T00:00:00Z`).getUTCDay(), l.id).not.toBe(0);
+      expect(l.appointment.time, l.id).toMatch(/^\d\d:\d\d$/);
+    }
+  });
+
+  it("gives a proposal, with an amount and a sent date, only to proposal leads", () => {
+    for (const l of leads) {
+      expect(l.proposal !== undefined, l.id).toBe(l.standing === "proposal");
+      if (l.proposal) expect(l.proposal.amountCents! > 0 && l.proposal.sent <= TODAY, l.id).toBe(true);
+    }
+  });
+
+  it("uses family names no job uses, each once", () => {
+    const jobFamilies = new Set(data.jobs.map((j) => j.family));
+    for (const l of leads) expect(jobFamilies.has(l.family), l.family).toBe(false);
+    expect(new Set(leads.map((l) => l.family)).size).toBe(leads.length);
+  });
+});
+
+describe("the factories", () => {
+  const data = sampleData(TODAY);
+
+  it("are the two Chinese makers on Suppliers", () => {
+    const names = sampleSuppliers().map((s) => s.name);
+    for (const f of FACTORIES) expect(names).toContain(f);
+  });
+
+  it("send tenders for every job ready to order, and make some ordered jobs not yet in a container", () => {
+    const active = data.jobs.filter((j) => j.stage === "active");
+    const ready = active.filter(
+      (j) => j.order.status === "not_ordered" && j.drawings.status === "approved" && j.lettering.status === "approved" && j.measurement.status === "done",
+    );
+    expect(ready.length).toBeGreaterThan(0);
+    for (const j of ready) expect(j.making?.status, j.id).toBe("tender");
+    const atFactory = active.filter((j) => j.order.status === "ordered" && j.container === undefined);
+    expect(atFactory.map((j) => j.making?.status).sort()).toEqual(["accepted", "accepted", "working", "working", "working", "working"]);
+    expect(atFactory.filter((j) => j.making?.status === "working" && j.making.attention).length).toBeGreaterThanOrEqual(1);
+    for (const j of atFactory) expect(FACTORIES as readonly string[], j.id).toContain((j.making as { factory: string }).factory);
+  });
+
+  it("has one container with customs", () => {
+    expect(data.containers.filter((c) => c.status === "customs").map((c) => c.number)).toEqual([28]);
   });
 });

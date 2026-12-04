@@ -4,7 +4,7 @@ import { containersPage, formatDate } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 import { ToneBadge } from "../tone";
 
-const STATUS = { loading: "Loading", shipped: "On the water", arrived: "Arrived" } as const;
+const STATUS = { loading: "Loading", shipped: "On the water", customs: "With customs", arrived: "Arrived" } as const;
 
 export function ContainersView({ data, today }: { data: CrmData; role: Role; today: string }) {
   const containers = containersPage(data, today);

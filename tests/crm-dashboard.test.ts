@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, balance, dashboard, dataFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
+import { ROLES, balance, dashboard, dataFor, enquiriesFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
 import { sampleData, sampleEnquiries, sampleStock, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
@@ -162,6 +162,15 @@ describe("money on the owner's dashboard", () => {
 });
 
 describe("money kept from the browser", () => {
+  it("keeps proposal amounts from roles without money, and gives them to the owner and office", () => {
+    const leads = sampleEnquiries(TODAY);
+    for (const role of ["drafter", "site", "production"] as const) {
+      expect(JSON.stringify(enquiriesFor(role, leads)), role).not.toContain('"amountCents"');
+      expect(enquiriesFor(role, leads).filter((l) => l.proposal).length, role).toBe(leads.filter((l) => l.proposal).length);
+    }
+    for (const role of ["owner", "office"] as const) expect(enquiriesFor(role, leads), role).toEqual(leads);
+  });
+
   it("leaves the drafter's, site's and production's lists as they were", () => {
     const data = sampleData(TODAY);
     const shown = (role: Role, d: typeof data) =>
@@ -201,6 +210,8 @@ describe("the office's dashboard", () => {
     phone: "02 5550 1000",
     since,
     note: "Asked about a headstone",
+    source: "Website",
+    standing: "new",
   });
 
   it("lists the enquiries to call back, oldest first", () => {

@@ -51,9 +51,21 @@ export type Job = {
   installation: { status: "not_scheduled" | "scheduled" | "installed"; date?: string };
   /** The shipping container from China the job travels in. */
   container?: number;
+  /** The job with the factories in China, before it goes in a container. */
+  making?: Making;
 };
 
-export type Container = { number: number; status: "loading" | "shipped" | "arrived"; since: string };
+/**
+ * The factories' side of a job: out to tender (not ordered yet), accepted by one factory, or being made
+ * there (ordered, not yet in a container). `attention`: why a job being made needs someone to look.
+ */
+export type Making =
+  | { status: "tender"; since: string; askedOf: string[]; replies: number }
+  | { status: "accepted"; since: string; factory: string; starts: string }
+  | { status: "working"; since: string; factory: string; readyBy: string; attention?: string };
+
+/** Customs comes between the water and the warehouse: a container with customs has not arrived. */
+export type Container = { number: number; status: "loading" | "shipped" | "customs" | "arrived"; since: string };
 
 export type Row = { job: Job; days: number; note?: string };
 export type List = { id: string; title: string; days: string; empty: string; rows: Row[] };
@@ -92,6 +104,12 @@ export const seesMoney = (role: Role) => SEES_MONEY.includes(role);
 export function dataFor(role: Role, data: CrmData): CrmData {
   if (seesMoney(role)) return data;
   return { ...data, jobs: data.jobs.map((job) => ({ ...job, priceCents: 0, payments: [] })) };
+}
+
+/** The leads as they may reach this role's browser: roles without money get no proposal amounts. */
+export function enquiriesFor(role: Role, enquiries: Enquiry[]): Enquiry[] {
+  if (seesMoney(role)) return enquiries;
+  return enquiries.map((e) => (e.proposal ? { ...e, proposal: { what: e.proposal.what, sent: e.proposal.sent } } : e));
 }
 
 const DAY = 24 * 60 * 60 * 1000;
