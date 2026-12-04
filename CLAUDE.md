@@ -141,3 +141,18 @@
 - A schema change: edit `web/lib/db/schema.ts`, run `npm run db:generate`, commit the new migration.
 - `npm run db:seed` makes invented `@monument.test` accounts on this Mac only. No real staff or client
   data in seeds or tests.
+
+## Project notes (added with the Phase 1 line)
+- The client's Phase 1 line runs lead → appointment → proposal → design → manufacturer → container →
+  customs → warehouse → install (design: `docs/superpowers/specs/2026-12-04-phase1-line-design.md`).
+  A job's or lead's stage is worked out in `web/lib/crm/line.ts` from what it already tracks, never
+  stored. The dashboard's line (owner and office only) and the `/jobs?stage=` filter both use it.
+- Leads are `Enquiry` records with a `standing` (new, called, appointment, proposal); a family is counted
+  once, at the furthest stage it has reached. `enquiriesFor(role, …)` removes proposal amounts for
+  roles without money, as `dataFor` does for jobs. A page that shows leads passes them through it, or
+  gives them only to owner and office (the dashboard, `/jobs/new`).
+- `job.making` is the factory record: tender, accepted or working (with an optional attention note).
+  Manufacturing shows no prices.
+- A container's `customs` status sits between shipped and arrived. A customs container's jobs are not
+  in the warehouse and not ready to install.
+- Still sample data and views only: no tables, saving or routes for leads, proposals or the factories.
