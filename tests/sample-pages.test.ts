@@ -21,6 +21,9 @@ vi.mock("../web/app/containers/containers-view", () => ({ ContainersView: () => 
 vi.mock("../web/app/stock/stock-view", () => ({ StockView: () => null }));
 vi.mock("../web/app/suppliers/suppliers-view", () => ({ SuppliersView: () => null }));
 vi.mock("../web/app/reports/reports-view", () => ({ ReportsView: () => null }));
+vi.mock("../web/app/leads/leads-view", () => ({ LeadsView: () => null }));
+vi.mock("../web/app/proposals/proposals-view", () => ({ ProposalsView: () => null }));
+vi.mock("../web/app/manufacturing/manufacturing-view", () => ({ ManufacturingView: () => null }));
 
 const { requirePage } = await import("../web/lib/auth/guard.ts");
 
@@ -36,6 +39,9 @@ const PAGES = [
   ["stock", "StockView"],
   ["suppliers", "SuppliersView"],
   ["reports", "ReportsView"],
+  ["leads", "LeadsView"],
+  ["proposals", "ProposalsView"],
+  ["manufacturing", "ManufacturingView"],
 ] as const;
 
 /** What the page at web/app/<slug> hands its view when `role` opens it. */
@@ -75,7 +81,7 @@ describe("the menu's pages", () => {
   });
 
   it("pass the owner the money on the pages that show it", async () => {
-    for (const slug of ["jobs", "clients", "payments", "reports"]) {
+    for (const slug of ["jobs", "clients", "payments", "reports", "proposals"]) {
       const sent = JSON.stringify(await sentTo(slug, "owner"));
       expect(sent, slug).toMatch(/"priceCents":[1-9]/);
       expect(sent, slug).toContain('"amountCents"');
