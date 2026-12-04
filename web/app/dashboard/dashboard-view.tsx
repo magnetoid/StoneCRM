@@ -31,7 +31,6 @@ import {
   type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
-import { stageTone } from "../../lib/crm/pages.ts";
 import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
 import { cn } from "@/lib/utils";
 import { ClickableRow } from "../clickable-row";
@@ -105,9 +104,8 @@ export function DashboardView({
 
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
 
-        {(view.stages || view.containers) && (
+        {view.containers && (
           <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
-            {view.stages && <StagesCard stages={view.stages} />}
             {view.containers?.map((c) => (
               <ContainersCard key={c.title} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
             ))}
@@ -167,39 +165,6 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
             </TableBody>
           </Table>
         )}
-      </CardContent>
-    </Card>
-  );
-}
-
-/** The bar's colour follows the stage: amber while chasing payment, green when done. */
-const BAR = { warn: "bg-warn", good: "bg-ok", bad: "bg-destructive", muted: "bg-muted-foreground/40" } as const;
-
-function StagesCard({ stages }: { stages: NonNullable<Dashboard["stages"]> }) {
-  const most = Math.max(1, ...stages.map((s) => s.count));
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Jobs by stage</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="flex flex-col gap-3">
-          {stages.map((s, i) => {
-            const tone = stageTone(s.stage, true);
-            return (
-              <div key={s.stage} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2.5rem] items-center gap-3">
-                <dt className="text-[0.875rem]">{s.label}</dt>
-                <div className="h-2 rounded-sm bg-muted" aria-hidden="true">
-                  <div
-                    className={cn("h-2 origin-left animate-grow-x rounded-sm", tone ? BAR[tone] : "bg-primary")}
-                    style={{ width: `${(s.count / most) * 100}%`, animationDelay: `${150 + i * 80}ms` }}
-                  />
-                </div>
-                <dd className="text-right font-medium tabular-nums">{s.count}</dd>
-              </div>
-            );
-          })}
-        </dl>
       </CardContent>
     </Card>
   );
@@ -291,7 +256,7 @@ function CountCard({ title, n, description, empty, children }: { title: string; 
 
 function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquiries"]> }) {
   return (
-    <CountCard title={enquiries.title} n={enquiries.rows.length} description="Families who asked and haven't signed, oldest first." empty="No enquiries to call back.">
+    <CountCard title={enquiries.title} n={enquiries.rows.length} description="New leads nobody has called yet, oldest first." empty="No leads to call back.">
       <Table>
         <TableHeader>
           <TableRow>

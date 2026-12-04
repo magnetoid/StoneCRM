@@ -54,11 +54,19 @@ export function jobStep(job: Job, data: CrmData, today: string): string {
   if (job.lettering.status === "waiting") return "Waiting for the lettering";
   if (job.lettering.status === "provided" || job.lettering.status === "changes_requested") return "Lettering layout to make";
   if (job.lettering.status === "layout_sent") return "Lettering layout with the family";
-  if (job.order.status === "not_ordered") return "Ready to order";
+  if (job.order.status === "not_ordered") {
+    return job.making?.status === "tender" ? `Tenders out to ${job.making.askedOf.length} factories` : "Ready to order";
+  }
   const box = data.containers.find((c) => c.number === job.container);
-  if (!box) return "Ordered, waiting for a container";
+  if (!box) {
+    const m = job.making;
+    if (m?.status === "accepted") return `Accepted by ${m.factory}`;
+    if (m?.status === "working") return `Being made by ${m.factory}${m.attention ? `: ${m.attention}` : ""}`;
+    return "Ordered, waiting for a container";
+  }
   if (box.status === "loading") return `Loading in container ${box.number}`;
   if (box.status === "shipped") return `On the water in container ${box.number}`;
+  if (box.status === "customs") return `With customs in container ${box.number}`;
   if (job.permit.status !== "approved") return `Arrived, permit ${job.permit.status === "applied" ? "applied for" : "not applied"}`;
   if (job.installation.status === "scheduled") return `Installation booked ${formatDate(job.installation.date)}`;
   return daysBetween(box.since, today) > 0 ? "Ready to install" : "Arrived today";
@@ -167,7 +175,7 @@ export type Figure = { label: string; value: string; detail?: string; tone?: Ton
 export function designFigures(steps: ReturnType<typeof designsPage>): Figure[] {
   const n = (i: number) => steps[i].rows.length;
   return [
-    { label: "New enquiries", value: String(n(0)) },
+    { label: "New leads", value: String(n(0)) },
     { label: "Drawings in progress", value: String(n(1)) },
     { label: "Site visits to book", value: String(steps[2].rows.filter((r) => r.note === "Site visit to book").length) },
     { label: "Final layout and sign-off", value: String(n(4) + n(5)) },
@@ -203,7 +211,10 @@ export function permitsPage(data: CrmData, today: string) {
   const where = (job: Job) => {
     const box = data.containers.find((c) => c.number === job.container);
     if (!box) return undefined;
-    return box.status === "loading" ? `Loading in container ${box.number}` : box.status === "shipped" ? `On the water in container ${box.number}` : `Arrived in container ${box.number}`;
+    if (box.status === "loading") return `Loading in container ${box.number}`;
+    if (box.status === "shipped") return `On the water in container ${box.number}`;
+    if (box.status === "customs") return `With customs in container ${box.number}`;
+    return `Arrived in container ${box.number}`;
   };
   const group = (status: Job["permit"]["status"]): Row[] =>
     active

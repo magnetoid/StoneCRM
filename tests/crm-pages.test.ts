@@ -42,9 +42,26 @@ describe("Jobs", () => {
     const fresh = data.jobs.find((j) => j.drawings.status === "not_started")!;
     expect(jobStep(fresh, data, TODAY)).toBe("Drawings to make");
     const ready = data.jobs.find((j) => j.stage === "active" && j.order.status === "not_ordered" && j.lettering.status === "approved")!;
-    expect(jobStep(ready, data, TODAY)).toBe("Ready to order");
+    expect(jobStep(ready, data, TODAY)).toBe("Tenders out to 2 factories");
+    expect(jobStep({ ...ready, making: undefined }, data, TODAY)).toBe("Ready to order");
     expect(formatDate(undefined)).toBe("—");
     expect(formatDate("2026-12-03")).toBe("3 Dec 2026");
+  });
+
+  it("says where a job is with the factories and with customs", () => {
+    const making = (status: string, attention: boolean) =>
+      data.jobs.find((j) => j.making?.status === status && Boolean((j.making as { attention?: string }).attention) === attention)!;
+    const accepted = making("accepted", false);
+    expect(jobStep(accepted, data, TODAY)).toBe(`Accepted by ${(accepted.making as { factory: string }).factory}`);
+    const working = making("working", false);
+    expect(jobStep(working, data, TODAY)).toBe(`Being made by ${(working.making as { factory: string }).factory}`);
+    const late = { ...working, making: { status: "working" as const, since: TODAY, factory: "Eastern Granite Works", readyBy: TODAY, attention: "Running 6 days late" } };
+    expect(jobStep(late, data, TODAY)).toBe("Being made by Eastern Granite Works: Running 6 days late");
+    const held = data.jobs.find((j) => j.stage === "active" && j.container === 28)!;
+    expect(jobStep(held, data, TODAY)).toBe("With customs in container 28");
+    const permits = permitsPage(data, TODAY);
+    const note = [...permits.notApplied, ...permits.applied, ...permits.approved].find((r) => r.job.id === held.id)?.note;
+    expect(note).toBe("With customs in container 28");
   });
 
   it("doesn't tell roles without money that a job is chasing payment", () => {
@@ -94,7 +111,7 @@ describe("Designs", () => {
     const steps = designsPage(data, sampleEnquiries(TODAY), TODAY);
     const n = (i: number) => steps[i].rows.length;
     expect(designFigures(steps).map((f) => [f.label, f.value])).toEqual([
-      ["New enquiries", String(n(0))],
+      ["New leads", String(n(0))],
       ["Drawings in progress", String(n(1))],
       ["Site visits to book", String(steps[2].rows.filter((r) => r.note === "Site visit to book").length)],
       ["Final layout and sign-off", String(n(4) + n(5))],

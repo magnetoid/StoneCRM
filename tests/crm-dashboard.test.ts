@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, balance, dashboard, dataFor, enquiriesFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
+import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
+import { LINE } from "../web/lib/crm/line.ts";
 import { sampleData, sampleEnquiries, sampleStock, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
@@ -214,7 +215,7 @@ describe("the office's dashboard", () => {
     standing: "new",
   });
 
-  it("lists the enquiries to call back, oldest first", () => {
+  it("lists the leads to call back, oldest first", () => {
     const view = dashboard("office", { jobs: [], containers: [] }, TODAY, {
       enquiries: [enquiry("a", "2026-11-28"), enquiry("b", "2026-11-20")],
     });
@@ -352,6 +353,7 @@ describe("production's dashboard", () => {
     const blocks = dashboard("production", { jobs: [], containers }, TODAY).containers ?? [];
     expect(blocks.map((b) => [b.title, b.rows.map((r) => [r.number, r.due])])).toEqual([
       ["Containers being loaded", [[30, undefined]]],
+      ["Containers with customs", []],
       ["Containers on the water", [[28, "2026-12-18"], [29, "2026-11-05"]]],
     ]);
   });
@@ -374,5 +376,53 @@ describe("production's dashboard", () => {
       loading: ["1", "2 jobs"],
       "on-the-water": ["2", "Next due Fri 18 Dec"],
     });
+  });
+});
+
+describe("the Phase 1 line on the dashboards", () => {
+  const data = sampleData(TODAY);
+  const more = { enquiries: sampleEnquiries(TODAY), stock: sampleStock() };
+
+  it("shows the owner and the office the nine-stage line, and no one else", () => {
+    for (const role of ["owner", "office"] as const) {
+      expect(dashboard(role, data, TODAY, more).line?.map((s) => s.stage), role).toEqual(LINE.map((s) => s.id));
+    }
+    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).line, role).toBeUndefined();
+    expect(dashboard("owner", data, TODAY, more)).not.toHaveProperty("stages");
+  });
+
+  it("counts a container with customs as on the way, not arrived", () => {
+    expect(dashboard("owner", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)])).toEqual([
+      ["Containers on the way", [28, 29]],
+    ]);
+    const production = dashboard("production", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)]);
+    expect(production).toEqual([
+      ["Containers being loaded", [30, 31]],
+      ["Containers with customs", [28]],
+      ["Containers on the water", [29]],
+    ]);
+    const in28 = new Set(data.jobs.filter((j) => j.container === 28).map((j) => j.id));
+    expect(in28.size).toBeGreaterThan(0);
+    const site = dashboard("site", data, TODAY, more);
+    for (const r of site.lists.find((l) => l.id === "ready-to-install")!.rows) expect(in28.has(r.job.id), r.job.id).toBe(false);
+    for (const day of site.planner ?? []) for (const item of day.items) expect(in28.has(item.job.id), item.job.id).toBe(false);
+  });
+
+  it("calls back only new leads", () => {
+    const lead = (id: string, standing: Enquiry["standing"]): Enquiry => ({
+      id, family: id, contact: `${id} Contact`, phone: "02 5550 1000", since: "2026-11-28", note: "", source: "Website", standing,
+    });
+    const view = dashboard("office", { jobs: [], containers: [] }, TODAY, {
+      enquiries: [lead("a", "new"), lead("b", "called"), lead("c", "proposal")],
+    });
+    expect(view.figures.find((f) => f.id === "enquiries")).toMatchObject({ label: "Leads to call back", value: "1" });
+    expect(view.enquiries?.title).toBe("Leads to call back");
+    expect(view.enquiries?.rows.map((r) => r.enquiry.id)).toEqual(["a"]);
+  });
+
+  it("shows the due column when any container on the way has a due date", () => {
+    const row = (number: number, status: Container["status"], due?: string): ContainerRow => ({ number, status, since: "2026-11-20", jobs: [], permitsMissing: 0, due });
+    expect(dueColumn([row(28, "customs"), row(29, "shipped", "2026-12-25")])).toBe(true);
+    expect(dueColumn([row(28, "customs")])).toBe(false);
   });
 });

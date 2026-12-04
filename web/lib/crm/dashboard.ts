@@ -1,6 +1,7 @@
 // The CRM's start dashboards: what each role needs to act on, worked out from the jobs.
 // No database yet: the page passes sample jobs (sample.ts). Dates are "YYYY-MM-DD".
 
+import { designDone, lineCounts, type LineCount } from "./line.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
 
 export type Role = "owner" | "office" | "drafter" | "site" | "production";
@@ -83,7 +84,8 @@ export type More = { enquiries?: Enquiry[]; stock?: StockItem[] };
 export type Dashboard = {
   figures: Figure[];
   lists: List[];
-  stages?: { stage: Stage; label: string; count: number }[];
+  /** The client's nine-stage line, for the owner and the office (line.ts). */
+  line?: LineCount[];
   containers?: ContainerBlock[];
   enquiries?: { title: string; rows: { enquiry: Enquiry; days: number }[] };
   stock?: { title: string; rows: { item: StockItem; free: number }[] };
@@ -175,9 +177,9 @@ function installedOn(job: Job): string | undefined {
   return job.installation.status === "installed" ? job.installation.date : undefined;
 }
 
-function containerRows(data: CrmData, status: Container["status"]): ContainerRow[] {
+function containerRows(data: CrmData, statuses: Container["status"][]): ContainerRow[] {
   return data.containers
-    .filter((c) => c.status === status)
+    .filter((c) => statuses.includes(c.status))
     .sort((a, b) => a.number - b.number)
     .map((c) => {
       const jobs = data.jobs.filter((j) => open(j) && j.container === c.number);
@@ -201,7 +203,8 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     const signed = live.filter((j) => j.contractDate.slice(0, 7) === month);
     const contracts = list("new-contracts", "Contracts this month", "Days since signed", "No contracts signed this month.", jobs, (j) =>
       j.contractDate.slice(0, 7) === month ? { since: j.contractDate, note: money(j.priceCents) } : null, today);
-    const onTheWay = containerRows(data, "shipped");
+    // Customs counts as on the way: its jobs have not arrived.
+    const onTheWay = containerRows(data, ["shipped", "customs"]);
     return {
       figures: [
         { id: "owed", label: "Owed to us", value: money(live.reduce((s, j) => s + Math.max(0, balance(j)), 0)) },
@@ -221,13 +224,14 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
         },
       ],
       lists: [overdue, contracts],
-      stages: STAGES.map(({ id, label }) => ({ stage: id, label, count: jobs.filter((j) => j.stage === id).length })),
+      line: lineCounts(data, more.enquiries ?? []),
       containers: [{ title: "Containers on the way", rows: onTheWay }],
     };
   }
 
   if (role === "office") {
     const enquiries = (more.enquiries ?? [])
+      .filter((enquiry) => enquiry.standing === "new")
       .map((enquiry) => ({ enquiry, days: daysBetween(enquiry.since, today) }))
       .sort((a, b) => b.days - a.days || a.enquiry.family.localeCompare(b.enquiry.family));
     const signed = list("signed-this-week", "Signed in the last 7 days", "Days since signed", "No contracts signed in the last 7 days.", jobs,
@@ -252,7 +256,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
       figures: [
         {
           id: "enquiries",
-          label: "Enquiries to call back",
+          label: "Leads to call back",
           value: String(enquiries.length),
           detail: enquiries.length ? `Oldest ${count(enquiries[0].days, "day")}` : undefined,
         },
@@ -271,7 +275,8 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           tone: chase.rows.length ? "warn" : undefined,
         },
       ],
-      enquiries: { title: "Enquiries to call back", rows: enquiries },
+      enquiries: { title: "Leads to call back", rows: enquiries },
+      line: lineCounts(data, more.enquiries ?? []),
       lists: [
         list("drawings-awaiting", "Drawings waiting for the client", "Days since sent", "No drawings are waiting for a client.", jobs,
           (j) => waiting(j.drawings, ["sent"]) && { since: j.drawings.since }, today),
@@ -372,14 +377,14 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
 
   // Production and ordering.
   const ready = list("ready-to-order", "Ready to order from China", "Days waiting", "Nothing is ready to order.", jobs,
-    (j) => j.order.status === "not_ordered" && j.drawings.status === "approved" && j.lettering.status === "approved" &&
-      j.measurement.status === "done" && {
+    (j) => j.order.status === "not_ordered" && designDone(j) && {
         since: [j.drawings.since, j.lettering.since, j.measurement.since].sort().at(-1)!,
       }, today);
   const toOrder = list("photos-to-order", "Photos and icons to order", "Days waiting", "No photos or icons to order.", jobs,
     (j) => items(j, "to_order"), today);
-  const loading = containerRows(data, "loading");
-  const atSea = containerRows(data, "shipped");
+  const loading = containerRows(data, ["loading"]);
+  const customs = containerRows(data, ["customs"]);
+  const atSea = containerRows(data, ["shipped"]);
   const next = atSea.map((c) => c.due!).sort()[0];
   const stock = (more.stock ?? [])
     .map((item) => ({ item, free: item.onHand - item.setAsideFor.length }))
@@ -405,10 +410,16 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     lists: [ready, toOrder],
     containers: [
       { title: "Containers being loaded", rows: loading },
+      { title: "Containers with customs", rows: customs },
       { title: "Containers on the water", rows: atSea },
     ],
     stock: { title: "Stock running low", rows: stock },
   };
+}
+
+/** Whether a list of containers needs its "Due about" column: any of them at sea with a due date. */
+export function dueColumn(rows: ContainerRow[]): boolean {
+  return rows.some((c) => c.due !== undefined);
 }
 
 /** Installations and booked site visits, day by day, from Monday of this week to Sunday of next. */
