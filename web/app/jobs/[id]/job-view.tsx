@@ -5,9 +5,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { balance, daysBetween, money, paid, seesMoney, type Role } from "../../../lib/crm/dashboard.ts";
 import type { jobPage } from "../../../lib/crm/job-page.ts";
-import { formatDate, sampleEmail, stageLabel } from "../../../lib/crm/pages.ts";
+import { formatDate, sampleEmail, stageLabel, stageTone } from "../../../lib/crm/pages.ts";
 import type { SampleDetail } from "../../../lib/crm/sample-detail.ts";
 import { Email, FactsCard, SampleShell, TableCard, TextLink, days } from "../../sample-shell";
+import { ToneBadge } from "../../tone";
 
 type Page = NonNullable<ReturnType<typeof jobPage>>;
 
@@ -33,7 +34,7 @@ export function JobView({
     <SampleShell
       title={job.family}
       back={{ href: "/jobs", label: "Jobs" }}
-      badges={<Badge variant={job.stage === "active" ? "secondary" : "outline"}>{stageLabel(job.stage, withMoney)}</Badge>}
+      badges={<ToneBadge tone={stageTone(job.stage, withMoney)}>{stageLabel(job.stage, withMoney)}</ToneBadge>}
       intro={`${job.cemetery}, ${job.section}, grave ${job.grave}. Signed ${formatDate(job.contractDate)}${signedAgo(daysBetween(job.contractDate, today))}.`}
     >
       <Card>

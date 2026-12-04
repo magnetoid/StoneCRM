@@ -4,10 +4,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import type { Job } from "../lib/crm/dashboard.ts";
 import type { Figure } from "../lib/crm/pages.ts";
+import { CountUp } from "./count-up";
+import { FIGURE_ICONS } from "./figure-icons";
+import { CHIP } from "./tone";
 
 export function SampleShell({
   title,
@@ -46,7 +50,7 @@ export function SampleShell({
         <Badge variant="outline">Sample data</Badge>
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </header>
-      <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
+      <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 animate-in fade-in duration-300 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
           {intro} These are made-up records until the real ones arrive.
         </p>
@@ -59,16 +63,39 @@ export function SampleShell({
 export function Figures({ items }: { items: Figure[] }) {
   return (
     <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
-      {items.map((f) => (
-        <Card key={f.label}>
-          <CardHeader>
-            <CardDescription>{f.label}</CardDescription>
-            <CardTitle className="font-heading text-[1.75rem] font-semibold tabular-nums">{f.value}</CardTitle>
-            {f.detail && <p className="text-[0.8125rem] text-muted-foreground tabular-nums">{f.detail}</p>}
-          </CardHeader>
-        </Card>
+      {items.map((f, i) => (
+        <FigureCard key={f.label} figure={f} index={i} />
       ))}
     </div>
+  );
+}
+
+/**
+ * One headline figure: its icon, its value counting up, and a line under it. The cards settle in
+ * one after another when the page opens; a red figure is overdue.
+ */
+export function FigureCard({ figure: f, index = 0 }: { figure: Figure; index?: number }) {
+  const Icon = FIGURE_ICONS[f.label];
+  return (
+    <Card
+      className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500 ease-out"
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
+      <CardHeader>
+        <CardDescription>{f.label}</CardDescription>
+        {Icon && (
+          <CardAction>
+            <span className={cn("grid size-8 place-items-center rounded-lg", CHIP[f.tone ?? "plain"])}>
+              <Icon className="size-4" aria-hidden="true" />
+            </span>
+          </CardAction>
+        )}
+        <CardTitle className={cn("font-heading text-[1.75rem] font-semibold tabular-nums", f.tone === "bad" && "text-destructive")}>
+          <CountUp value={f.value} />
+        </CardTitle>
+        {f.detail && <p className="text-[0.8125rem] text-muted-foreground tabular-nums">{f.detail}</p>}
+      </CardHeader>
+    </Card>
   );
 }
 
@@ -109,10 +136,10 @@ export const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n
 /** "Rookwood, Orthodox 6, grave 204". */
 export const place = (job: Job) => `${job.cemetery}, ${job.section}, grave ${job.grave}`;
 
-/** A link to the job's own page, or to the family's. */
+/** A link to the job's own page, or to the family's. In a clickable row it underlines as the row is hovered. */
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="font-medium underline-offset-4 hover:underline">
+    <Link href={href} className="font-medium underline-offset-4 group-hover/row:underline hover:underline">
       {children}
     </Link>
   );

@@ -2,6 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
 import { clientSlug } from "../../lib/crm/job-page.ts";
 import { clientsPage, stageLabel } from "../../lib/crm/pages.ts";
+import { ClickableRow } from "../clickable-row";
 import { Figures, SampleShell, TableCard, TextLink } from "../sample-shell";
 
 export function ClientsView({ data, role }: { data: CrmData; role: Role; today: string }) {
@@ -15,7 +16,9 @@ export function ClientsView({ data, role }: { data: CrmData; role: Role; today: 
           { label: "Families", value: String(clients.length) },
           { label: "Jobs", value: String(data.jobs.length) },
           { label: "With more than one job", value: String(clients.filter((c) => c.jobs.length > 1).length) },
-          ...(withMoney ? [{ label: "Families owing", value: String(owing.length), detail: money(owing.reduce((s, c) => s + c.balanceCents, 0)) }] : []),
+          ...(withMoney
+            ? [{ label: "Families owing", value: String(owing.length), detail: money(owing.reduce((s, c) => s + c.balanceCents, 0)), tone: owing.length ? ("warn" as const) : undefined }]
+            : []),
         ]}
       />
       <TableCard title="Families" count={clients.length}>
@@ -32,7 +35,7 @@ export function ClientsView({ data, role }: { data: CrmData; role: Role; today: 
           </TableHeader>
           <TableBody>
             {clients.map((c) => (
-              <TableRow key={`${c.family}|${c.contact}`}>
+              <ClickableRow key={`${c.family}|${c.contact}`} href={`/clients/${clientSlug(c.family)}`}>
                 <TableCell>
                   <TextLink href={`/clients/${clientSlug(c.family)}`}>{c.family}</TextLink>
                 </TableCell>
@@ -44,7 +47,7 @@ export function ClientsView({ data, role }: { data: CrmData; role: Role; today: 
                   {c.jobs.length > 1 && <span className="text-muted-foreground"> (and {c.jobs.length - 1} more)</span>}
                 </TableCell>
                 {withMoney && <TableCell className="text-right tabular-nums">{c.balanceCents > 0 ? money(c.balanceCents) : "—"}</TableCell>}
-              </TableRow>
+              </ClickableRow>
             ))}
           </TableBody>
         </Table>

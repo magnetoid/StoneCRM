@@ -98,6 +98,8 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
                         }
                         isActive={current}
                         tooltip={item.label}
+                        // shadcn moves only the size; the highlight also fades as the page changes.
+                        className="transition-[width,height,padding,background-color,color] duration-200"
                       >
                         <Icon />
                         <span>{item.label}</span>

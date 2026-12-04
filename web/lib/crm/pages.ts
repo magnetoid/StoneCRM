@@ -11,6 +11,7 @@ import {
   type Job,
   type Row,
   type Stage,
+  type Tone,
 } from "./dashboard.ts";
 import { DESIGN_STEPS } from "./design-steps.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
@@ -26,6 +27,14 @@ export function formatDate(date?: string): string {
 export function stageLabel(stage: Stage, seesMoney: boolean): string {
   if (stage === "installed" && !seesMoney) return "Installed";
   return STAGES.find((s) => s.id === stage)?.label ?? stage;
+}
+
+/** The stage's colour: amber while a payment is chased, green once done, grey when cancelled. */
+export function stageTone(stage: Stage, seesMoney: boolean): Tone | undefined {
+  if (stage === "installed") return seesMoney ? "warn" : "good";
+  if (stage === "completed") return "good";
+  if (stage === "cancelled") return "muted";
+  return undefined;
 }
 
 const open = (job: Job) => job.stage === "active" || job.stage === "installed";
@@ -149,7 +158,7 @@ function overdueJobs(data: CrmData, today: string): Job[] {
   );
 }
 
-export type Figure = { label: string; value: string; detail?: string };
+export type Figure = { label: string; value: string; detail?: string; tone?: Tone };
 
 /**
  * The Designs page's figures. Site visits to book are step 3's jobs with no visit booked yet: step 4's jobs

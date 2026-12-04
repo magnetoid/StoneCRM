@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,6 +18,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ROLES } from "../../lib/crm/dashboard.ts";
 import type { Result, StaffMember } from "../../lib/auth/users.ts";
+import { ToneBadge } from "../tone";
 import { addPerson, updateActive, updatePassword, updateRole } from "./actions";
 
 function RoleOptions() {
@@ -96,7 +96,7 @@ export function UsersView({ staff, ownId }: { staff: StaffMember[]; ownId: strin
                       </NativeSelect>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={s.active ? "secondary" : "outline"}>{s.active ? "Active" : "Turned off"}</Badge>
+                      <ToneBadge tone={s.active ? "good" : "muted"}>{s.active ? "Active" : "Turned off"}</ToneBadge>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-2">

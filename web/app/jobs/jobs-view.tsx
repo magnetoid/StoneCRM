@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { can } from "../../lib/auth/roles.ts";
 import { balance, money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
-import { formatDate, jobsPage, stageLabel } from "../../lib/crm/pages.ts";
+import { formatDate, jobsPage, stageLabel, stageTone } from "../../lib/crm/pages.ts";
+import { ClickableRow } from "../clickable-row";
 import { Figures, JobName, SampleShell, TableCard, place } from "../sample-shell";
+import { ToneBadge } from "../tone";
 
 export function JobsView({ data, role, today }: { data: CrmData; role: Role; today: string }) {
   const { rows, counts } = jobsPage(data, today);
@@ -27,7 +28,7 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
         items={[
           ...counts
             .filter((c) => c.stage !== "cancelled" || !withMoney)
-            .map((c) => ({ label: stageLabel(c.stage, withMoney), value: String(c.count) })),
+            .map((c) => ({ label: stageLabel(c.stage, withMoney), value: String(c.count), tone: stageTone(c.stage, withMoney) })),
           ...(withMoney ? [{ label: "Owed to us", value: money(owed) }] : []),
         ]}
       />
@@ -46,13 +47,13 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
           </TableHeader>
           <TableBody>
             {rows.map(({ job, step }) => (
-              <TableRow key={job.id}>
+              <ClickableRow key={job.id} href={`/jobs/${job.id}`}>
                 <TableCell>
                   <JobName job={job} />
                 </TableCell>
                 <TableCell className="text-muted-foreground">{place(job)}</TableCell>
                 <TableCell>
-                  <Badge variant={job.stage === "active" ? "secondary" : "outline"}>{stageLabel(job.stage, withMoney)}</Badge>
+                  <ToneBadge tone={stageTone(job.stage, withMoney)}>{stageLabel(job.stage, withMoney)}</ToneBadge>
                 </TableCell>
                 <TableCell>{step}</TableCell>
                 <TableCell className="tabular-nums">{formatDate(job.contractDate)}</TableCell>
@@ -62,7 +63,7 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
                     {job.stage === "cancelled" || balance(job) <= 0 ? "—" : money(balance(job))}
                   </TableCell>
                 )}
-              </TableRow>
+              </ClickableRow>
             ))}
           </TableBody>
         </Table>

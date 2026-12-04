@@ -5,8 +5,9 @@
 /* The page is light only. Dark styles apply under a .dark class, which the app never sets. */
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn's neutral theme, as on ui.shadcn.com, plus the app's own colours for checks:
-   ok (green) for a spec that passes, and light washes behind problems and passes. */
+/* shadcn's neutral theme, as on ui.shadcn.com, plus the app's own colours for checks and status:
+   ok (green) for a spec that passes or a job that is done, warn (amber) for money being chased,
+   and light washes behind problems, warnings and passes. */
 :root {
   color-scheme: light;
   --radius: 0.5rem;
@@ -44,6 +45,8 @@
   --ok: oklch(0.527 0.154 150.069);
   --ok-wash: oklch(0.982 0.018 155.826);
   --redline-wash: oklch(0.971 0.013 17.38);
+  --warn: oklch(0.555 0.163 48.998);
+  --warn-wash: oklch(0.987 0.022 95.277);
 }
 
 @theme inline {
@@ -92,6 +95,16 @@
   --color-ok: var(--ok);
   --color-ok-wash: var(--ok-wash);
   --color-redline-wash: var(--redline-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+
+  /* A bar growing from the left when the dashboard opens (animate-grow-x). */
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
 }
 
 @layer base {
@@ -336,8 +349,15 @@
   }
 }
 
+/* Asked for less motion: entrances, counting bars and fades finish at once. */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after {
     scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

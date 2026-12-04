@@ -1,6 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role, Row } from "../../lib/crm/dashboard.ts";
 import { formatDate, installationsPage } from "../../lib/crm/pages.ts";
+import { ClickableRow } from "../clickable-row";
 import { Figures, JobName, SampleShell, TableCard, days, place } from "../sample-shell";
 
 export function InstallationsView({ data, today }: { data: CrmData; role: Role; today: string }) {
@@ -38,14 +39,14 @@ function Rows({ title, rows, empty, when, show }: { title: string; rows: Row[]; 
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
-            <TableRow key={r.job.id}>
+            <ClickableRow key={r.job.id} href={`/jobs/${r.job.id}`}>
               <TableCell>
                 <JobName job={r.job} />
                 {r.note && <div className="text-[0.8125rem] text-muted-foreground">{r.note}</div>}
               </TableCell>
               <TableCell className="text-muted-foreground">{place(r.job)}</TableCell>
               <TableCell className="tabular-nums">{show(r)}</TableCell>
-            </TableRow>
+            </ClickableRow>
           ))}
         </TableBody>
       </Table>

@@ -117,6 +117,17 @@
 - Drafter, site and production never see prices or payments, on screen or in what the page sends: pages
   pass jobs through `dataFor(role, data)` (`tests/crm-dashboard.test.ts`, `tests/dashboard-page.test.ts`).
 
+## Project notes (added with loading, motion and colour)
+- Every page folder beside the menu has a `loading.tsx` that renders `PageSkeleton` (`web/app/page-skeleton.tsx`);
+  the editor and sign-in don't. `tests/loading.test.ts` checks a new page isn't missing one.
+- Headline figures go through `FigureCard` in `web/app/sample-shell.tsx`: an icon by label (`web/app/figure-icons.ts`;
+  add one for a new label), the value counting up (`CountUp`, `web/lib/count.ts`) and an optional `tone`.
+- Colour only where it says something: `Tone` in `web/lib/crm/dashboard.ts`, `stageTone` in `pages.ts`, `ToneBadge`
+  and the icon chips in `web/app/tone.tsx`. Amber is `--warn`, next to the checks' `--ok` and redline colours.
+- A row that opens a job or client is a `ClickableRow` (`web/app/clickable-row.tsx`); its name stays a link.
+- Motion: one entrance per page (figures settle in, then count), plus motion that answers a click. `globals.css`
+  stops animations for reduced motion. Design: `docs/superpowers/specs/2026-12-03-ui-motion-design.md`.
+
 ## Project notes (added with CRM step 1, logins)
 - Every page, route handler and server action calls `requirePage(use)` or `allow(use)` from
   `web/lib/auth/guard.ts` before anything else. `tests/guarded.test.ts` walks `web/` and fails on any

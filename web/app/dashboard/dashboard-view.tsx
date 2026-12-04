@@ -31,7 +31,11 @@ import {
   type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
+import { stageTone } from "../../lib/crm/pages.ts";
 import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
+import { cn } from "@/lib/utils";
+import { ClickableRow } from "../clickable-row";
+import { FigureCard } from "../sample-shell";
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
 const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -85,21 +89,16 @@ export function DashboardView({
         )}
       </header>
 
-      <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
+      {/* Keyed by role, so switching "Viewing as" fades the new dashboard in and its figures count again. */}
+      <div key={role} className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 animate-in fade-in duration-300 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
           {label}: what needs your attention today. These are made-up jobs until the job records arrive.
         </p>
 
         {view.figures.length > 0 && (
           <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
-            {view.figures.map((f) => (
-              <Card key={f.id}>
-                <CardHeader>
-                  <CardDescription>{f.label}</CardDescription>
-                  <CardTitle className="font-heading text-[1.75rem] font-semibold tabular-nums">{f.value}</CardTitle>
-                  {f.detail && <p className="text-[0.8125rem] text-muted-foreground tabular-nums">{f.detail}</p>}
-                </CardHeader>
-              </Card>
+            {view.figures.map((f, i) => (
+              <FigureCard key={f.id} figure={f} index={i} />
             ))}
           </div>
         )}
@@ -154,16 +153,16 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
             </TableHeader>
             <TableBody>
               {list.rows.map((r) => (
-                <TableRow key={r.job.id}>
+                <ClickableRow key={r.job.id} onOpen={() => onOpen(r.job)}>
                   <TableCell>
-                    <Button variant="link" className="h-auto p-0 font-medium" onClick={() => onOpen(r.job)}>
+                    <Button variant="link" className="h-auto p-0 font-medium group-hover/row:underline" onClick={() => onOpen(r.job)}>
                       {r.job.family}
                     </Button>
                     {r.note && <div className="text-[0.8125rem] text-muted-foreground">{r.note}</div>}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{r.job.cemetery}</TableCell>
                   <TableCell className="text-right tabular-nums">{list.days === "Days to go" ? `in ${days(r.days)}` : days(r.days)}</TableCell>
-                </TableRow>
+                </ClickableRow>
               ))}
             </TableBody>
           </Table>
@@ -173,7 +172,10 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
   );
 }
 
-function StagesCard({ stages }: { stages: { stage: string; label: string; count: number }[] }) {
+/** The bar's colour follows the stage: amber while chasing payment, green when done. */
+const BAR = { warn: "bg-warn", good: "bg-ok", bad: "bg-destructive", muted: "bg-muted-foreground/40" } as const;
+
+function StagesCard({ stages }: { stages: NonNullable<Dashboard["stages"]> }) {
   const most = Math.max(1, ...stages.map((s) => s.count));
   return (
     <Card>
@@ -182,15 +184,21 @@ function StagesCard({ stages }: { stages: { stage: string; label: string; count:
       </CardHeader>
       <CardContent>
         <dl className="flex flex-col gap-3">
-          {stages.map((s) => (
-            <div key={s.stage} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2.5rem] items-center gap-3">
-              <dt className="text-[0.875rem]">{s.label}</dt>
-              <div className="h-2 rounded-sm bg-muted" aria-hidden="true">
-                <div className="h-2 rounded-sm bg-primary" style={{ width: `${(s.count / most) * 100}%` }} />
+          {stages.map((s, i) => {
+            const tone = stageTone(s.stage, true);
+            return (
+              <div key={s.stage} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2.5rem] items-center gap-3">
+                <dt className="text-[0.875rem]">{s.label}</dt>
+                <div className="h-2 rounded-sm bg-muted" aria-hidden="true">
+                  <div
+                    className={cn("h-2 origin-left animate-grow-x rounded-sm", tone ? BAR[tone] : "bg-primary")}
+                    style={{ width: `${(s.count / most) * 100}%`, animationDelay: `${150 + i * 80}ms` }}
+                  />
+                </div>
+                <dd className="text-right font-medium tabular-nums">{s.count}</dd>
               </div>
-              <dd className="text-right font-medium tabular-nums">{s.count}</dd>
-            </div>
-          ))}
+            );
+          })}
         </dl>
       </CardContent>
     </Card>
