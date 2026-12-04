@@ -156,3 +156,9 @@
 - A container's `customs` status sits between shipped and arrived. A customs container's jobs are not
   in the warehouse and not ready to install.
 - Still sample data and views only: no tables, saving or routes for leads, proposals or the factories.
+- The owner's and office's dashboards open with the client's strip (`glance` in `dashboard.ts`): the sales
+  funnel (website visits, leads, appointments, accepted over 30 days; proposals out now), then production now
+  and installs this week. Website visits are an invented sample count (`sampleWebsiteVisits`).
+- Each role's dashboard has two charts (`web/lib/crm/dashboard-charts.ts`, drawn by `web/app/charts.tsx` in
+  plain HTML): one series each, in the theme's chart grey, columns for months and bars for parts of a whole.
+  Only owner and office get a money chart (`tests/dashboard-charts.test.ts`).

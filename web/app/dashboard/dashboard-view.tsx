@@ -32,9 +32,11 @@ import {
   type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
+import { chartsFor, type DashboardChart } from "../../lib/crm/dashboard-charts.ts";
 import { jobPlace } from "../../lib/crm/pages.ts";
 import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
 import { cn } from "@/lib/utils";
+import { BarList, ColumnChart } from "../charts";
 import { ClickableRow } from "../clickable-row";
 import { FigureCard } from "../sample-shell";
 
@@ -67,6 +69,7 @@ export function DashboardView({
   const [open, setOpen] = useState<Job | null>(null);
 
   const view = useMemo(() => dashboard(role, data, today, { enquiries, stock, visits }), [role, data, today, enquiries, stock, visits]);
+  const charts = useMemo(() => chartsFor(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -112,6 +115,14 @@ export function DashboardView({
         {view.line && <LineCard line={view.line} />}
 
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
+
+        {charts.length > 0 && (
+          <div className="grid gap-4 @min-[900px]:grid-cols-2">
+            {charts.map((c) => (
+              <ChartCard key={c.id} chart={c} />
+            ))}
+          </div>
+        )}
 
         {view.containers && (
           <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
@@ -183,6 +194,20 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
 const SINCE = { loading: "Loading for", shipped: "At sea for", customs: "With customs for", arrived: "Arrived", mixed: "How long" } as const;
 
 /** The client's nine stages in order, each with its count and a link to the page that shows it. */
+function ChartCard({ chart }: { chart: DashboardChart }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{chart.title}</CardTitle>
+        <CardDescription>{chart.description}</CardDescription>
+      </CardHeader>
+      <CardContent className="mt-auto">
+        {chart.kind === "columns" ? <ColumnChart points={chart.points} caption={chart.title} /> : <BarList points={chart.points} />}
+      </CardContent>
+    </Card>
+  );
+}
+
 const COUNT = new Intl.NumberFormat("en-AU");
 const GLANCE_GROUPS = [
   { id: "sales", title: "Sales", cols: "@min-[760px]:grid-cols-5" },
