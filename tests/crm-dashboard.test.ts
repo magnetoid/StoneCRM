@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
-import { LINE } from "../web/lib/crm/line.ts";
-import { sampleData, sampleEnquiries, sampleStock, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
+import { LINE, lineCounts } from "../web/lib/crm/line.ts";
+import { proposalsPage } from "../web/lib/crm/line-pages.ts";
+import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
 
@@ -438,3 +439,82 @@ describe("the Phase 1 line on the dashboards", () => {
     expect(dueColumn([row(28, "customs")])).toBe(false);
   });
 });
+
+describe("the strip at the top of the dashboard", () => {
+  const data = sampleData(TODAY);
+  const leads = sampleEnquiries(TODAY);
+  const more = { enquiries: leads, stock: sampleStock(), visits: sampleWebsiteVisits() };
+  const tile = (id: string) => dashboard("owner", data, TODAY, more).glance!.find((t) => t.id === id)!;
+  const inLast30 = (date: string) => {
+    const d = (Date.parse(TODAY) - Date.parse(date)) / 86_400_000;
+    return d >= 0 && d <= 30;
+  };
+
+  it("shows the owner and the office the client's eleven tiles, in order, and no one else", () => {
+    for (const role of ["owner", "office"] as const) {
+      expect(dashboard(role, data, TODAY, more).glance?.map((t) => [t.label, t.when, t.href]), role).toEqual([
+        ["Website visits", "last 30 days", undefined],
+        ["Leads", "last 30 days", "/leads"],
+        ["Appointments", "last 30 days", "/leads#appointments"],
+        ["Proposals out", "now", "/proposals"],
+        ["Accepted", "last 30 days", "/proposals"],
+        ["In design", "now", "/designs"],
+        ["With manufacturer", "now", "/manufacturing"],
+        ["In containers", "now", "/containers"],
+        ["With customs", "now", "/containers"],
+        ["In warehouse", "now", "/containers"],
+        ["Installs", "this week", "/installations"],
+      ]);
+    }
+    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).glance, role).toBeUndefined();
+  });
+
+  it("splits the tiles into the sales funnel and production", () => {
+    const glance = dashboard("owner", data, TODAY, more).glance!;
+    expect(glance.filter((t) => t.group === "sales").map((t) => t.id)).toEqual(["visits", "leads", "appointments", "proposals", "accepted"]);
+    expect(glance.filter((t) => t.group === "production").map((t) => t.id)).toEqual([
+      "design",
+      "manufacturer",
+      "containers",
+      "customs",
+      "warehouse",
+      "installs",
+    ]);
+  });
+
+  it("leaves out website visits when there is no count for them", () => {
+    expect(dashboard("owner", data, TODAY, { enquiries: leads }).glance?.map((t) => t.id)).not.toContain("visits");
+  });
+
+  it("counts the last 30 days' leads, those that got to an appointment, and the contracts signed", () => {
+    expect(tile("visits").value).toBe(more.visits);
+    const recent = leads.filter((l) => inLast30(l.since));
+    expect(tile("leads").value).toBe(recent.length);
+    expect(tile("appointments").value).toBe(recent.filter((l) => l.standing === "appointment" || l.standing === "proposal").length);
+    expect(tile("appointments").value).toBeGreaterThan(0);
+    expect(tile("accepted").value).toBe(proposalsPage(data, leads, TODAY).accepted.length);
+  });
+
+  it("agrees with the line for what stands where now", () => {
+    const line = new Map(lineCounts(data, leads).map((c) => [c.stage, c.count]));
+    expect(
+      ["proposals", "design", "manufacturer", "containers", "customs", "warehouse"].map((id) => tile(id).value),
+    ).toEqual([line.get("proposals"), line.get("design"), line.get("manufacturer"), line.get("container"), line.get("customs"), line.get("warehouse")]);
+  });
+
+  it("counts installations booked or done this week, Monday to Sunday", () => {
+    // TODAY is Monday 30 November, so the week runs to Sunday 6 December.
+    const at = (id: string, date: string, status: "scheduled" | "installed" = "scheduled", change: Partial<Job> = {}) =>
+      job(id, { installation: { status, date }, ...change });
+    const jobs = [
+      at("monday", "2026-11-30"),
+      at("sunday", "2026-12-06", "installed"),
+      at("last-sunday", "2026-11-29", "installed"),
+      at("next-monday", "2026-12-07"),
+      at("cancelled", "2026-12-02", "scheduled", { stage: "cancelled" }),
+    ];
+    const glance = dashboard("owner", { jobs, containers: [] }, TODAY, { enquiries: [] }).glance!;
+    expect(glance.find((t) => t.id === "installs")?.value).toBe(2);
+  });
+});
+

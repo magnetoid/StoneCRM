@@ -26,6 +26,7 @@ import {
   type ContainerRow,
   type CrmData,
   type Dashboard,
+  type GlanceTile,
   type Job,
   type List,
   type PlannerDay,
@@ -46,6 +47,7 @@ export function DashboardView({
   data,
   enquiries,
   stock,
+  visits,
   today,
   role: own,
   canSwitch,
@@ -55,6 +57,8 @@ export function DashboardView({
   enquiries: Enquiry[];
   /** For production's dashboard; empty for roles that don't see it. */
   stock: StockItem[];
+  /** Website visits over the last 30 days, for the owner's and office's strip. */
+  visits?: number;
   today: string;
   role: Role;
   canSwitch: boolean;
@@ -62,7 +66,7 @@ export function DashboardView({
   const [role, setRole] = useState<Role>(own);
   const [open, setOpen] = useState<Job | null>(null);
 
-  const view = useMemo(() => dashboard(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
+  const view = useMemo(() => dashboard(role, data, today, { enquiries, stock, visits }), [role, data, today, enquiries, stock, visits]);
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -94,6 +98,8 @@ export function DashboardView({
         <p className="text-[0.875rem] text-muted-foreground">
           {label}: what needs your attention today. These are made-up jobs until the job records arrive.
         </p>
+
+        {view.glance && <GlanceCard tiles={view.glance} />}
 
         {view.figures.length > 0 && (
           <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
@@ -177,6 +183,58 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
 const SINCE = { loading: "Loading for", shipped: "At sea for", customs: "With customs for", arrived: "Arrived", mixed: "How long" } as const;
 
 /** The client's nine stages in order, each with its count and a link to the page that shows it. */
+const COUNT = new Intl.NumberFormat("en-AU");
+const GLANCE_GROUPS = [
+  { id: "sales", title: "Sales", cols: "@min-[760px]:grid-cols-5" },
+  { id: "production", title: "Production", cols: "@min-[760px]:grid-cols-6" },
+] as const;
+
+/** The client's strip: the sales funnel, then where production stands, each tile opening its page. */
+function GlanceCard({ tiles }: { tiles: GlanceTile[] }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-5">
+        {GLANCE_GROUPS.map((g) => (
+          <section key={g.id} aria-labelledby={`glance-${g.id}`} className="flex flex-col gap-2">
+            <h2 id={`glance-${g.id}`} className="text-[0.8125rem] font-medium text-muted-foreground">
+              {g.title}
+            </h2>
+            <ul className={cn("grid grid-cols-2 gap-2 @min-[560px]:grid-cols-3", g.cols)}>
+              {tiles
+                .filter((t) => t.group === g.id)
+                .map((t) => (
+                  <li key={t.id}>
+                    <GlanceTileBox tile={t} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function GlanceTileBox({ tile }: { tile: GlanceTile }) {
+  const body = (
+    <>
+      <span className="font-heading text-[1.5rem] leading-none font-semibold tabular-nums">{COUNT.format(tile.value)}</span>
+      <span className="text-[0.875rem] leading-tight">{tile.label}</span>
+      <span className="mt-auto text-[0.75rem] text-muted-foreground">{tile.when}</span>
+    </>
+  );
+  const box = "flex h-full flex-col gap-1.5 rounded-lg border px-3 py-2.5";
+  if (!tile.href) return <div className={box}>{body}</div>;
+  return (
+    <Link
+      href={tile.href}
+      className={cn(box, "transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none")}
+    >
+      {body}
+    </Link>
+  );
+}
+
 function LineCard({ line }: { line: NonNullable<Dashboard["line"]> }) {
   return (
     <Card>

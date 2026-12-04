@@ -1,7 +1,7 @@
 // The CRM's start dashboards: what each role needs to act on, worked out from the jobs.
 // No database yet: the page passes sample jobs (sample.ts). Dates are "YYYY-MM-DD".
 
-import { designDone, lineCounts, type LineCount } from "./line.ts";
+import { designDone, lineCounts, type LineCount, type LineStage } from "./line.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
 
 export type Role = "owner" | "office" | "drafter" | "site" | "production";
@@ -78,12 +78,24 @@ export type ContainerRow = Container & { jobs: Job[]; permitsMissing: number; du
 export type ContainerBlock = { title: string; rows: ContainerRow[] };
 export type PlannerItem = { job: Job; what: "Installation" | "Installed" | "Site visit" };
 export type PlannerDay = { date: string; past: boolean; items: PlannerItem[] };
-/** What some dashboards show beside the jobs: the office's enquiries, production's stock. */
-export type More = { enquiries?: Enquiry[]; stock?: StockItem[] };
+/** What some dashboards show beside the jobs: the office's enquiries, production's stock, website visits. */
+export type More = { enquiries?: Enquiry[]; stock?: StockItem[]; visits?: number };
+
+/** One tile of the strip at the top of the owner's and office's dashboards. */
+export type GlanceTile = {
+  id: string;
+  group: "sales" | "production";
+  label: string;
+  when: "last 30 days" | "now" | "this week";
+  value: number;
+  href?: string;
+};
 
 export type Dashboard = {
   figures: Figure[];
   lists: List[];
+  /** The client's strip: the sales funnel and where production stands, for the owner and the office. */
+  glance?: GlanceTile[];
   /** The client's nine-stage line, for the owner and the office (line.ts). */
   line?: LineCount[];
   containers?: ContainerBlock[];
@@ -224,6 +236,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
         },
       ],
       lists: [overdue, contracts],
+      glance: glance(data, more, today),
       line: lineCounts(data, more.enquiries ?? []),
       containers: [{ title: "Containers on the way", rows: onTheWay }],
     };
@@ -276,6 +289,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
         },
       ],
       enquiries: { title: "Leads to call back", rows: enquiries },
+      glance: glance(data, more, today),
       line: lineCounts(data, more.enquiries ?? []),
       lists: [
         list("drawings-awaiting", "Drawings waiting for the client", "Days since sent", "No drawings are waiting for a client.", jobs,
@@ -422,9 +436,47 @@ export function dueColumn(rows: ContainerRow[]): boolean {
   return rows.some((c) => c.due !== undefined);
 }
 
+const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+/**
+ * The client's strip: the sales funnel over the last 30 days (website visits only when there is a count),
+ * then where production stands now, with installations booked or done this week, Monday to Sunday.
+ */
+function glance(data: CrmData, more: More, today: string): GlanceTile[] {
+  const leads = more.enquiries ?? [];
+  const last30 = (date: string) => {
+    const d = daysBetween(date, today);
+    return d >= 0 && d <= 30;
+  };
+  const recent = leads.filter((l) => last30(l.since));
+  const line = new Map(lineCounts(data, leads).map((c) => [c.stage, c.count]));
+  const now = (stage: LineStage) => line.get(stage) ?? 0;
+  const monday = mondayOf(today);
+  const sunday = addDays(monday, 6);
+  const installs = data.jobs.filter((j) => {
+    const date = j.installation.date;
+    return j.stage !== "cancelled" && j.installation.status !== "not_scheduled" && date !== undefined && date >= monday && date <= sunday;
+  });
+  const sales = (id: string, label: string, when: GlanceTile["when"], value: number, href?: string): GlanceTile => ({ id, group: "sales", label, when, value, href });
+  const making = (id: string, label: string, when: GlanceTile["when"], value: number, href: string): GlanceTile => ({ id, group: "production", label, when, value, href });
+  return [
+    ...(more.visits === undefined ? [] : [sales("visits", "Website visits", "last 30 days", more.visits)]),
+    sales("leads", "Leads", "last 30 days", recent.length, "/leads"),
+    sales("appointments", "Appointments", "last 30 days", recent.filter((l) => l.standing === "appointment" || l.standing === "proposal").length, "/leads#appointments"),
+    sales("proposals", "Proposals out", "now", now("proposals"), "/proposals"),
+    sales("accepted", "Accepted", "last 30 days", data.jobs.filter((j) => j.stage !== "cancelled" && last30(j.contractDate)).length, "/proposals"),
+    making("design", "In design", "now", now("design"), "/designs"),
+    making("manufacturer", "With manufacturer", "now", now("manufacturer"), "/manufacturing"),
+    making("containers", "In containers", "now", now("container"), "/containers"),
+    making("customs", "With customs", "now", now("customs"), "/containers"),
+    making("warehouse", "In warehouse", "now", now("warehouse"), "/containers"),
+    making("installs", "Installs", "this week", installs.length, "/installations"),
+  ];
+}
+
 /** Installations and booked site visits, day by day, from Monday of this week to Sunday of next. */
 function planner(jobs: Job[], today: string): PlannerDay[] {
-  const monday = addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const monday = mondayOf(today);
   const live = jobs.filter((j) => j.stage !== "cancelled");
   return Array.from({ length: 14 }, (_, i) => {
     const date = addDays(monday, i);

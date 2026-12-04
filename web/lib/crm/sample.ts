@@ -512,6 +512,11 @@ export type StockItem = {
   setAsideFor: string[];
 };
 
+/** Visits to the company's website over the last 30 days: an invented count until the site reports its own. */
+export function sampleWebsiteVisits(): number {
+  return 3_918;
+}
+
 /** What is in the yard. Quantities only: production sees this page, so no prices. */
 export function sampleStock(): StockItem[] {
   const rows: [string, string, [number, number, number] | undefined, number, number, string[]][] = [
