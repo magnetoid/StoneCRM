@@ -35,7 +35,7 @@ export function leadsPage(leads: Enquiry[], today: string) {
 export function leadFigures(page: ReturnType<typeof leadsPage>): Figure[] {
   const waiting = page.leads.filter((r) => r.lead.standing === "new").map((r) => r.days);
   return [
-    { label: "New this week", value: String(page.leads.filter((r) => r.days <= 6).length) },
+    { label: "Came in this week", value: String(page.leads.filter((r) => r.days <= 6).length) },
     {
       label: "Appointments, next 7 days",
       value: String(page.appointments.filter((d) => d.ahead <= 6).reduce((s, d) => s + d.items.length, 0)),

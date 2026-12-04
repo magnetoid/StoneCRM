@@ -4,6 +4,7 @@
 // (a fixed seed, so every load is the same) give the other pages two years of history.
 
 import type { Container, Job, Making } from "./dashboard.ts";
+import { designDone } from "./line.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -295,13 +296,15 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
       job.measurement = { ...job.measurement, booked: ago(-(ahead + (sunday ? 1 : 0))) };
     });
 
-  // Every job ready to order is out to tender with both factories, some replies already in.
-  jobs
-    .filter((j) => j.stage === "active" && j.order.status === "not_ordered" && j.drawings.status === "approved" &&
-      j.lettering.status === "approved" && j.measurement.status === "done")
+  // Every job signed off is out to tender with both factories, some replies already in, except the one
+  // signed off last: it is still ready to order.
+  const signedOff = (job: Job) => [job.drawings.since, job.lettering.since, job.measurement.since].sort().at(-1)!;
+  const readyToOrder = jobs.filter((j) => j.stage === "active" && j.order.status === "not_ordered" && designDone(j));
+  const newest = [...readyToOrder].sort((a, b) => signedOff(b).localeCompare(signedOff(a)))[0];
+  readyToOrder
+    .filter((job) => job !== newest)
     .forEach((job, i) => {
-      const ready = [job.drawings.since, job.lettering.since, job.measurement.since].sort().at(-1)!;
-      job.making = { status: "tender", since: ready, askedOf: [...FACTORIES], replies: i % 3 };
+      job.making = { status: "tender", since: signedOff(job), askedOf: [...FACTORIES], replies: i % 3 };
     });
 
   const containers: Container[] = [

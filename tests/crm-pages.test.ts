@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import rules from "../rules/cemetery-rules.json" with { type: "json" };
 import { balance, dashboard, money, type Job } from "../web/lib/crm/dashboard.ts";
 import { DESIGN_STEPS } from "../web/lib/crm/design-steps.ts";
+import { lineCounts } from "../web/lib/crm/line.ts";
 import {
   cemeteriesPage,
   clientsPage,
+  containerFigures,
   containersPage,
   designFigures,
   designsPage,
@@ -59,7 +61,7 @@ describe("Jobs", () => {
   it("says plainly where a job without a container or date is", () => {
     const fresh = data.jobs.find((j) => j.drawings.status === "not_started")!;
     expect(jobStep(fresh, data, TODAY)).toBe("Drawings to make");
-    const ready = data.jobs.find((j) => j.stage === "active" && j.order.status === "not_ordered" && j.lettering.status === "approved")!;
+    const ready = data.jobs.find((j) => j.stage === "active" && j.order.status === "not_ordered" && j.making?.status === "tender")!;
     expect(jobStep(ready, data, TODAY)).toBe("Tenders out to 2 factories");
     expect(jobStep({ ...ready, making: undefined }, data, TODAY)).toBe("Ready to order");
     expect(formatDate(undefined)).toBe("—");
@@ -125,11 +127,19 @@ describe("Designs", () => {
     expect(new Set(families).size).toBe(families.length);
   });
 
+  it("leaves off jobs already with the factories, so steps 2 to 6 hold the line's In design jobs", () => {
+    const steps = designsPage(data, sampleEnquiries(TODAY), TODAY);
+    const atFactories = new Set(data.jobs.filter((j) => j.making).map((j) => j.family));
+    expect(steps.flatMap((s) => s.rows).filter((r) => atFactories.has(r.family))).toEqual([]);
+    const inDesign = lineCounts(data, sampleEnquiries(TODAY)).find((c) => c.stage === "design")!.count;
+    expect(steps.slice(1).reduce((s, step) => s + step.rows.length, 0)).toBe(inDesign);
+  });
+
   it("counts site visits to book apart from jobs already measured", () => {
     const steps = designsPage(data, sampleEnquiries(TODAY), TODAY);
     const n = (i: number) => steps[i].rows.length;
     expect(designFigures(steps).map((f) => [f.label, f.value])).toEqual([
-      ["New leads", String(n(0))],
+      ["Leads", String(n(0))],
       ["Drawings in progress", String(n(1))],
       ["Site visits to book", String(steps[2].rows.filter((r) => r.note === "Site visit to book").length)],
       ["Final layout and sign-off", String(n(4) + n(5))],
@@ -200,6 +210,26 @@ describe("Cemeteries", () => {
 });
 
 describe("Containers", () => {
+  it("keeps an arrived container in the warehouse only while it holds a job not yet installed", () => {
+    const page = containersPage(data, TODAY);
+    const kept = page.filter((c) => c.inWarehouse).map((c) => c.number);
+    expect(kept).toEqual([27]);
+    for (const c of page.filter((c) => c.status === "arrived" && !c.inWarehouse)) {
+      expect(c.jobs.every((j) => j.stage !== "active"), String(c.number)).toBe(true);
+    }
+    expect(page.filter((c) => c.status !== "arrived").some((c) => c.inWarehouse)).toBe(false);
+  });
+
+  it("counts loading, on the water, with customs and in the warehouse", () => {
+    const figures = containerFigures(containersPage(data, TODAY));
+    expect(figures.map((f) => [f.label, f.value])).toEqual([
+      ["Loading", "2"],
+      ["On the water", "1"],
+      ["With customs", "1"],
+      ["In warehouse", "1"],
+    ]);
+  });
+
   it("lists containers newest first, each job in one container at most", () => {
     const page = containersPage(data, TODAY);
     expect(page.map((c) => c.number)).toEqual(Array.from({ length: 14 }, (_, i) => 31 - i));

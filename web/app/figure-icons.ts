@@ -69,9 +69,9 @@ export const FIGURE_ICONS: Record<string, LucideIcon> = {
   "Signed in the last 7 days": PenLine,
   "Contracts, last 12 months": PenLine,
   "Leads to call back": PhoneCall,
-  "New leads": PhoneCall,
+  Leads: PhoneCall,
   // Leads and proposals (the Phase 1 line)
-  "New this week": UserPlus,
+  "Came in this week": UserPlus,
   "Appointments, next 7 days": CalendarClock,
   "From marketing visits": Megaphone,
   "Longest waiting for a call": Timer,

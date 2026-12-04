@@ -71,7 +71,8 @@ describe("a job's stage on the line", () => {
     expect(at({ ...ordered, container: 29 })).toBe("container");
     expect(at({ ...ordered, container: 30 })).toBe("container");
     expect(at({ ...ordered, making: { status: "working", since: SINCE, factory: "Eastern Granite Works", readyBy: "2026-12-20" } })).toBe("manufacturer");
-    expect(at(designed)).toBe("manufacturer");
+    expect(at({ ...designed, making: { status: "tender", since: SINCE, askedOf: ["Eastern Granite Works"], replies: 0 } })).toBe("manufacturer");
+    expect(at(designed)).toBe("design");
     expect(at({ drawings: { status: "sent", since: SINCE } })).toBe("design");
   });
 

@@ -33,8 +33,8 @@ describe("Leads", () => {
 
   it("counts new leads this week, appointments in the next 7 days, marketing visits and the longest wait for a call", () => {
     const figures = leadFigures(page);
-    expect(figures.map((f) => f.label)).toEqual(["New this week", "Appointments, next 7 days", "From marketing visits", "Longest waiting for a call"]);
-    expect(figure(figures, "New this week")?.value).toBe(String(leads.filter((l) => daysBetween(l.since, TODAY) <= 6).length));
+    expect(figures.map((f) => f.label)).toEqual(["Came in this week", "Appointments, next 7 days", "From marketing visits", "Longest waiting for a call"]);
+    expect(figure(figures, "Came in this week")?.value).toBe(String(leads.filter((l) => daysBetween(l.since, TODAY) <= 6).length));
     const soon = leads.filter((l) => l.appointment && daysBetween(TODAY, l.appointment.date) <= 6).length;
     expect(figure(figures, "Appointments, next 7 days")?.value).toBe(String(soon));
     expect(figure(figures, "From marketing visits")?.value).toBe(String(leads.filter((l) => l.source === "Marketing visit").length));

@@ -34,7 +34,7 @@ export function jobLineStage(job: Job, containers: Container[]): JobLineStage | 
   if (box?.status === "arrived") return "warehouse";
   if (box?.status === "customs") return "customs";
   if (box) return "container";
-  if (job.order.status === "ordered" || designDone(job)) return "manufacturer";
+  if (job.order.status === "ordered" || job.making) return "manufacturer";
   return "design";
 }
 

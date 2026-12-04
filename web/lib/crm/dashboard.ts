@@ -377,7 +377,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
 
   // Production and ordering.
   const ready = list("ready-to-order", "Ready to order from China", "Days waiting", "Nothing is ready to order.", jobs,
-    (j) => j.order.status === "not_ordered" && designDone(j) && {
+    (j) => j.order.status === "not_ordered" && !j.making && designDone(j) && {
         since: [j.drawings.since, j.lettering.since, j.measurement.since].sort().at(-1)!,
       }, today);
   const toOrder = list("photos-to-order", "Photos and icons to order", "Days waiting", "No photos or icons to order.", jobs,

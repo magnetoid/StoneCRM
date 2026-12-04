@@ -162,13 +162,16 @@ describe("the factories", () => {
     for (const f of FACTORIES) expect(names).toContain(f);
   });
 
-  it("send tenders for every job ready to order, and make some ordered jobs not yet in a container", () => {
+  it("send tenders for every job signed off except the newest, and make some ordered jobs not yet in a container", () => {
     const active = data.jobs.filter((j) => j.stage === "active");
     const ready = active.filter(
       (j) => j.order.status === "not_ordered" && j.drawings.status === "approved" && j.lettering.status === "approved" && j.measurement.status === "done",
     );
-    expect(ready.length).toBeGreaterThan(0);
-    for (const j of ready) expect(j.making?.status, j.id).toBe("tender");
+    const signedOff = (j: (typeof ready)[number]) => [j.drawings.since, j.lettering.since, j.measurement.since].sort().at(-1)!;
+    const newest = [...ready].sort((a, b) => signedOff(b).localeCompare(signedOff(a)))[0];
+    expect(ready.length).toBeGreaterThan(1);
+    expect(newest.making).toBeUndefined();
+    for (const j of ready.filter((j) => j !== newest)) expect(j.making?.status, j.id).toBe("tender");
     const atFactory = active.filter((j) => j.order.status === "ordered" && j.container === undefined);
     expect(atFactory.map((j) => j.making?.status).sort()).toEqual(["accepted", "accepted", "working", "working", "working", "working"]);
     expect(atFactory.filter((j) => j.making?.status === "working" && j.making.attention).length).toBeGreaterThanOrEqual(1);

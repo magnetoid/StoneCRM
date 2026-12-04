@@ -95,8 +95,11 @@ Container management in depth (the mockup) is the next step, not this one.
 
 - **Stage rules** for an open job, first match wins: Installs if the installation is booked or done (and the
   job not completed); In warehouse if its container has arrived; With customs if its container is in
-  customs; In a container if its container is loading or shipped; With manufacturer if design is finished
-  (what `jobStep` calls "Ready to order") or it is ordered and not yet in a container; otherwise In design.
+  customs; In a container if its container is loading or shipped; With manufacturer if it is out to tender,
+  accepted or being made (`job.making`), or ordered and not yet in a container; otherwise In design. A job
+  signed off but not yet sent to the factories (what `jobStep` and production call "Ready to order") is still
+  In design, at the Designs page's last step. (Changed after the branch review: counting it as With
+  manufacturer put the same job under "Ready to order" and "Tenders out" at once.)
   Stock jobs, if the sample ever has them, skip manufacturer and container and go to In warehouse.
 - **Counting the first three stages** (raised by the design review): each family is counted once, at the
   furthest point it has reached, so the line adds up like the job stages do. One lead record carries its

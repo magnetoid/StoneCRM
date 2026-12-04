@@ -99,6 +99,18 @@ describe("dashboard lists", () => {
     expect(ids("production", "ready-to-order", jobs)).toEqual(["a:10"]);
   });
 
+  it("leaves a job already out to tender off ready to order: it is with the factories", () => {
+    const ready = {
+      order: { status: "not_ordered" as const, since: "2026-06-01" },
+      lettering: { status: "approved" as const, since: "2026-11-20" },
+    };
+    const jobs = [
+      job("a", ready),
+      job("b", { ...ready, making: { status: "tender", since: "2026-11-25", askedOf: ["Eastern Granite Works"], replies: 0 } }),
+    ];
+    expect(ids("production", "ready-to-order", jobs)).toEqual(["a:10"]);
+  });
+
   it("never lists completed or cancelled jobs", () => {
     const jobs = [
       job("a", { stage: "completed", drawings: { status: "sent", since: "2026-11-01" } }),
