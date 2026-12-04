@@ -24,6 +24,10 @@ const TABLE: Record<Use, Role[]> = {
   stock: ["owner", "office", "production"],
   suppliers: ["owner", "office", "production"],
   reports: ["owner"],
+  // The client's Phase 1 line (2026-12-04): leads and proposals carry money, so owner and office only.
+  leads: ["owner", "office"],
+  proposals: ["owner", "office"],
+  manufacturing: ["owner", "office", "production"],
 };
 
 describe("who can use what", () => {

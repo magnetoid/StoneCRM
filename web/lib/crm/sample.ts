@@ -3,7 +3,8 @@
 // pages always look current. The 32 written jobs tell the dashboard's stories; the generated ones
 // (a fixed seed, so every load is the same) give the other pages two years of history.
 
-import type { Container, Job } from "./dashboard.ts";
+import type { Container, Job, Making } from "./dashboard.ts";
+import { designDone } from "./line.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -86,6 +87,9 @@ const CEMETERIES: [string, string][] = [
   ["Pinegrove", "Lawn 7"], ["Liverpool", "Catholic 4"],
 ];
 const METHODS = ["Xero", "Direct debit", "Bank transfer", "Card"];
+
+/** The two factories in China that tender for monuments (both on Suppliers). */
+export const FACTORIES = ["Eastern Granite Works", "Coastal Stone Factory"] as const;
 
 /** Days ago that container `n` (18 to 26) arrived: one about every 75 days. */
 const arrivedDaysAgo = (n: number) => 100 + (26 - n) * 75;
@@ -292,10 +296,21 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
       job.measurement = { ...job.measurement, booked: ago(-(ahead + (sunday ? 1 : 0))) };
     });
 
+  // Every job signed off is out to tender with both factories, some replies already in, except the one
+  // signed off last: it is still ready to order.
+  const signedOff = (job: Job) => [job.drawings.since, job.lettering.since, job.measurement.since].sort().at(-1)!;
+  const readyToOrder = jobs.filter((j) => j.stage === "active" && j.order.status === "not_ordered" && designDone(j));
+  const newest = [...readyToOrder].sort((a, b) => signedOff(b).localeCompare(signedOff(a)))[0];
+  readyToOrder
+    .filter((job) => job !== newest)
+    .forEach((job, i) => {
+      job.making = { status: "tender", since: signedOff(job), askedOf: [...FACTORIES], replies: i % 3 };
+    });
+
   const containers: Container[] = [
     ...Array.from({ length: 9 }, (_, i): Container => ({ number: 18 + i, status: "arrived", since: ago(arrivedDaysAgo(18 + i)) })),
     { number: 27, status: "arrived", since: ago(9) },
-    { number: 28, status: "shipped", since: ago(20) },
+    { number: 28, status: "customs", since: ago(3) },
     { number: 29, status: "shipped", since: ago(5) },
     { number: 30, status: "loading", since: ago(12) },
     { number: 31, status: "loading", since: ago(2) },
@@ -398,33 +413,90 @@ function generated(
   add(19, price(), { drawings: { status: "sent", since: ago(9) } }, besides(jobs[36]));
   add(68, price(), { ...approved(47, 8, 52) }, besides(jobs[29]));
   add(5, price(), {}, besides(jobs[24]));
+  // At the factories: ordered, not yet in a container. Last, so every job above keeps its number.
+  const atFactory = (signedAgo: number, orderedAgo: number, n: number, making: Making) => {
+    const dollars = price();
+    add(signedAgo, dollars, {
+      ...approved(orderedAgo + 20, orderedAgo + 5, orderedAgo + 25),
+      order: { status: "ordered", since: ago(orderedAgo), code: code(orderedAgo, n) },
+      making,
+      payments: [
+        { amountCents: Math.round(dollars * 20), date: ago(signedAgo), method: "Xero" },
+        { amountCents: Math.round(dollars * 40), date: ago(orderedAgo), method: "Direct debit" },
+      ],
+    });
+  };
+  const [eastern, coastal] = FACTORIES;
+  atFactory(52, 6, 5, { status: "accepted", since: ago(6), factory: eastern, starts: ago(-4) });
+  atFactory(58, 9, 6, { status: "accepted", since: ago(9), factory: coastal, starts: ago(-8) });
+  atFactory(65, 20, 7, { status: "working", since: ago(15), factory: eastern, readyBy: ago(-12) });
+  atFactory(72, 27, 8, { status: "working", since: ago(22), factory: coastal, readyBy: ago(-5), attention: "Running 6 days late" });
+  atFactory(80, 33, 9, { status: "working", since: ago(28), factory: eastern, readyBy: ago(-20), attention: "Waiting on the lettering proof" });
+  atFactory(90, 40, 3, { status: "working", since: ago(35), factory: eastern, readyBy: ago(-30) });
   return jobs;
 }
 
-export type Enquiry = { id: string; family: string; contact: string; phone: string; since: string; note: string };
+export type LeadSource = "Marketing visit" | "Referral" | "Website" | "Walk-in" | "Funeral director";
+export type Appointment = { date: string; time: string; kind: "Yard visit" | "Home visit" | "Concept review" };
+/** `amountCents` is left out for roles without money (`enquiriesFor`). */
+export type Proposal = { what: string; sent: string; amountCents?: number };
 
-/** Families who asked about a monument and haven't signed yet: the designer's first step. */
+/**
+ * A lead: a family who asked about a monument and hasn't signed yet. `standing` is how far it has got:
+ * new (to call back), called, an appointment booked, or a proposal sent and waiting. Only an
+ * appointment lead has an `appointment`, only a proposal lead a `proposal`.
+ */
+export type Enquiry = {
+  id: string;
+  family: string;
+  contact: string;
+  phone: string;
+  since: string;
+  note: string;
+  source: LeadSource;
+  standing: "new" | "called" | "appointment" | "proposal";
+  appointment?: Appointment;
+  proposal?: Proposal;
+};
+
+/** Families who asked about a monument and haven't signed yet: the line's first three stages. */
 export function sampleEnquiries(today: string): Enquiry[] {
   const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
-  const rows: [string, string, number, string][] = [
-    ["Galatis", "Irini Galatis", 0, "Called about a single headstone in Blue Pearl"],
-    ["Mitrovic", "Stefan Mitrovic", 1, "Bringing reference photos on Saturday"],
-    ["Haddad-Nasr", "Joelle Haddad-Nasr", 2, "Wants a concept image before choosing the stone"],
-    ["Pellegrino", "Anna Pellegrino", 3, "Double grave, asked for two options"],
-    ["Spiros", "Tasos Spiros", 5, "Inscription in Greek and English"],
-    ["Bogdanovic", "Mira Bogdanovic", 6, "Viewing stones in the yard next week"],
-    ["Moussa", "Karim Moussa", 8, "Matching an existing family monument"],
-    ["Vitale", "Rosa Vitale", 9, "Concept sent, waiting to hear back"],
-    ["Kalogeropoulos", "Dina Kalogeropoulos", 12, "Asked about photo plaques"],
-    ["Stankovic", "Luka Stankovic", 15, "Wants the price for Steel Grey and Black Galaxy"],
+  /** `ahead` days from today, moved to Monday if it falls on a Sunday. */
+  const on = (ahead: number) => (new Date(`${ago(-ahead)}T00:00:00Z`).getUTCDay() === 0 ? ago(-(ahead + 1)) : ago(-ahead));
+  const saturday = (6 - new Date(`${today}T00:00:00Z`).getUTCDay() + 7) % 7;
+  type Row = [string, string, number, string, LeadSource, Pick<Enquiry, "standing" | "appointment" | "proposal">];
+  const visit = (ahead: number, time: string, kind: Appointment["kind"]) => ({ standing: "appointment" as const, appointment: { date: on(ahead), time, kind } });
+  const proposal = (sentAgo: number, what: string, dollars: number) => ({ standing: "proposal" as const, proposal: { what, sent: ago(sentAgo), amountCents: dollars * 100 } });
+  const rows: Row[] = [
+    ["Galatis", "Irini Galatis", 0, "Called about a single headstone in Blue Pearl", "Marketing visit", { standing: "new" }],
+    ["Mitrovic", "Stefan Mitrovic", 1, "Bringing reference photos on Saturday", "Referral", visit(saturday, "10:00", "Yard visit")],
+    ["Haddad-Nasr", "Joelle Haddad-Nasr", 2, "Wants a concept image before choosing the stone", "Website", visit(3, "14:00", "Concept review")],
+    ["Pellegrino", "Anna Pellegrino", 3, "Double grave, asked for two options", "Funeral director", proposal(1, "Double monument, two options in Black Galaxy", 38_500)],
+    ["Spiros", "Tasos Spiros", 5, "Inscription in Greek and English", "Walk-in", { standing: "called" }],
+    ["Bogdanovic", "Mira Bogdanovic", 6, "Viewing stones in the yard next week", "Marketing visit", visit(8, "10:30", "Yard visit")],
+    ["Moussa", "Karim Moussa", 8, "Matching an existing family monument", "Referral", visit(2, "15:30", "Home visit")],
+    ["Vitale", "Rosa Vitale", 9, "Concept sent, waiting to hear back", "Website", proposal(6, "Single headstone, Blue Pearl", 14_800)],
+    ["Kalogeropoulos", "Dina Kalogeropoulos", 12, "Asked about photo plaques", "Marketing visit", { standing: "called" }],
+    ["Stankovic", "Luka Stankovic", 15, "Wants the price for Steel Grey and Black Galaxy", "Website", proposal(10, "Double headstone, Steel Grey or Black Galaxy", 22_400)],
+    ["Tsoukalas", "Giorgos Tsoukalas", 0, "Filled in the form for a double headstone", "Website", { standing: "new" }],
+    ["Mladenovic", "Nada Mladenovic", 1, "Met us at the Rookwood open day", "Marketing visit", { standing: "new" }],
+    ["Aoun", "Ziad Aoun", 2, "The funeral home passed on the family's details", "Funeral director", { standing: "new" }],
+    ["Lombardi", "Franco Lombardi", 4, "Came by the yard, coming back with his sister", "Walk-in", visit(5, "11:00", "Yard visit")],
+    ["Kostovski", "Sanja Kostovski", 7, "Liked the cross designs at the open day", "Marketing visit", visit(10, "13:30", "Concept review")],
+    ["Makris", "Eleni Makris", 11, "Single headstone with a ceramic photo", "Referral", proposal(4, "Single headstone with a ceramic photo, Black Galaxy", 16_900)],
+    ["Sfeir", "Antoine Sfeir", 14, "Monument with kerb for his parents", "Funeral director", proposal(8, "Monument with kerb, Absolute Black", 41_200)],
+    ["Caruso", "Lina Caruso", 18, "Book monument for her husband", "Walk-in", proposal(13, "Book monument, Imperial Red", 26_300)],
   ];
-  return rows.map(([family, contact, days, note], i) => ({
+  return rows.map(([family, contact, days, note, source, standing], i) => ({
     id: `enquiry-${String(i + 1).padStart(2, "0")}`,
     family,
     contact,
     phone: fictionPhone("02", 1000 + i + 1),
     since: ago(days),
     note,
+    source,
+    ...standing,
   }));
 }
 
@@ -439,6 +511,11 @@ export type StockItem = {
   /** The jobs this stock is set aside for (job ids). */
   setAsideFor: string[];
 };
+
+/** Visits to the company's website over the last 30 days: an invented count until the site reports its own. */
+export function sampleWebsiteVisits(): number {
+  return 3_918;
+}
 
 /** What is in the yard. Quantities only: production sees this page, so no prices. */
 export function sampleStock(): StockItem[] {

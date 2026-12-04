@@ -1,24 +1,16 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
-import { containersPage, formatDate } from "../../lib/crm/pages.ts";
+import { containerFigures, containersPage, formatDate } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 import { ToneBadge } from "../tone";
 
-const STATUS = { loading: "Loading", shipped: "On the water", arrived: "Arrived" } as const;
+const STATUS = { loading: "Loading", shipped: "On the water", customs: "With customs", arrived: "Emptied" } as const;
 
 export function ContainersView({ data, today }: { data: CrmData; role: Role; today: string }) {
   const containers = containersPage(data, today);
-  const count = (s: keyof typeof STATUS) => containers.filter((c) => c.status === s).length;
   return (
-    <SampleShell title="Containers" intro="Stone orders from the factory in China: loading, on the water and arrived.">
-      <Figures
-        items={[
-          { label: "Loading", value: String(count("loading")) },
-          { label: "On the water", value: String(count("shipped")) },
-          { label: "Arrived", value: String(count("arrived")) },
-          { label: "Jobs carried", value: String(containers.reduce((s, c) => s + c.jobs.length, 0)) },
-        ]}
-      />
+    <SampleShell title="Containers" intro="Stone orders from the factories in China: loading, on the water, with customs, and in our warehouse.">
+      <Figures items={containerFigures(containers)} />
       <TableCard title="Containers" count={containers.length} description="Newest first.">
         <Table>
           <TableHeader>
@@ -34,7 +26,7 @@ export function ContainersView({ data, today }: { data: CrmData; role: Role; tod
               <TableRow key={c.number}>
                 <TableCell className="align-top font-medium tabular-nums">{c.number}</TableCell>
                 <TableCell className="align-top">
-                  <ToneBadge tone={c.status === "arrived" ? "good" : undefined}>{STATUS[c.status]}</ToneBadge>
+                  <ToneBadge tone={c.inWarehouse ? "good" : undefined}>{c.inWarehouse ? "In warehouse" : STATUS[c.status]}</ToneBadge>
                 </TableCell>
                 <TableCell className="align-top tabular-nums">
                   {formatDate(c.since)} ({days(c.days)} ago)

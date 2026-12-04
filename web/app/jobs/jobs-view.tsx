@@ -1,17 +1,25 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { can } from "../../lib/auth/roles.ts";
 import { balance, money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
-import { formatDate, jobsPage, stageLabel, stageTone } from "../../lib/crm/pages.ts";
+import { formatDate, jobsPage, stageTone, type JobFilter } from "../../lib/crm/pages.ts";
 import { ClickableRow } from "../clickable-row";
-import { Figures, JobName, SampleShell, TableCard, place } from "../sample-shell";
+import { JobName, SampleShell, TableCard, place } from "../sample-shell";
 import { ToneBadge } from "../tone";
 
-export function JobsView({ data, role, today }: { data: CrmData; role: Role; today: string }) {
-  const { rows, counts } = jobsPage(data, today);
+/** A job's colour on the line: amber while the office chases payment, green when done, grey when cancelled. */
+function tone(stage: JobFilter, job: CrmData["jobs"][number], withMoney: boolean) {
+  if (stage === "installs" || stage === "completed" || stage === "cancelled") return stageTone(job.stage, withMoney);
+  return undefined;
+}
+
+export function JobsView({ data, role, today, stage }: { data: CrmData; role: Role; today: string; stage?: JobFilter }) {
+  const { rows, filters, total } = jobsPage(data, today, stage);
   const withMoney = seesMoney(role);
-  const owed = data.jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0);
+  const label = new Map(filters.map((f) => [f.id, f.label]));
+  const shown = stage ? label.get(stage)! : "All jobs";
   return (
     <SampleShell
       title="Jobs"
@@ -24,15 +32,25 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
         )
       }
     >
-      <Figures
-        items={[
-          ...counts
-            .filter((c) => c.stage !== "cancelled" || !withMoney)
-            .map((c) => ({ label: stageLabel(c.stage, withMoney), value: String(c.count), tone: stageTone(c.stage, withMoney) })),
-          ...(withMoney ? [{ label: "Owed to us", value: money(owed) }] : []),
-        ]}
-      />
-      <TableCard title="All jobs" count={rows.length} description="Newest contract first.">
+      <nav aria-label="Stages" className="flex flex-wrap gap-1.5">
+        {[{ id: undefined, label: "All jobs", count: total }, ...filters].map((f) => {
+          const current = f.id === stage;
+          return (
+            <Link
+              key={f.id ?? "all"}
+              href={f.id ? `/jobs?stage=${f.id}` : "/jobs"}
+              aria-current={current ? "page" : undefined}
+              className={buttonVariants({ variant: current ? "secondary" : "ghost", size: "sm" })}
+            >
+              {f.label}
+              <Badge variant={current ? "default" : "outline"} className="tabular-nums">
+                {f.count}
+              </Badge>
+            </Link>
+          );
+        })}
+      </nav>
+      <TableCard title={shown} count={rows.length} description="Newest contract first." empty="No jobs at this stage right now.">
         <Table>
           <TableHeader>
             <TableRow>
@@ -46,14 +64,14 @@ export function JobsView({ data, role, today }: { data: CrmData; role: Role; tod
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(({ job, step }) => (
+            {rows.map(({ job, step, stage: at }) => (
               <ClickableRow key={job.id} href={`/jobs/${job.id}`}>
                 <TableCell>
                   <JobName job={job} />
                 </TableCell>
                 <TableCell className="text-muted-foreground">{place(job)}</TableCell>
                 <TableCell>
-                  <ToneBadge tone={stageTone(job.stage, withMoney)}>{stageLabel(job.stage, withMoney)}</ToneBadge>
+                  <ToneBadge tone={tone(at, job, withMoney)}>{label.get(at)}</ToneBadge>
                 </TableCell>
                 <TableCell>{step}</TableCell>
                 <TableCell className="tabular-nums">{formatDate(job.contractDate)}</TableCell>

@@ -8,6 +8,8 @@ export type MenuGroup = "Work" | "Design" | "Office" | "Production" | "Team";
 
 export type MenuHref =
   | "/dashboard"
+  | "/leads"
+  | "/proposals"
   | "/jobs"
   | "/clients"
   | "/installations"
@@ -17,6 +19,7 @@ export type MenuHref =
   | "/payments"
   | "/permits"
   | "/cemeteries"
+  | "/manufacturing"
   | "/containers"
   | "/stock"
   | "/suppliers"
@@ -28,6 +31,8 @@ export type MenuItem = { group: MenuGroup; href: MenuHref; label: string; use: U
 
 export const MENU_ITEMS: readonly MenuItem[] = [
   { group: "Work", href: "/dashboard", label: "Dashboard", use: "dashboard" },
+  { group: "Work", href: "/leads", label: "Leads", use: "leads" },
+  { group: "Work", href: "/proposals", label: "Proposals", use: "proposals" },
   { group: "Work", href: "/jobs", label: "Jobs", use: "jobs" },
   { group: "Work", href: "/clients", label: "Clients", use: "clients" },
   { group: "Work", href: "/installations", label: "Installations", use: "installations" },
@@ -37,6 +42,7 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { group: "Office", href: "/payments", label: "Payments", use: "payments" },
   { group: "Office", href: "/permits", label: "Permits", use: "permits" },
   { group: "Office", href: "/cemeteries", label: "Cemeteries", use: "cemeteries" },
+  { group: "Production", href: "/manufacturing", label: "Manufacturing", use: "manufacturing" },
   { group: "Production", href: "/containers", label: "Containers", use: "containers" },
   { group: "Production", href: "/stock", label: "Stock", use: "stock" },
   { group: "Production", href: "/suppliers", label: "Suppliers", use: "suppliers" },

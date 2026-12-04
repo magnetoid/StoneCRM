@@ -15,10 +15,10 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   ROLES,
-  STAGES,
   balance,
   daysBetween,
   dashboard,
+  dueColumn,
   money,
   paid,
   seesMoney,
@@ -26,14 +26,17 @@ import {
   type ContainerRow,
   type CrmData,
   type Dashboard,
+  type GlanceTile,
   type Job,
   type List,
   type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
-import { stageTone } from "../../lib/crm/pages.ts";
+import { chartsFor, type DashboardChart } from "../../lib/crm/dashboard-charts.ts";
+import { jobPlace } from "../../lib/crm/pages.ts";
 import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
 import { cn } from "@/lib/utils";
+import { BarList, ColumnChart } from "../charts";
 import { ClickableRow } from "../clickable-row";
 import { FigureCard } from "../sample-shell";
 
@@ -46,6 +49,7 @@ export function DashboardView({
   data,
   enquiries,
   stock,
+  visits,
   today,
   role: own,
   canSwitch,
@@ -55,6 +59,8 @@ export function DashboardView({
   enquiries: Enquiry[];
   /** For production's dashboard; empty for roles that don't see it. */
   stock: StockItem[];
+  /** Website visits over the last 30 days, for the owner's and office's strip. */
+  visits?: number;
   today: string;
   role: Role;
   canSwitch: boolean;
@@ -62,7 +68,8 @@ export function DashboardView({
   const [role, setRole] = useState<Role>(own);
   const [open, setOpen] = useState<Job | null>(null);
 
-  const view = useMemo(() => dashboard(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
+  const view = useMemo(() => dashboard(role, data, today, { enquiries, stock, visits }), [role, data, today, enquiries, stock, visits]);
+  const charts = useMemo(() => chartsFor(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -95,6 +102,8 @@ export function DashboardView({
           {label}: what needs your attention today. These are made-up jobs until the job records arrive.
         </p>
 
+        {view.glance && <GlanceCard tiles={view.glance} />}
+
         {view.figures.length > 0 && (
           <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
             {view.figures.map((f, i) => (
@@ -103,11 +112,20 @@ export function DashboardView({
           </div>
         )}
 
+        {view.line && <LineCard line={view.line} />}
+
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
 
-        {(view.stages || view.containers) && (
+        {charts.length > 0 && (
+          <div className="grid gap-4 @min-[900px]:grid-cols-2">
+            {charts.map((c) => (
+              <ChartCard key={c.id} chart={c} />
+            ))}
+          </div>
+        )}
+
+        {view.containers && (
           <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
-            {view.stages && <StagesCard stages={view.stages} />}
             {view.containers?.map((c) => (
               <ContainersCard key={c.title} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
             ))}
@@ -172,34 +190,98 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
   );
 }
 
-/** The bar's colour follows the stage: amber while chasing payment, green when done. */
-const BAR = { warn: "bg-warn", good: "bg-ok", bad: "bg-destructive", muted: "bg-muted-foreground/40" } as const;
+/** How long each container has been where it is; a card mixing customs and the water says neither. */
+const SINCE = { loading: "Loading for", shipped: "At sea for", customs: "With customs for", arrived: "Arrived", mixed: "How long" } as const;
 
-function StagesCard({ stages }: { stages: NonNullable<Dashboard["stages"]> }) {
-  const most = Math.max(1, ...stages.map((s) => s.count));
+/** The client's nine stages in order, each with its count and a link to the page that shows it. */
+function ChartCard({ chart }: { chart: DashboardChart }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Jobs by stage</CardTitle>
+        <CardTitle>{chart.title}</CardTitle>
+        <CardDescription>{chart.description}</CardDescription>
+      </CardHeader>
+      <CardContent className="mt-auto">
+        {chart.kind === "columns" ? <ColumnChart points={chart.points} caption={chart.title} /> : <BarList points={chart.points} />}
+      </CardContent>
+    </Card>
+  );
+}
+
+const COUNT = new Intl.NumberFormat("en-AU");
+const GLANCE_GROUPS = [
+  { id: "sales", title: "Sales", cols: "@min-[760px]:grid-cols-5" },
+  { id: "production", title: "Production", cols: "@min-[760px]:grid-cols-6" },
+] as const;
+
+/** The client's strip: the sales funnel, then where production stands, each tile opening its page. */
+function GlanceCard({ tiles }: { tiles: GlanceTile[] }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-5">
+        {GLANCE_GROUPS.map((g) => (
+          <section key={g.id} aria-labelledby={`glance-${g.id}`} className="flex flex-col gap-2">
+            <h2 id={`glance-${g.id}`} className="text-[0.8125rem] font-medium text-muted-foreground">
+              {g.title}
+            </h2>
+            <ul className={cn("grid grid-cols-2 gap-2 @min-[560px]:grid-cols-3", g.cols)}>
+              {tiles
+                .filter((t) => t.group === g.id)
+                .map((t) => (
+                  <li key={t.id}>
+                    <GlanceTileBox tile={t} />
+                  </li>
+                ))}
+            </ul>
+          </section>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function GlanceTileBox({ tile }: { tile: GlanceTile }) {
+  const body = (
+    <>
+      <span className="font-heading text-[1.5rem] leading-none font-semibold tabular-nums">{COUNT.format(tile.value)}</span>
+      <span className="text-[0.875rem] leading-tight">{tile.label}</span>
+      <span className="mt-auto text-[0.75rem] text-muted-foreground">{tile.when}</span>
+    </>
+  );
+  const box = "flex h-full flex-col gap-1.5 rounded-lg border px-3 py-2.5";
+  if (!tile.href) return <div className={box}>{body}</div>;
+  return (
+    <Link
+      href={tile.href}
+      className={cn(box, "transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none")}
+    >
+      {body}
+    </Link>
+  );
+}
+
+function LineCard({ line }: { line: NonNullable<Dashboard["line"]> }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>From lead to installation</CardTitle>
+        <CardDescription>Every lead and open job, at the furthest stage it has reached.</CardDescription>
       </CardHeader>
       <CardContent>
-        <dl className="flex flex-col gap-3">
-          {stages.map((s, i) => {
-            const tone = stageTone(s.stage, true);
-            return (
-              <div key={s.stage} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2.5rem] items-center gap-3">
-                <dt className="text-[0.875rem]">{s.label}</dt>
-                <div className="h-2 rounded-sm bg-muted" aria-hidden="true">
-                  <div
-                    className={cn("h-2 origin-left animate-grow-x rounded-sm", tone ? BAR[tone] : "bg-primary")}
-                    style={{ width: `${(s.count / most) * 100}%`, animationDelay: `${150 + i * 80}ms` }}
-                  />
-                </div>
-                <dd className="text-right font-medium tabular-nums">{s.count}</dd>
-              </div>
-            );
-          })}
-        </dl>
+        <ol className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-3 @min-[1000px]:grid-cols-5 @min-[1400px]:grid-cols-9">
+          {line.map((s, i) => (
+            <li key={s.stage}>
+              <Link
+                href={s.href}
+                className="flex h-full flex-col gap-1 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <span className="text-[0.75rem] text-muted-foreground tabular-nums">{i + 1}</span>
+                <span className="text-[0.875rem] leading-tight">{s.label}</span>
+                <span className="mt-auto font-heading text-[1.375rem] font-semibold tabular-nums">{s.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       </CardContent>
     </Card>
   );
@@ -216,6 +298,7 @@ function ContainersCard({
   today: string;
   onOpen: (job: Job) => void;
 }) {
+  const due = dueColumn(rows);
   return (
     <Card>
       <CardHeader>
@@ -235,8 +318,8 @@ function ContainersCard({
               <TableRow>
                 <TableHead>Container</TableHead>
                 <TableHead>Jobs</TableHead>
-                <TableHead className="text-right">{rows[0].status === "loading" ? "Loading for" : "At sea for"}</TableHead>
-                {rows[0].due && <TableHead className="text-right">Due about</TableHead>}
+                <TableHead className="text-right">{SINCE[rows.every((c) => c.status === rows[0].status) ? rows[0].status : "mixed"]}</TableHead>
+                {due && <TableHead className="text-right">Due about</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -258,8 +341,10 @@ function ContainersCard({
                     )}
                   </TableCell>
                   <TableCell className="text-right align-top tabular-nums">{days(daysBetween(c.since, today))}</TableCell>
-                  {c.due && (
-                    <TableCell className="text-right align-top tabular-nums">{c.due <= today ? "Any day" : shortDate(c.due)}</TableCell>
+                  {due && (
+                    <TableCell className="text-right align-top tabular-nums">
+                      {c.status === "customs" ? "With customs" : c.due ? (c.due <= today ? "Any day" : shortDate(c.due)) : "—"}
+                    </TableCell>
                   )}
                 </TableRow>
               ))}
@@ -291,7 +376,7 @@ function CountCard({ title, n, description, empty, children }: { title: string; 
 
 function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquiries"]> }) {
   return (
-    <CountCard title={enquiries.title} n={enquiries.rows.length} description="Families who asked and haven't signed, oldest first." empty="No enquiries to call back.">
+    <CountCard title={enquiries.title} n={enquiries.rows.length} description="New leads nobody has called yet, oldest first." empty="No leads to call back.">
       <Table>
         <TableHeader>
           <TableRow>
@@ -422,7 +507,7 @@ function JobSheet({ job, role, today, onClose }: { job: Job | null; role: Role; 
             <SheetHeader>
               <SheetTitle className="font-heading text-[1.25rem]">{job.family}</SheetTitle>
               <SheetDescription>
-                {job.cemetery}, {job.section}, grave {job.grave} · {STAGES.find((s) => s.id === job.stage)?.label}
+                {jobPlace(job, seesMoney(role))}
               </SheetDescription>
             </SheetHeader>
             <div className="flex flex-col gap-5 px-4 pb-6 text-[0.875rem]">

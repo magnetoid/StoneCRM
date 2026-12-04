@@ -1,6 +1,6 @@
 "use client";
 
-// Signing up a job, from an enquiry or from scratch. A sample: it checks what it can and then says that
+// Signing up a job, from a lead or from scratch. A sample: it checks what it can and then says that
 // nothing was saved. Saving comes with the CRM's database (step 2).
 
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -93,7 +93,7 @@ export function NewJobForm({
     <SampleShell
       title="New job"
       back={{ href: "/jobs", label: "Jobs" }}
-      intro="Sign up a job once the family has signed the contract. Start from an enquiry to fill in who they are."
+      intro="Sign up a job once the family has signed the contract. Start from a lead to fill in who they are."
     >
       <form
         className="flex flex-col gap-5"
@@ -105,12 +105,12 @@ export function NewJobForm({
       >
         <Card>
           <CardHeader>
-            <CardTitle>Start from an enquiry</CardTitle>
+            <CardTitle>Start from a lead</CardTitle>
             <CardDescription>Families who asked about a monument and haven&apos;t signed yet.</CardDescription>
           </CardHeader>
           <CardContent className="max-w-[28rem]">
             <div className="grid gap-1.5">
-              <Label htmlFor="new-from">Enquiry</Label>
+              <Label htmlFor="new-from">Lead</Label>
               <NativeSelect id="new-from" value={from} onChange={(e) => startFrom(e.target.value)} className="w-full">
                 <NativeSelectOption value="">None, a new family</NativeSelectOption>
                 {enquiries.map((e) => (

@@ -10,6 +10,8 @@ describe("app menu", () => {
   it("lists only pages that exist", () => {
     expect(MENU_ITEMS.map((i) => [i.group, i.href, i.label, i.use])).toEqual([
       ["Work", "/dashboard", "Dashboard", "dashboard"],
+      ["Work", "/leads", "Leads", "leads"],
+      ["Work", "/proposals", "Proposals", "proposals"],
       ["Work", "/jobs", "Jobs", "jobs"],
       ["Work", "/clients", "Clients", "clients"],
       ["Work", "/installations", "Installations", "installations"],
@@ -19,6 +21,7 @@ describe("app menu", () => {
       ["Office", "/payments", "Payments", "payments"],
       ["Office", "/permits", "Permits", "permits"],
       ["Office", "/cemeteries", "Cemeteries", "cemeteries"],
+      ["Production", "/manufacturing", "Manufacturing", "manufacturing"],
       ["Production", "/containers", "Containers", "containers"],
       ["Production", "/stock", "Stock", "stock"],
       ["Production", "/suppliers", "Suppliers", "suppliers"],
@@ -40,7 +43,7 @@ describe("app menu", () => {
     );
     expect(labels("drafter")).toEqual(["Dashboard", "Jobs", "Designs", "Editor", "Library", "Cemeteries", "Janus"]);
     expect(labels("site")).toEqual(["Dashboard", "Jobs", "Installations"]);
-    expect(labels("production")).toEqual(["Dashboard", "Jobs", "Permits", "Containers", "Stock", "Suppliers"]);
+    expect(labels("production")).toEqual(["Dashboard", "Jobs", "Permits", "Manufacturing", "Containers", "Stock", "Suppliers"]);
   });
 
   it("groups each role's pages, leaving out groups it has nothing in", () => {

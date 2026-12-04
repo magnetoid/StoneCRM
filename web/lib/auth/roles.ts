@@ -23,7 +23,11 @@ export type Use =
   | "containers"
   | "stock"
   | "suppliers"
-  | "reports";
+  | "reports"
+  // The client's Phase 1 line (docs/superpowers/specs/2026-12-04-phase1-line-design.md).
+  | "leads"
+  | "proposals"
+  | "manufacturing";
 
 const EVERYONE: readonly Role[] = ["owner", "office", "drafter", "site", "production"];
 
@@ -49,6 +53,11 @@ const ALLOWED: Record<Use, readonly Role[]> = {
   stock: ["owner", "office", "production"],
   suppliers: ["owner", "office", "production"],
   reports: ["owner"],
+  // Leads carry phone numbers and proposals carry amounts: the owner and the office, like Clients.
+  leads: ["owner", "office"],
+  proposals: ["owner", "office"],
+  // The factories' side, with no prices: like Containers.
+  manufacturing: ["owner", "office", "production"],
 };
 
 export function isRole(value: unknown): value is Role {

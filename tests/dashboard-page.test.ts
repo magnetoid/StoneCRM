@@ -12,7 +12,7 @@ const { requirePage } = await import("../web/lib/auth/guard.ts");
 const PAGE = "../web/app/dashboard/page.tsx";
 const { default: DashboardPage } = (await import(PAGE)) as { default: () => Promise<unknown> };
 
-type Sent = { data: CrmData; role: Role; canSwitch: boolean; enquiries: unknown[]; stock: unknown[] };
+type Sent = { data: CrmData; role: Role; canSwitch: boolean; enquiries: unknown[]; stock: unknown[]; visits?: number };
 
 async function sentTo(role: Role): Promise<Sent> {
   const user: AppUser = { id: "u1", name: "Test", email: "t@monument.test", role };
@@ -40,6 +40,12 @@ describe("what the dashboard page sends to the browser", () => {
       const { enquiries, stock } = await sentTo(role);
       expect(enquiries.length > 0, `${role} enquiries`).toBe(role === "owner" || role === "office");
       expect(stock.length > 0, `${role} stock`).toBe(role === "owner" || role === "production");
+    }
+  });
+
+  it("sends website visits only to the owner and office, who see the strip", async () => {
+    for (const role of ["owner", "office", "drafter", "site", "production"] as const) {
+      expect((await sentTo(role)).visits !== undefined, role).toBe(role === "owner" || role === "office");
     }
   });
 

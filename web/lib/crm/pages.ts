@@ -14,6 +14,7 @@ import {
   type Tone,
 } from "./dashboard.ts";
 import { DESIGN_STEPS } from "./design-steps.ts";
+import { LINE, jobLineStage, type JobLineStage, type LineStage } from "./line.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
 
 const DATE = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -27,6 +28,11 @@ export function formatDate(date?: string): string {
 export function stageLabel(stage: Stage, seesMoney: boolean): string {
   if (stage === "installed" && !seesMoney) return "Installed";
   return STAGES.find((s) => s.id === stage)?.label ?? stage;
+}
+
+/** Where the job is and its stage, as the dashboard's job panel shows it under the family's name. */
+export function jobPlace(job: Job, seesMoney: boolean): string {
+  return `${job.cemetery}, ${job.section}, grave ${job.grave} · ${stageLabel(job.stage, seesMoney)}`;
 }
 
 /** The stage's colour: amber while a payment is chased, green once done, grey when cancelled. */
@@ -54,22 +60,50 @@ export function jobStep(job: Job, data: CrmData, today: string): string {
   if (job.lettering.status === "waiting") return "Waiting for the lettering";
   if (job.lettering.status === "provided" || job.lettering.status === "changes_requested") return "Lettering layout to make";
   if (job.lettering.status === "layout_sent") return "Lettering layout with the family";
-  if (job.order.status === "not_ordered") return "Ready to order";
+  if (job.order.status === "not_ordered") {
+    return job.making?.status === "tender" ? `Tenders out to ${job.making.askedOf.length} factories` : "Ready to order";
+  }
   const box = data.containers.find((c) => c.number === job.container);
-  if (!box) return "Ordered, waiting for a container";
+  if (!box) {
+    const m = job.making;
+    if (m?.status === "accepted") return `Accepted by ${m.factory}`;
+    if (m?.status === "working") return `Being made by ${m.factory}${m.attention ? `: ${m.attention}` : ""}`;
+    return "Ordered, waiting for a container";
+  }
   if (box.status === "loading") return `Loading in container ${box.number}`;
   if (box.status === "shipped") return `On the water in container ${box.number}`;
+  if (box.status === "customs") return `With customs in container ${box.number}`;
   if (job.permit.status !== "approved") return `Arrived, permit ${job.permit.status === "applied" ? "applied for" : "not applied"}`;
   if (job.installation.status === "scheduled") return `Installation booked ${formatDate(job.installation.date)}`;
   return daysBetween(box.since, today) > 0 ? "Ready to install" : "Arrived today";
 }
 
-export function jobsPage(data: CrmData, today: string) {
-  const rows = data.jobs
-    .map((job) => ({ job, step: jobStep(job, data, today) }))
+/** What Jobs can be narrowed to: one of the line's six job stages, or completed, or cancelled. */
+export type JobFilter = JobLineStage | "completed" | "cancelled";
+
+const isJobStage = (id: LineStage): id is JobLineStage => !["leads", "appointments", "proposals"].includes(id);
+const JOB_FILTERS: readonly { id: JobFilter; label: string }[] = [
+  ...LINE.flatMap(({ id, label }) => (isJobStage(id) ? [{ id, label }] : [])),
+  { id: "completed", label: "Completed" },
+  { id: "cancelled", label: "Cancelled" },
+];
+
+/** Whether a value from the address (`/jobs?stage=…`) is a stage Jobs can be narrowed to. */
+export function isJobFilter(value: unknown): value is JobFilter {
+  return JOB_FILTERS.some((f) => f.id === value);
+}
+
+/** Every job, or one stage's, newest contract first, with how many jobs each stage holds. */
+export function jobsPage(data: CrmData, today: string, filter?: JobFilter) {
+  const all = data.jobs
+    .map((job) => ({
+      job,
+      step: jobStep(job, data, today),
+      stage: (jobLineStage(job, data.containers) ?? job.stage) as JobFilter,
+    }))
     .sort((a, b) => b.job.contractDate.localeCompare(a.job.contractDate) || byFamily(a, b));
-  const counts = STAGES.map(({ id, label }) => ({ stage: id, label, count: data.jobs.filter((j) => j.stage === id).length }));
-  return { rows, counts };
+  const filters = JOB_FILTERS.map(({ id, label }) => ({ id, label, count: all.filter((r) => r.stage === id).length }));
+  return { rows: filter ? all.filter((r) => r.stage === filter) : all, filters, total: all.length };
 }
 
 /** A made-up address for a sample contact: "rania.haddad@example.com". */
@@ -121,7 +155,7 @@ export function installationsPage(data: CrmData, today: string) {
   return { booked, ready, waitingOnPermit, recent };
 }
 
-/** The design step an active job is at (2 to 6), with a note, and since when; null once it's ordered. */
+/** The design step an active job is at (2 to 6), with a note, and since when; null once it's with the factories. */
 function designStep(job: Job): { step: number; note: string; since: string } | null {
   const d = job.drawings;
   if (d.status !== "approved") {
@@ -136,7 +170,7 @@ function designStep(job: Job): { step: number; note: string; since: string } | n
   if (l.status === "provided") return { step: 5, note: "Layout to make", since: l.since };
   if (l.status === "changes_requested") return { step: 5, note: "Changes asked", since: l.since };
   if (l.status === "layout_sent") return { step: 6, note: "With the family", since: l.since };
-  if (job.order.status === "not_ordered") return { step: 6, note: "Signed off, ready to order", since: l.since };
+  if (job.order.status === "not_ordered" && !job.making) return { step: 6, note: "Signed off, ready to order", since: l.since };
   return null;
 }
 
@@ -167,7 +201,7 @@ export type Figure = { label: string; value: string; detail?: string; tone?: Ton
 export function designFigures(steps: ReturnType<typeof designsPage>): Figure[] {
   const n = (i: number) => steps[i].rows.length;
   return [
-    { label: "New enquiries", value: String(n(0)) },
+    { label: "Leads", value: String(n(0)) },
     { label: "Drawings in progress", value: String(n(1)) },
     { label: "Site visits to book", value: String(steps[2].rows.filter((r) => r.note === "Site visit to book").length) },
     { label: "Final layout and sign-off", value: String(n(4) + n(5)) },
@@ -203,7 +237,10 @@ export function permitsPage(data: CrmData, today: string) {
   const where = (job: Job) => {
     const box = data.containers.find((c) => c.number === job.container);
     if (!box) return undefined;
-    return box.status === "loading" ? `Loading in container ${box.number}` : box.status === "shipped" ? `On the water in container ${box.number}` : `Arrived in container ${box.number}`;
+    if (box.status === "loading") return `Loading in container ${box.number}`;
+    if (box.status === "shipped") return `On the water in container ${box.number}`;
+    if (box.status === "customs") return `With customs in container ${box.number}`;
+    return `Arrived in container ${box.number}`;
   };
   const group = (status: Job["permit"]["status"]): Row[] =>
     active
@@ -236,7 +273,14 @@ export function cemeteriesPage(data: CrmData, ruleBooks: readonly { id: string; 
     .sort((a, b) => b.totalJobs - a.totalJobs || a.name.localeCompare(b.name));
 }
 
-export function containersPage(data: CrmData, today: string): (Container & { jobs: Job[]; days: number; permitsMissing: number })[] {
+/**
+ * Every container, newest first, with its jobs. An arrived container is in the warehouse only while it
+ * holds a job not yet installed; once every job from it is out, it is emptied.
+ */
+export function containersPage(
+  data: CrmData,
+  today: string,
+): (Container & { jobs: Job[]; days: number; permitsMissing: number; inWarehouse: boolean })[] {
   return [...data.containers]
     .sort((a, b) => b.number - a.number)
     .map((c) => {
@@ -246,8 +290,19 @@ export function containersPage(data: CrmData, today: string): (Container & { job
         jobs,
         days: daysBetween(c.since, today),
         permitsMissing: jobs.filter((j) => j.stage === "active" && j.permit.status === "not_applied").length,
+        inWarehouse: c.status === "arrived" && jobs.some((j) => j.stage === "active"),
       };
     });
+}
+
+export function containerFigures(page: ReturnType<typeof containersPage>): Figure[] {
+  const count = (status: Container["status"]) => String(page.filter((c) => c.status === status).length);
+  return [
+    { label: "Loading", value: count("loading") },
+    { label: "On the water", value: count("shipped") },
+    { label: "With customs", value: count("customs") },
+    { label: "In warehouse", value: String(page.filter((c) => c.inWarehouse).length) },
+  ];
 }
 
 export function stockPage(stock: StockItem[], data: CrmData) {

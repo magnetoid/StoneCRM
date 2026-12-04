@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, balance, dashboard, dataFor, type Container, type Job, type Role } from "../web/lib/crm/dashboard.ts";
-import { sampleData, sampleEnquiries, sampleStock, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
+import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
+import { LINE, lineCounts } from "../web/lib/crm/line.ts";
+import { proposalsPage } from "../web/lib/crm/line-pages.ts";
+import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
 const TODAY = "2026-11-30";
 
@@ -98,6 +100,18 @@ describe("dashboard lists", () => {
     expect(ids("production", "ready-to-order", jobs)).toEqual(["a:10"]);
   });
 
+  it("leaves a job already out to tender off ready to order: it is with the factories", () => {
+    const ready = {
+      order: { status: "not_ordered" as const, since: "2026-06-01" },
+      lettering: { status: "approved" as const, since: "2026-11-20" },
+    };
+    const jobs = [
+      job("a", ready),
+      job("b", { ...ready, making: { status: "tender", since: "2026-11-25", askedOf: ["Eastern Granite Works"], replies: 0 } }),
+    ];
+    expect(ids("production", "ready-to-order", jobs)).toEqual(["a:10"]);
+  });
+
   it("never lists completed or cancelled jobs", () => {
     const jobs = [
       job("a", { stage: "completed", drawings: { status: "sent", since: "2026-11-01" } }),
@@ -162,6 +176,15 @@ describe("money on the owner's dashboard", () => {
 });
 
 describe("money kept from the browser", () => {
+  it("keeps proposal amounts from roles without money, and gives them to the owner and office", () => {
+    const leads = sampleEnquiries(TODAY);
+    for (const role of ["drafter", "site", "production"] as const) {
+      expect(JSON.stringify(enquiriesFor(role, leads)), role).not.toContain('"amountCents"');
+      expect(enquiriesFor(role, leads).filter((l) => l.proposal).length, role).toBe(leads.filter((l) => l.proposal).length);
+    }
+    for (const role of ["owner", "office"] as const) expect(enquiriesFor(role, leads), role).toEqual(leads);
+  });
+
   it("leaves the drafter's, site's and production's lists as they were", () => {
     const data = sampleData(TODAY);
     const shown = (role: Role, d: typeof data) =>
@@ -201,9 +224,11 @@ describe("the office's dashboard", () => {
     phone: "02 5550 1000",
     since,
     note: "Asked about a headstone",
+    source: "Website",
+    standing: "new",
   });
 
-  it("lists the enquiries to call back, oldest first", () => {
+  it("lists the leads to call back, oldest first", () => {
     const view = dashboard("office", { jobs: [], containers: [] }, TODAY, {
       enquiries: [enquiry("a", "2026-11-28"), enquiry("b", "2026-11-20")],
     });
@@ -341,6 +366,7 @@ describe("production's dashboard", () => {
     const blocks = dashboard("production", { jobs: [], containers }, TODAY).containers ?? [];
     expect(blocks.map((b) => [b.title, b.rows.map((r) => [r.number, r.due])])).toEqual([
       ["Containers being loaded", [[30, undefined]]],
+      ["Containers with customs", []],
       ["Containers on the water", [[28, "2026-12-18"], [29, "2026-11-05"]]],
     ]);
   });
@@ -365,3 +391,130 @@ describe("production's dashboard", () => {
     });
   });
 });
+
+describe("the Phase 1 line on the dashboards", () => {
+  const data = sampleData(TODAY);
+  const more = { enquiries: sampleEnquiries(TODAY), stock: sampleStock() };
+
+  it("shows the owner and the office the nine-stage line, and no one else", () => {
+    for (const role of ["owner", "office"] as const) {
+      expect(dashboard(role, data, TODAY, more).line?.map((s) => s.stage), role).toEqual(LINE.map((s) => s.id));
+    }
+    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).line, role).toBeUndefined();
+    expect(dashboard("owner", data, TODAY, more)).not.toHaveProperty("stages");
+  });
+
+  it("counts a container with customs as on the way, not arrived", () => {
+    expect(dashboard("owner", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)])).toEqual([
+      ["Containers on the way", [28, 29]],
+    ]);
+    const production = dashboard("production", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)]);
+    expect(production).toEqual([
+      ["Containers being loaded", [30, 31]],
+      ["Containers with customs", [28]],
+      ["Containers on the water", [29]],
+    ]);
+    const in28 = new Set(data.jobs.filter((j) => j.container === 28).map((j) => j.id));
+    expect(in28.size).toBeGreaterThan(0);
+    const site = dashboard("site", data, TODAY, more);
+    for (const r of site.lists.find((l) => l.id === "ready-to-install")!.rows) expect(in28.has(r.job.id), r.job.id).toBe(false);
+    for (const day of site.planner ?? []) for (const item of day.items) expect(in28.has(item.job.id), item.job.id).toBe(false);
+  });
+
+  it("calls back only new leads", () => {
+    const lead = (id: string, standing: Enquiry["standing"]): Enquiry => ({
+      id, family: id, contact: `${id} Contact`, phone: "02 5550 1000", since: "2026-11-28", note: "", source: "Website", standing,
+    });
+    const view = dashboard("office", { jobs: [], containers: [] }, TODAY, {
+      enquiries: [lead("a", "new"), lead("b", "called"), lead("c", "proposal")],
+    });
+    expect(view.figures.find((f) => f.id === "enquiries")).toMatchObject({ label: "Leads to call back", value: "1" });
+    expect(view.enquiries?.title).toBe("Leads to call back");
+    expect(view.enquiries?.rows.map((r) => r.enquiry.id)).toEqual(["a"]);
+  });
+
+  it("shows the due column when any container on the way has a due date", () => {
+    const row = (number: number, status: Container["status"], due?: string): ContainerRow => ({ number, status, since: "2026-11-20", jobs: [], permitsMissing: 0, due });
+    expect(dueColumn([row(28, "customs"), row(29, "shipped", "2026-12-25")])).toBe(true);
+    expect(dueColumn([row(28, "customs")])).toBe(false);
+  });
+});
+
+describe("the strip at the top of the dashboard", () => {
+  const data = sampleData(TODAY);
+  const leads = sampleEnquiries(TODAY);
+  const more = { enquiries: leads, stock: sampleStock(), visits: sampleWebsiteVisits() };
+  const tile = (id: string) => dashboard("owner", data, TODAY, more).glance!.find((t) => t.id === id)!;
+  const inLast30 = (date: string) => {
+    const d = (Date.parse(TODAY) - Date.parse(date)) / 86_400_000;
+    return d >= 0 && d <= 30;
+  };
+
+  it("shows the owner and the office the client's eleven tiles, in order, and no one else", () => {
+    for (const role of ["owner", "office"] as const) {
+      expect(dashboard(role, data, TODAY, more).glance?.map((t) => [t.label, t.when, t.href]), role).toEqual([
+        ["Website visits", "last 30 days", undefined],
+        ["Leads", "last 30 days", "/leads"],
+        ["Appointments", "last 30 days", "/leads#appointments"],
+        ["Proposals out", "now", "/proposals"],
+        ["Accepted", "last 30 days", "/proposals"],
+        ["In design", "now", "/designs"],
+        ["With manufacturer", "now", "/manufacturing"],
+        ["In containers", "now", "/containers"],
+        ["With customs", "now", "/containers"],
+        ["In warehouse", "now", "/containers"],
+        ["Installs", "this week", "/installations"],
+      ]);
+    }
+    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).glance, role).toBeUndefined();
+  });
+
+  it("splits the tiles into the sales funnel and production", () => {
+    const glance = dashboard("owner", data, TODAY, more).glance!;
+    expect(glance.filter((t) => t.group === "sales").map((t) => t.id)).toEqual(["visits", "leads", "appointments", "proposals", "accepted"]);
+    expect(glance.filter((t) => t.group === "production").map((t) => t.id)).toEqual([
+      "design",
+      "manufacturer",
+      "containers",
+      "customs",
+      "warehouse",
+      "installs",
+    ]);
+  });
+
+  it("leaves out website visits when there is no count for them", () => {
+    expect(dashboard("owner", data, TODAY, { enquiries: leads }).glance?.map((t) => t.id)).not.toContain("visits");
+  });
+
+  it("counts the last 30 days' leads, those that got to an appointment, and the contracts signed", () => {
+    expect(tile("visits").value).toBe(more.visits);
+    const recent = leads.filter((l) => inLast30(l.since));
+    expect(tile("leads").value).toBe(recent.length);
+    expect(tile("appointments").value).toBe(recent.filter((l) => l.standing === "appointment" || l.standing === "proposal").length);
+    expect(tile("appointments").value).toBeGreaterThan(0);
+    expect(tile("accepted").value).toBe(proposalsPage(data, leads, TODAY).accepted.length);
+  });
+
+  it("agrees with the line for what stands where now", () => {
+    const line = new Map(lineCounts(data, leads).map((c) => [c.stage, c.count]));
+    expect(
+      ["proposals", "design", "manufacturer", "containers", "customs", "warehouse"].map((id) => tile(id).value),
+    ).toEqual([line.get("proposals"), line.get("design"), line.get("manufacturer"), line.get("container"), line.get("customs"), line.get("warehouse")]);
+  });
+
+  it("counts installations booked or done this week, Monday to Sunday", () => {
+    // TODAY is Monday 30 November, so the week runs to Sunday 6 December.
+    const at = (id: string, date: string, status: "scheduled" | "installed" = "scheduled", change: Partial<Job> = {}) =>
+      job(id, { installation: { status, date }, ...change });
+    const jobs = [
+      at("monday", "2026-11-30"),
+      at("sunday", "2026-12-06", "installed"),
+      at("last-sunday", "2026-11-29", "installed"),
+      at("next-monday", "2026-12-07"),
+      at("cancelled", "2026-12-02", "scheduled", { stage: "cancelled" }),
+    ];
+    const glance = dashboard("owner", { jobs, containers: [] }, TODAY, { enquiries: [] }).glance!;
+    expect(glance.find((t) => t.id === "installs")?.value).toBe(2);
+  });
+});
+

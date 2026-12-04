@@ -11,6 +11,8 @@ import {
   Container,
   Factory,
   FileCheck,
+  Hammer,
+  Inbox,
   LayoutDashboard,
   Library,
   LogOut,
@@ -18,6 +20,7 @@ import {
   MessageSquare,
   PencilRuler,
   PenTool,
+  ScrollText,
   UserCog,
   Wallet,
 } from "lucide-react";
@@ -41,6 +44,8 @@ import { signOut } from "./sign-out";
 
 const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
   "/dashboard": LayoutDashboard,
+  "/leads": Inbox,
+  "/proposals": ScrollText,
   "/jobs": ClipboardList,
   "/clients": Contact,
   "/installations": CalendarDays,
@@ -50,6 +55,7 @@ const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
   "/payments": Wallet,
   "/permits": FileCheck,
   "/cemeteries": MapPin,
+  "/manufacturing": Hammer,
   "/containers": Container,
   "/stock": Boxes,
   "/suppliers": Factory,
