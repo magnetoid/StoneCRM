@@ -15,7 +15,6 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   ROLES,
-  STAGES,
   balance,
   daysBetween,
   dashboard,
@@ -32,6 +31,7 @@ import {
   type PlannerDay,
   type Role,
 } from "../../lib/crm/dashboard.ts";
+import { jobPlace } from "../../lib/crm/pages.ts";
 import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
 import { cn } from "@/lib/utils";
 import { ClickableRow } from "../clickable-row";
@@ -424,7 +424,7 @@ function JobSheet({ job, role, today, onClose }: { job: Job | null; role: Role; 
             <SheetHeader>
               <SheetTitle className="font-heading text-[1.25rem]">{job.family}</SheetTitle>
               <SheetDescription>
-                {job.cemetery}, {job.section}, grave {job.grave} · {STAGES.find((s) => s.id === job.stage)?.label}
+                {jobPlace(job, seesMoney(role))}
               </SheetDescription>
             </SheetHeader>
             <div className="flex flex-col gap-5 px-4 pb-6 text-[0.875rem]">

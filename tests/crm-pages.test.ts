@@ -14,6 +14,7 @@ import {
   installationsPage,
   isJobFilter,
   jobStep,
+  jobPlace,
   jobsPage,
   paymentsPage,
   permitsPage,
@@ -115,6 +116,15 @@ describe("Installations", () => {
     for (const r of page.waitingOnPermit) expect(r.job.permit.status).not.toBe("approved");
     expect(page.recent.length).toBeGreaterThan(0);
     for (const r of page.recent) expect(r.days).toBeLessThanOrEqual(90);
+  });
+});
+
+describe("A job's place and stage, as the dashboard's job panel shows it", () => {
+  it("tells roles without money only that the job is installed, never that payment is chased", () => {
+    const installed = data.jobs.find((j) => j.stage === "installed")!;
+    const where = `${installed.cemetery}, ${installed.section}, grave ${installed.grave}`;
+    expect(jobPlace(installed, false)).toBe(`${where} · Installed`);
+    expect(jobPlace(installed, true)).toBe(`${where} · Installed, chasing payment`);
   });
 });
 

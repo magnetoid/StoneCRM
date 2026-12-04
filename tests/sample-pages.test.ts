@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AppUser } from "../web/lib/auth/guard.ts";
 import { can } from "../web/lib/auth/roles.ts";
@@ -86,5 +86,16 @@ describe("the menu's pages", () => {
       expect(sent, slug).toMatch(/"priceCents":[1-9]/);
       expect(sent, slug).toContain('"amountCents"');
     }
+  });
+});
+
+describe("stage names on screen", () => {
+  it("come only through stageLabel, so roles without money never read that payment is chased", () => {
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? (e.name === ".next" ? [] : files(`${dir}/${e.name}`)) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+      );
+    const raw = files(`${root}web/app`).filter((f) => /\bSTAGES\b/.test(readFileSync(f, "utf8")));
+    expect(raw.map((f) => f.slice(root.length))).toEqual([]);
   });
 });

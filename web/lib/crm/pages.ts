@@ -30,6 +30,11 @@ export function stageLabel(stage: Stage, seesMoney: boolean): string {
   return STAGES.find((s) => s.id === stage)?.label ?? stage;
 }
 
+/** Where the job is and its stage, as the dashboard's job panel shows it under the family's name. */
+export function jobPlace(job: Job, seesMoney: boolean): string {
+  return `${job.cemetery}, ${job.section}, grave ${job.grave} · ${stageLabel(job.stage, seesMoney)}`;
+}
+
 /** The stage's colour: amber while a payment is chased, green once done, grey when cancelled. */
 export function stageTone(stage: Stage, seesMoney: boolean): Tone | undefined {
   if (stage === "installed") return seesMoney ? "warn" : "good";
