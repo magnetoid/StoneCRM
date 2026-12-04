@@ -4,19 +4,19 @@ import { containersPage, formatDate } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 import { ToneBadge } from "../tone";
 
-const STATUS = { loading: "Loading", shipped: "On the water", customs: "With customs", arrived: "Arrived" } as const;
+const STATUS = { loading: "Loading", shipped: "On the water", customs: "With customs", arrived: "In warehouse" } as const;
 
 export function ContainersView({ data, today }: { data: CrmData; role: Role; today: string }) {
   const containers = containersPage(data, today);
   const count = (s: keyof typeof STATUS) => containers.filter((c) => c.status === s).length;
   return (
-    <SampleShell title="Containers" intro="Stone orders from the factory in China: loading, on the water and arrived.">
+    <SampleShell title="Containers" intro="Stone orders from the factories in China: loading, on the water, with customs, and in our warehouse.">
       <Figures
         items={[
           { label: "Loading", value: String(count("loading")) },
           { label: "On the water", value: String(count("shipped")) },
-          { label: "Arrived", value: String(count("arrived")) },
-          { label: "Jobs carried", value: String(containers.reduce((s, c) => s + c.jobs.length, 0)) },
+          { label: "With customs", value: String(count("customs")) },
+          { label: "In warehouse", value: String(count("arrived")) },
         ]}
       />
       <TableCard title="Containers" count={containers.length} description="Newest first.">

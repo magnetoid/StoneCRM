@@ -14,6 +14,7 @@ import {
   type Tone,
 } from "./dashboard.ts";
 import { DESIGN_STEPS } from "./design-steps.ts";
+import { LINE, jobLineStage, type JobLineStage, type LineStage } from "./line.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
 
 const DATE = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -72,12 +73,32 @@ export function jobStep(job: Job, data: CrmData, today: string): string {
   return daysBetween(box.since, today) > 0 ? "Ready to install" : "Arrived today";
 }
 
-export function jobsPage(data: CrmData, today: string) {
-  const rows = data.jobs
-    .map((job) => ({ job, step: jobStep(job, data, today) }))
+/** What Jobs can be narrowed to: one of the line's six job stages, or completed, or cancelled. */
+export type JobFilter = JobLineStage | "completed" | "cancelled";
+
+const isJobStage = (id: LineStage): id is JobLineStage => !["leads", "appointments", "proposals"].includes(id);
+const JOB_FILTERS: readonly { id: JobFilter; label: string }[] = [
+  ...LINE.flatMap(({ id, label }) => (isJobStage(id) ? [{ id, label }] : [])),
+  { id: "completed", label: "Completed" },
+  { id: "cancelled", label: "Cancelled" },
+];
+
+/** Whether a value from the address (`/jobs?stage=…`) is a stage Jobs can be narrowed to. */
+export function isJobFilter(value: unknown): value is JobFilter {
+  return JOB_FILTERS.some((f) => f.id === value);
+}
+
+/** Every job, or one stage's, newest contract first, with how many jobs each stage holds. */
+export function jobsPage(data: CrmData, today: string, filter?: JobFilter) {
+  const all = data.jobs
+    .map((job) => ({
+      job,
+      step: jobStep(job, data, today),
+      stage: (jobLineStage(job, data.containers) ?? job.stage) as JobFilter,
+    }))
     .sort((a, b) => b.job.contractDate.localeCompare(a.job.contractDate) || byFamily(a, b));
-  const counts = STAGES.map(({ id, label }) => ({ stage: id, label, count: data.jobs.filter((j) => j.stage === id).length }));
-  return { rows, counts };
+  const filters = JOB_FILTERS.map(({ id, label }) => ({ id, label, count: all.filter((r) => r.stage === id).length }));
+  return { rows: filter ? all.filter((r) => r.stage === filter) : all, filters, total: all.length };
 }
 
 /** A made-up address for a sample contact: "rania.haddad@example.com". */

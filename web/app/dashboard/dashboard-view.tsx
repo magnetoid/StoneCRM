@@ -19,6 +19,7 @@ import {
   balance,
   daysBetween,
   dashboard,
+  dueColumn,
   money,
   paid,
   seesMoney,
@@ -102,6 +103,8 @@ export function DashboardView({
           </div>
         )}
 
+        {view.line && <LineCard line={view.line} />}
+
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
 
         {view.containers && (
@@ -170,6 +173,37 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
   );
 }
 
+/** How long each container has been where it is; a card mixing customs and the water says neither. */
+const SINCE = { loading: "Loading for", shipped: "At sea for", customs: "With customs for", arrived: "Arrived", mixed: "How long" } as const;
+
+/** The client's nine stages in order, each with its count and a link to the page that shows it. */
+function LineCard({ line }: { line: NonNullable<Dashboard["line"]> }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>From lead to installation</CardTitle>
+        <CardDescription>Every lead and open job, at the furthest stage it has reached.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-3 @min-[1000px]:grid-cols-5 @min-[1400px]:grid-cols-9">
+          {line.map((s, i) => (
+            <li key={s.stage}>
+              <Link
+                href={s.href}
+                className="flex h-full flex-col gap-1 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <span className="text-[0.75rem] text-muted-foreground tabular-nums">{i + 1}</span>
+                <span className="text-[0.875rem] leading-tight">{s.label}</span>
+                <span className="mt-auto font-heading text-[1.375rem] font-semibold tabular-nums">{s.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 function ContainersCard({
   title,
   rows,
@@ -181,6 +215,7 @@ function ContainersCard({
   today: string;
   onOpen: (job: Job) => void;
 }) {
+  const due = dueColumn(rows);
   return (
     <Card>
       <CardHeader>
@@ -200,8 +235,8 @@ function ContainersCard({
               <TableRow>
                 <TableHead>Container</TableHead>
                 <TableHead>Jobs</TableHead>
-                <TableHead className="text-right">{rows[0].status === "loading" ? "Loading for" : "At sea for"}</TableHead>
-                {rows[0].due && <TableHead className="text-right">Due about</TableHead>}
+                <TableHead className="text-right">{SINCE[rows.every((c) => c.status === rows[0].status) ? rows[0].status : "mixed"]}</TableHead>
+                {due && <TableHead className="text-right">Due about</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -223,8 +258,10 @@ function ContainersCard({
                     )}
                   </TableCell>
                   <TableCell className="text-right align-top tabular-nums">{days(daysBetween(c.since, today))}</TableCell>
-                  {c.due && (
-                    <TableCell className="text-right align-top tabular-nums">{c.due <= today ? "Any day" : shortDate(c.due)}</TableCell>
+                  {due && (
+                    <TableCell className="text-right align-top tabular-nums">
+                      {c.status === "customs" ? "With customs" : c.due ? (c.due <= today ? "Any day" : shortDate(c.due)) : "—"}
+                    </TableCell>
                   )}
                 </TableRow>
               ))}

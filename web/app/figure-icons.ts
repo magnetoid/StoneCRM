@@ -42,12 +42,14 @@ import {
   Ship,
   Shovel,
   Signature,
+  Stamp,
   Timer,
   TriangleAlert,
   Truck,
   Type,
   UserPlus,
   Users,
+  Warehouse,
   Wallet,
 } from "lucide-react";
 
@@ -125,6 +127,8 @@ export const FIGURE_ICONS: Record<string, LucideIcon> = {
   "Containers on the water": Ship,
   "On the water": Ship,
   Arrived: Anchor,
+  "With customs": Stamp,
+  "In warehouse": Warehouse,
   "Jobs carried": Package,
   Items: Boxes,
   "Slabs and blanks on hand": Layers,

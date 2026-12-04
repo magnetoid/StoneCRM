@@ -10,6 +10,7 @@ import {
   designsPage,
   formatDate,
   installationsPage,
+  isJobFilter,
   jobStep,
   jobsPage,
   paymentsPage,
@@ -28,14 +29,31 @@ const ids = (jobs: { job: Job }[]) => jobs.map((r) => r.job.id);
 
 describe("Jobs", () => {
   it("lists every job, newest contract first, each saying where it is", () => {
-    const { rows, counts } = jobsPage(data, TODAY);
+    const { rows, filters, total } = jobsPage(data, TODAY);
     expect(rows).toHaveLength(data.jobs.length);
+    expect(total).toBe(data.jobs.length);
     for (let i = 1; i < rows.length; i++) expect(rows[i - 1].job.contractDate >= rows[i].job.contractDate).toBe(true);
     for (const r of rows) {
       expect(r.step.length, r.job.id).toBeGreaterThan(0);
       expect(r.step, r.job.id).not.toMatch(/undefined|NaN/);
     }
-    expect(counts.reduce((s, c) => s + c.count, 0)).toBe(data.jobs.length);
+    expect(filters.reduce((s, c) => s + c.count, 0)).toBe(data.jobs.length);
+    expect(filters.map((f) => f.id)).toEqual(["design", "manufacturer", "container", "customs", "warehouse", "installs", "completed", "cancelled"]);
+  });
+
+  it("narrows to one stage of the line, keeping every count", () => {
+    const page = jobsPage(data, TODAY, "customs");
+    expect(page.rows.map((r) => r.job.id).sort()).toEqual(data.jobs.filter((j) => j.stage === "active" && j.container === 28).map((j) => j.id).sort());
+    for (const r of page.rows) expect(r.stage, r.job.id).toBe("customs");
+    expect(page.total).toBe(data.jobs.length);
+    expect(page.filters).toEqual(jobsPage(data, TODAY).filters);
+    expect(jobsPage(data, TODAY, "cancelled").rows.every((r) => r.job.stage === "cancelled")).toBe(true);
+  });
+
+  it("knows a stage filter from anything else in the address", () => {
+    expect(isJobFilter("customs")).toBe(true);
+    expect(isJobFilter("completed")).toBe(true);
+    for (const v of ["nope", undefined, ["design"], "leads"]) expect(isJobFilter(v), String(v)).toBe(false);
   });
 
   it("says plainly where a job without a container or date is", () => {
