@@ -186,11 +186,12 @@ export function containerPage(data: CrmData, plans: ContainerPlans, number: numb
     };
   });
 
+  // The jobs that fit first, then the rest; soonest ready first within each.
   const candidates: Candidate[] =
     loading && plan
-      ? [...plans.waiting]
-          .sort((a, b) => a.planned.ready.localeCompare(b.planned.ready) || a.code.localeCompare(b.code))
+      ? plans.waiting
           .map((w) => ({ ...w, why: whyNot(w, plan, WEIGHT_LIMIT_KG - weightKg) }))
+          .sort((a, b) => Number(Boolean(a.why)) - Number(Boolean(b.why)) || a.planned.ready.localeCompare(b.planned.ready) || a.code.localeCompare(b.code))
       : [];
 
   return {

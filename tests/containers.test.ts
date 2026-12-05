@@ -241,6 +241,9 @@ describe("a container's page", () => {
       else expect(c.why, c.code).toBeUndefined();
     }
     expect(page.candidates.some((c) => c.why === undefined)).toBe(true);
+    // The ones that fit come first.
+    const fits = page.candidates.map((c) => c.why === undefined);
+    expect(fits).toEqual([...fits].sort((a, b) => Number(b) - Number(a)));
     expect(containerPage(data, plans, 29, TODAY)!.candidates).toEqual([]);
   });
 

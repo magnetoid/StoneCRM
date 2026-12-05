@@ -1,7 +1,7 @@
 // One job, and one family, in full: the rows behind /jobs/<id> and /clients/<family>. The jobs reach
 // here through dataFor(role, …), so for roles without money every price and payment is 0.
 
-import { balance, type CrmData, type Job } from "./dashboard.ts";
+import { balance, type Container, type CrmData, type Job } from "./dashboard.ts";
 import { formatDate, jobStep, sampleEmail } from "./pages.ts";
 
 export type TrackRow = { label: string; status: string; since?: string };
@@ -13,6 +13,9 @@ const words = (status: string) => status.charAt(0).toUpperCase() + status.slice(
 const box = (job: Job, data: CrmData) => data.containers.find((c) => c.number === job.container);
 
 /** Each production track: where it stands and the day it got there. */
+/** Where a container stands, in words. */
+const CONTAINER_STATUS: Record<Container["status"], string> = { loading: "being loaded", shipped: "at sea", customs: "with customs", arrived: "arrived" };
+
 export function jobTracks(job: Job, data: CrmData): TrackRow[] {
   const container = box(job, data);
   const m = job.measurement;
@@ -35,7 +38,7 @@ export function jobTracks(job: Job, data: CrmData): TrackRow[] {
       status: job.order.status === "ordered" ? `Ordered${job.order.code ? `, ${job.order.code}` : ""}` : "Not ordered",
       since: job.order.since,
     },
-    { label: "Container", status: container ? `${container.number}, ${container.status}` : "Not yet", since: container?.since },
+    { label: "Container", status: container ? `No. ${container.number}, ${CONTAINER_STATUS[container.status]}` : "Not yet", since: container?.since },
     { label: "Installation", status: words(job.installation.status), since: job.installation.date },
   ];
 }
@@ -70,7 +73,7 @@ export function jobTimeline(job: Job, data: CrmData, today: string): { timeline:
   if (job.permit.status !== "not_applied") at(job.permit.since, job.permit.status === "applied" ? "Permit applied for" : "Permit approved");
   if (job.order.status === "ordered") at(job.order.since, `Ordered from China${job.order.code ? ` (${job.order.code})` : ""}`);
   const container = box(job, data);
-  if (container) at(container.since, `Container ${container.number} ${container.status}`);
+  if (container) at(container.since, `Container ${container.number} ${CONTAINER_STATUS[container.status]}`);
 
   const coming: Event[] = [];
   const visit = job.measurement.status === "to_do" ? job.measurement.booked : undefined;
