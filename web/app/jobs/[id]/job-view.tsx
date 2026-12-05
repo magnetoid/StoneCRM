@@ -20,6 +20,7 @@ export function JobView({
   role,
   today,
   clientHref,
+  containerHref,
 }: {
   page: Page;
   detail: SampleDetail;
@@ -27,6 +28,8 @@ export function JobView({
   today: string;
   /** The family's page, for roles that may open Clients. */
   clientHref?: string;
+  /** The job's container page, for roles that may open Containers. */
+  containerHref?: string;
 }) {
   const { job, step, tracks, timeline, coming } = page;
   const withMoney = seesMoney(role);
@@ -64,7 +67,9 @@ export function JobView({
                 {tracks.map((t) => (
                   <TableRow key={t.label}>
                     <TableCell className="font-medium">{t.label}</TableCell>
-                    <TableCell>{t.status}</TableCell>
+                    <TableCell>
+                      {t.label === "Container" && containerHref ? <TextLink href={containerHref}>{t.status}</TextLink> : t.status}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{formatDate(t.since)}</TableCell>
                   </TableRow>
                 ))}

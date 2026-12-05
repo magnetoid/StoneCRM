@@ -1,17 +1,26 @@
+import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
+import { containerBoard, type ContainerPlans } from "../../lib/crm/containers.ts";
 import { containerFigures, containersPage, formatDate } from "../../lib/crm/pages.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 import { ToneBadge } from "../tone";
+import { Board, WaitingCard } from "./container-board";
 
 const STATUS = { loading: "Loading", shipped: "On the water", customs: "With customs", arrived: "Emptied" } as const;
 
-export function ContainersView({ data, today }: { data: CrmData; role: Role; today: string }) {
+export function ContainersView({ data, plans, today }: { data: CrmData; plans: ContainerPlans; role: Role; today: string }) {
   const containers = containersPage(data, today);
+  const board = containerBoard(data, plans, today);
   return (
-    <SampleShell title="Containers" intro="Stone orders from the factories in China: loading, on the water, with customs, and in our warehouse.">
+    <SampleShell
+      title="Containers"
+      intro="Stone orders from the factories in China: planned, confirmed by the factory, at sea, with customs, and in our warehouse. Open a container to see its load and the changes with the factory."
+    >
       <Figures items={containerFigures(containers)} />
-      <TableCard title="Containers" count={containers.length} description="Newest first.">
+      <Board columns={board.columns} />
+      <WaitingCard waiting={board.waiting} jobs={data.jobs} />
+      <TableCard title="Every container" count={containers.length} description="Newest first.">
         <Table>
           <TableHeader>
             <TableRow>
@@ -24,7 +33,11 @@ export function ContainersView({ data, today }: { data: CrmData; role: Role; tod
           <TableBody>
             {containers.map((c) => (
               <TableRow key={c.number}>
-                <TableCell className="align-top font-medium tabular-nums">{c.number}</TableCell>
+                <TableCell className="align-top font-medium tabular-nums">
+                  <Link href={`/containers/${c.number}`} className="underline-offset-4 hover:underline">
+                    {c.number}
+                  </Link>
+                </TableCell>
                 <TableCell className="align-top">
                   <ToneBadge tone={c.inWarehouse ? "good" : undefined}>{c.inWarehouse ? "In warehouse" : STATUS[c.status]}</ToneBadge>
                 </TableCell>

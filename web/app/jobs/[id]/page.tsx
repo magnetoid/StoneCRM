@@ -28,6 +28,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       role={user.role}
       today={today}
       clientHref={can(user.role, "clients") ? `/clients/${clientSlug(page.job.family)}` : undefined}
+      containerHref={can(user.role, "containers") && page.job.container !== undefined ? `/containers/${page.job.container}` : undefined}
     />
   );
 }

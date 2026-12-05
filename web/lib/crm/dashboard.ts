@@ -142,11 +142,11 @@ export const money = (cents: number) => AUD.format(cents / 100);
 const SHORT = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 /** "Thu 3 Dec". */
 export const shortDate = (date: string) => SHORT.format(new Date(`${date}T00:00:00Z`)).replace(",", "");
-const addDays = (date: string, n: number) => new Date(time(date) + n * DAY).toISOString().slice(0, 10);
+export const addDays = (date: string, n: number) => new Date(time(date) + n * DAY).toISOString().slice(0, 10);
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** About how long a container takes from China to Sydney. */
-const DAYS_AT_SEA = 35;
+export const DAYS_AT_SEA = 35;
 /** Stock is running low when this many or fewer are left once the jobs' set-asides are taken out. */
 const LOW_STOCK = 2;
 
