@@ -162,3 +162,14 @@
 - Each role's dashboard has two charts (`web/lib/crm/dashboard-charts.ts`, drawn by `web/app/charts.tsx` in
   plain HTML): one series each, in the theme's chart grey, columns for months and bars for parts of a whole.
   Only owner and office get a money chart (`tests/dashboard-charts.test.ts`).
+
+## Project notes (added with container management)
+- `/containers` opens with the client's board (Planning, Confirmed with factory, At sea, With customs, In warehouse)
+  and `/containers/<number>` is a page per container (design: `docs/superpowers/specs/2026-12-05-container-management-design.md`).
+  The rules are in `web/lib/crm/containers.ts`; each container's plan (factory, loading day, crates and weights,
+  China's confirmed figures, the changes with the factory) is invented in `web/lib/crm/sample-containers.ts`.
+- A container's plan sits beside `Container`, not in it: the line, dashboards and charts read `Container` unchanged.
+  The board's column must agree with the line and `containersPage` (`tests/containers.test.ts`).
+- Planned vs confirmed: every figure China changed has an update from the factory naming the job's order code, and
+  none without. The factory knows jobs by order code only: changes never name a family.
+- Read-only: requests and replies are part of the sample. No buttons that look like they send.
