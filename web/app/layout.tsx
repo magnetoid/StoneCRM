@@ -11,7 +11,7 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
-  title: { default: "StoneCRM", template: "%s | StoneCRM" },
+  title: { default: "StoneRM", template: "%s | StoneRM" },
   description: "Metropolis Monuments' CRM: design a monument, check it against the cemetery's rules, and send it to SketchUp.",
 };
 
