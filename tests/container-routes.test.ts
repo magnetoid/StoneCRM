@@ -51,7 +51,7 @@ describe("a container's page", () => {
   });
 
   it("is not found for a number that isn't a container, or isn't a number", async () => {
-    for (const number of ["999", "abc", "30.5", "-1", "1e3"]) {
+    for (const number of ["999", "abc", "30.5", "-1", "1e3", "0030", "0"]) {
       await expect(sentTo("containers/[number]", "office", { number }), number).rejects.toThrow("NOT_FOUND");
     }
   });

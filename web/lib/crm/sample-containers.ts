@@ -70,13 +70,16 @@ const TWEAKS: Record<number, Tweak> = {
 
 function plan(c: Container, jobs: Job[], today: string): ContainerPlan {
   const factory = c.number % 2 ? EASTERN : COASTAL;
-  const { loads, confirmed } = dates(c);
-  const lines: PlanLine[] = jobs
-    .filter((j) => j.container === c.number)
-    .sort((a, b) => a.id.localeCompare(b.id))
+  const inside = jobs.filter((j) => j.container === c.number).sort((a, b) => a.id.localeCompare(b.id));
+  const { loads, confirmed: proposed } = dates(c);
+  // The factory confirms a plan only once every job in it is ordered.
+  const lastOrdered = inside.map((j) => j.order.since).sort().at(-1);
+  const confirmed = proposed && lastOrdered ? [proposed, addDays(lastOrdered, 2)].sort()[1] : proposed;
+  const lines: PlanLine[] = inside
     .map((job) => {
       const { product: what, crates, weightKg } = product(job);
-      const ready = [addDays(job.order.since, 28), addDays(loads, -4)].sort()[0];
+      // About four weeks to make, done a few days before loading, and never before it was ordered.
+      const ready = [[addDays(job.order.since, 28), addDays(loads, -4)].sort()[0], addDays(job.order.since, 3)].sort()[1];
       const planned = { crates, weightKg, ready };
       return { jobId: job.id, code: job.order.code ?? job.id, product: what, planned, confirmed: confirmed ? planned : undefined };
     });
@@ -98,7 +101,7 @@ function plan(c: Container, jobs: Job[], today: string): ContainerPlan {
   if (tweak && line && confirmed) {
     const now = tweak.change(line.planned);
     line.confirmed = now;
-    const date = tweak.field === "ready" ? addDays(line.planned.ready, -5) : [addDays(confirmed, 4), today].sort()[0];
+    const date = tweak.field === "ready" ? [addDays(line.planned.ready, -5), confirmed].sort()[1] : [addDays(confirmed, 4), today].sort()[0];
     changes.push({ date, from: "factory", what: tweak.says(line.code, line.planned, now), standing: "update" });
   }
 
@@ -116,11 +119,11 @@ function plan(c: Container, jobs: Job[], today: string): ContainerPlan {
   }
   if (c.number === 28 && lines[0]) {
     changes.push({
-      date: addDays(loads, -6),
+      date: addDays(confirmed ?? loads, 1),
       from: "us",
       what: `Hold ${lines[0].code} back for the next container: the family asked to wait.`,
       standing: "declined",
-      reply: { date: addDays(loads, -5), text: "Already crated with the others. It ships as planned." },
+      reply: { date: addDays(confirmed ?? loads, 2), text: "Already crated with the others. It ships as planned." },
     });
   }
   return { number: c.number, factory, loads, confirmed, lines, changes };

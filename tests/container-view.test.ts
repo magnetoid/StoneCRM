@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 // Imported by a path the root type check doesn't follow: views are type-checked with web/tsconfig.json.
 const view = "../web/app/containers/[number]/container-view";
 const { Candidates } = (await import(view)) as { Candidates: (props: CandidatesProps) => ReactElement };
-type CandidatesProps = { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string };
+type CandidatesProps = { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string; today: string };
 
 const waiting = (code: string, factory: string, why?: string): Candidate => ({
   jobId: `job-${code}`, code, product: "Headstone and base", factory, planned: { crates: 2, weightKg: 1_000, ready: "2026-12-10" }, why,
@@ -23,7 +23,7 @@ describe("the jobs that could join a container", () => {
   it("lists the waiting jobs with why each can't join, even when none fits", () => {
     const why = `Made at ${FACTORIES[1]}; this container loads at ${FACTORIES[0]}`;
     const html = renderToStaticMarkup(
-      createElement(Candidates, { candidates: [waiting("TAN-A", FACTORIES[1], why)], families: new Map(), factory: FACTORIES[0], loads: "2026-12-11" }),
+      createElement(Candidates, { candidates: [waiting("TAN-A", FACTORIES[1], why)], families: new Map(), factory: FACTORIES[0], loads: "2026-12-11", today: "2026-12-05" }),
     );
     expect(html).toContain("TAN-A");
     expect(html).toContain(why.replace("&", "&amp;"));
@@ -32,7 +32,7 @@ describe("the jobs that could join a container", () => {
   });
 
   it("says so when no job is waiting at the factories", () => {
-    const html = renderToStaticMarkup(createElement(Candidates, { candidates: [], families: new Map(), factory: FACTORIES[0], loads: "2026-12-11" }));
+    const html = renderToStaticMarkup(createElement(Candidates, { candidates: [], families: new Map(), factory: FACTORIES[0], loads: "2026-12-11", today: "2026-12-05" }));
     expect(html).toContain("No jobs are waiting at the factories.");
   });
 });

@@ -4,10 +4,12 @@ import {
   WEIGHT_LIMIT_KG,
   containerBoard,
   containerPage,
+  shortDay,
   type ContainerPlan,
   type ContainerPlans,
   type PlanLine,
 } from "../web/lib/crm/containers.ts";
+import { jobPage } from "../web/lib/crm/job-page.ts";
 import { jobLineStage } from "../web/lib/crm/line.ts";
 import { containersPage } from "../web/lib/crm/pages.ts";
 import { FACTORIES, sampleData } from "../web/lib/crm/sample.ts";
@@ -82,6 +84,20 @@ describe("the sample container plans", () => {
     expect(planOf(30).changes.some((c) => c.from === "us" && c.standing === "waiting")).toBe(true);
     expect(plans.plans.some((p) => p.changes.some((c) => c.standing === "declined" && c.reply))).toBe(true);
     expect(planOf(31).changes).toEqual([]);
+  });
+
+  it("confirms nothing and writes nothing to the factory before its jobs were ordered", () => {
+    const ordered = (id: string) => data.jobs.find((j) => j.id === id)!.order.since;
+    for (const plan of plans.plans) {
+      const latest = plan.lines.map((l) => ordered(l.jobId)).sort().at(-1);
+      if (!latest) continue;
+      if (plan.confirmed) expect(plan.confirmed > latest, `container ${plan.number} confirmed`).toBe(true);
+      for (const change of plan.changes) expect(change.date >= latest, `container ${plan.number}: ${change.what}`).toBe(true);
+      for (const line of plan.lines) {
+        expect(line.planned.ready > ordered(line.jobId), line.code).toBe(true);
+        if (line.confirmed) expect(line.confirmed.ready > ordered(line.jobId), line.code).toBe(true);
+      }
+    }
   });
 
   it("names jobs to the factory by order code only, never by family", () => {
@@ -184,6 +200,15 @@ describe("badges on fixtures", () => {
     expect(cards.find((c) => c.number === 42)!.badge).toEqual({ text: "Confirmed", tone: "good" });
   });
 
+  it("gives a container's page the same badge as its card on the board", () => {
+    const containers: Container[] = [{ number: 41, status: "loading", since: "2026-11-01" }];
+    const book: ContainerPlans = { plans: [plan(41, { loads: "2026-12-01", confirmed: undefined })], waiting: [] };
+    expect(containerPage({ jobs: [], containers }, book, 41, TODAY)!.badge).toEqual({ text: "Loading 4 days late", tone: "bad" });
+    for (const card of containerBoard(data, plans, TODAY).columns.flatMap((c) => c.cards)) {
+      expect(containerPage(data, plans, card.number, TODAY)!.badge, `container ${card.number}`).toEqual(card.badge);
+    }
+  });
+
   it("still draws a container with no plan or no jobs", () => {
     const containers: Container[] = [{ number: 43, status: "loading", since: "2026-11-01" }];
     const card = containerBoard({ jobs: [], containers }, { plans: [], waiting: [] }, TODAY).columns[0].cards[0];
@@ -265,6 +290,23 @@ describe("a container's page", () => {
     const dates = page.changes.map((c) => c.date);
     expect(dates).toEqual([...dates].sort().reverse());
     expect(page.figures.loads).toBe(planOf(30).loads);
+  });
+});
+
+describe("dates on the container pages", () => {
+  it("leave the year out for this year and put it in for any other", () => {
+    expect(shortDay("2026-10-16", TODAY)).toBe("16 Oct");
+    expect(shortDay("2025-10-16", TODAY)).toBe("16 Oct 2025");
+    expect(shortDay("2027-01-09", TODAY)).toBe("9 Jan 2027");
+  });
+});
+
+describe("the job page's container line", () => {
+  it("calls a container still at the factory not yet shipped, whether planned or confirmed", () => {
+    for (const n of [30, 31]) {
+      const job = data.jobs.find((j) => j.container === n)!;
+      expect(jobPage(data, job.id, TODAY)!.tracks.find((t) => t.label === "Container")?.status).toBe(`No. ${n}, not yet shipped`);
+    }
   });
 });
 
