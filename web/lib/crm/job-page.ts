@@ -12,10 +12,10 @@ const words = (status: string) => status.charAt(0).toUpperCase() + status.slice(
 
 const box = (job: Job, data: CrmData) => data.containers.find((c) => c.number === job.container);
 
-/** Each production track: where it stands and the day it got there. */
 /** Where a container stands, in words. */
 const CONTAINER_STATUS: Record<Container["status"], string> = { loading: "being loaded", shipped: "at sea", customs: "with customs", arrived: "arrived" };
 
+/** Each production track: where it stands and the day it got there. */
 export function jobTracks(job: Job, data: CrmData): TrackRow[] {
   const container = box(job, data);
   const m = job.measurement;

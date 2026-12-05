@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { cn } from "@/lib/utils";
 import { dayMonth, kg, type Candidate, type ContainerView as View, type FactoryChange, type JobLoad, type Load } from "../../../lib/crm/containers.ts";
 import { formatDate } from "../../../lib/crm/pages.ts";
+import { ClickableRow } from "../../clickable-row";
 import { SampleShell, TableCard, TextLink } from "../../sample-shell";
 import { ToneBadge } from "../../tone";
 import { LoadPlan } from "./load-plan";
@@ -96,12 +97,14 @@ function Changes({ changes, factory, planning }: { changes: FactoryChange[]; fac
   );
 }
 
-function Candidates({ candidates, families, factory, loads }: { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string }) {
+export function Candidates({ candidates, families, factory, loads }: { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string }) {
+  const fit = candidates.filter((c) => !c.why).length;
+  const fits = fit === 0 ? "None of them fits." : fit === candidates.length ? "All of them fit." : `${fit} of them fit.`;
   return (
     <TableCard
       title="Could join this container"
-      count={candidates.filter((c) => !c.why).length}
-      description={`Jobs at the factories. Only jobs made at ${factory ?? "its factory"}, ready by ${loads ? dayMonth(loads) : "loading"} and light enough to fit can join.`}
+      count={candidates.length}
+      description={`Jobs waiting at the factories. Only jobs made at ${factory ?? "its factory"}, ready by ${loads ? dayMonth(loads) : "loading"} and light enough can join.${candidates.length ? ` ${fits}` : ""}`}
       empty="No jobs are waiting at the factories."
     >
       {candidates.length > 0 && (
@@ -116,7 +119,7 @@ function Candidates({ candidates, families, factory, loads }: { candidates: Cand
           </TableHeader>
           <TableBody>
             {candidates.map((c) => (
-              <TableRow key={c.jobId}>
+              <ClickableRow key={c.jobId} href={`/jobs/${c.jobId}`}>
                 <TableCell className="whitespace-normal">
                   <TextLink href={`/jobs/${c.jobId}`}>{families.get(c.jobId) ?? c.code}</TextLink>
                   <div className="text-[0.8125rem] text-muted-foreground">
@@ -131,7 +134,7 @@ function Candidates({ candidates, families, factory, loads }: { candidates: Cand
                 <TableCell className="align-top whitespace-normal">{c.factory}</TableCell>
                 <TableCell className="text-right align-top tabular-nums">{kg(c.planned.weightKg)}</TableCell>
                 <TableCell className="align-top tabular-nums">{dayMonth(c.planned.ready)}</TableCell>
-              </TableRow>
+              </ClickableRow>
             ))}
           </TableBody>
         </Table>
@@ -207,7 +210,7 @@ export function ContainerView({ page, families, today }: { page: View; families:
           </TableHeader>
           <TableBody>
             {lines.map((line) => (
-              <TableRow key={line.jobId}>
+              <ClickableRow key={line.jobId} href={`/jobs/${line.jobId}`}>
                 <TableCell className="align-top">
                   <TextLink href={`/jobs/${line.jobId}`}>{line.job?.family ?? line.code}</TextLink>
                   <div className="text-[0.8125rem] text-muted-foreground tabular-nums">{line.code}</div>
@@ -230,7 +233,7 @@ export function ContainerView({ page, families, today }: { page: View; families:
                 <TableCell className="align-top">
                   <ToneBadge tone={STATUS_TONE[line.status]}>{line.status}</ToneBadge>
                 </TableCell>
-              </TableRow>
+              </ClickableRow>
             ))}
           </TableBody>
         </Table>
