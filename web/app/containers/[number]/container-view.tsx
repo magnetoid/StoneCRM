@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { dayMonth, kg, type Candidate, type ContainerView as View, type FactoryChange, type JobLoad, type Load } from "../../../lib/crm/containers.ts";
+import { kg, shortDay, type Candidate, type ContainerView as View, type FactoryChange, type JobLoad, type Load } from "../../../lib/crm/containers.ts";
 import { formatDate } from "../../../lib/crm/pages.ts";
 import { ClickableRow } from "../../clickable-row";
 import { SampleShell, TableCard, TextLink } from "../../sample-shell";
@@ -57,7 +57,7 @@ const STANDING: Record<FactoryChange["standing"], { text: string; tone?: "good" 
   update: { text: "Update from the factory" },
 };
 
-function Changes({ changes, factory, planning }: { changes: FactoryChange[]; factory?: string; planning: boolean }) {
+function Changes({ changes, factory, planning, today }: { changes: FactoryChange[]; factory?: string; planning: boolean; today: string }) {
   return (
     <Card className="min-w-0">
       <CardHeader>
@@ -71,7 +71,7 @@ function Changes({ changes, factory, planning }: { changes: FactoryChange[]; fac
               <li key={`${change.date}-${change.what}`} className="flex flex-col gap-1.5 rounded-lg border p-3 text-[0.875rem]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[0.8125rem] text-muted-foreground">
-                    {change.from === "us" ? "We asked" : (factory ?? "The factory")}, {dayMonth(change.date)}
+                    {change.from === "us" ? "We asked" : (factory ?? "The factory")}, {shortDay(change.date, today)}
                   </span>
                   <ToneBadge tone={STANDING[change.standing].tone}>{STANDING[change.standing].text}</ToneBadge>
                 </div>
@@ -79,7 +79,7 @@ function Changes({ changes, factory, planning }: { changes: FactoryChange[]; fac
                 {change.reply && (
                   <blockquote className="border-l-2 pl-3 text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      {factory ?? "The factory"}, {dayMonth(change.reply.date)}:
+                      {factory ?? "The factory"}, {shortDay(change.reply.date, today)}:
                     </span>{" "}
                     {change.reply.text}
                   </blockquote>
@@ -97,14 +97,26 @@ function Changes({ changes, factory, planning }: { changes: FactoryChange[]; fac
   );
 }
 
-export function Candidates({ candidates, families, factory, loads }: { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string }) {
+export function Candidates({
+  candidates,
+  families,
+  factory,
+  loads,
+  today,
+}: {
+  candidates: Candidate[];
+  families: Map<string, string>;
+  factory?: string;
+  loads?: string;
+  today: string;
+}) {
   const fit = candidates.filter((c) => !c.why).length;
   const fits = fit === 0 ? "None of them fits." : fit === candidates.length ? "All of them fit." : `${fit} of them fit.`;
   return (
     <TableCard
       title="Could join this container"
       count={candidates.length}
-      description={`Jobs waiting at the factories. Only jobs made at ${factory ?? "its factory"}, ready by ${loads ? dayMonth(loads) : "loading"} and light enough can join.${candidates.length ? ` ${fits}` : ""}`}
+      description={`Jobs waiting at the factories. Only jobs made at ${factory ?? "its factory"}, ready by ${loads ? shortDay(loads, today) : "loading"} and light enough can join.${candidates.length ? ` ${fits}` : ""}`}
       empty="No jobs are waiting at the factories."
     >
       {candidates.length > 0 && (
@@ -133,7 +145,7 @@ export function Candidates({ candidates, families, factory, loads }: { candidate
                 </TableCell>
                 <TableCell className="align-top whitespace-normal">{c.factory}</TableCell>
                 <TableCell className="text-right align-top tabular-nums">{kg(c.planned.weightKg)}</TableCell>
-                <TableCell className="align-top tabular-nums">{dayMonth(c.planned.ready)}</TableCell>
+                <TableCell className="align-top tabular-nums">{shortDay(c.planned.ready, today)}</TableCell>
               </ClickableRow>
             ))}
           </TableBody>
@@ -150,7 +162,12 @@ export function ContainerView({ page, families, today }: { page: View; families:
     <SampleShell
       title={`Container ${container.number}`}
       back={{ href: "/containers", label: "Containers" }}
-      badges={<ToneBadge tone={column === "confirmed" ? "good" : undefined}>{figures.stage}</ToneBadge>}
+      badges={
+        <>
+          <ToneBadge tone={column === "confirmed" ? "good" : undefined}>{figures.stage}</ToneBadge>
+          {page.badge && page.badge.text !== "Confirmed" && <ToneBadge tone={page.badge.tone}>{page.badge.text}</ToneBadge>}
+        </>
+      }
       intro={`A 20 ft container${page.factory ? ` from ${page.factory}` : ""}, Xiamen to Port Botany: its load, the jobs in it, and the changes with the factory.`}
     >
       <Card>
@@ -159,7 +176,15 @@ export function ContainerView({ page, families, today }: { page: View; families:
             <Fact label="Stage">{figures.stage}</Fact>
             <Fact label={loading ? "Loading date" : "Loaded"}>{figures.loads ? formatDate(figures.loads) : "Not set"}</Fact>
             {loading ? (
-              <Fact label="Days to loading">{figures.daysToLoading ?? "—"}</Fact>
+              <Fact label="Days to loading">
+                {figures.daysToLoading === undefined ? (
+                  "—"
+                ) : figures.daysToLoading < 0 ? (
+                  <span className="text-destructive">{-figures.daysToLoading} late</span>
+                ) : (
+                  figures.daysToLoading
+                )}
+              </Fact>
             ) : (
               <Fact label={column === "at_sea" ? "Due in Sydney" : "Arrived"}>
                 {column === "at_sea" ? formatDate(page.due) : formatDate(container.since)}
@@ -223,11 +248,11 @@ export function ContainerView({ page, families, today }: { page: View; families:
                   <Figure line={line} field="weightKg" show={(l) => kg(l.weightKg)} />
                 </TableCell>
                 <TableCell className="align-top">
-                  <Figure line={line} field="ready" show={(l) => dayMonth(l.ready)} />
+                  <Figure line={line} field="ready" show={(l) => shortDay(l.ready, today)} />
                 </TableCell>
                 <TableCell className="align-top tabular-nums">
                   {line.job?.installation.date
-                    ? `${line.job.installation.status === "installed" ? "Installed" : "Booked"} ${dayMonth(line.job.installation.date)}`
+                    ? `${line.job.installation.status === "installed" ? "Installed" : "Booked"} ${shortDay(line.job.installation.date, today)}`
                     : <span className="text-muted-foreground">Not booked</span>}
                 </TableCell>
                 <TableCell className="align-top">
@@ -240,8 +265,8 @@ export function ContainerView({ page, families, today }: { page: View; families:
       </TableCard>
 
       <div className={cn("grid gap-5", loading && "@min-[1000px]:grid-cols-2")}>
-        {loading && <Candidates candidates={page.candidates} families={families} factory={page.factory} loads={figures.loads} />}
-        <Changes changes={page.changes} factory={page.factory} planning={column === "planning"} />
+        {loading && <Candidates candidates={page.candidates} families={families} factory={page.factory} loads={figures.loads} today={today} />}
+        <Changes changes={page.changes} factory={page.factory} planning={column === "planning"} today={today} />
       </div>
       <p className="text-[0.8125rem] text-muted-foreground">
         Shown as of {formatDate(today)}. In the real system the factory would answer requests in its own portal; here its replies are

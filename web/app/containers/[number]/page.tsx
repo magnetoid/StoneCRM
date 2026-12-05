@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function ContainerPage({ params }: { params: Promise<{ number: string }> }) {
   const user = await requirePage("containers");
   const { number } = await params;
-  if (!/^\d{1,6}$/.test(number)) notFound();
+  if (!/^[1-9]\d{0,5}$/.test(number)) notFound();
   const today = todayInSydney();
   // No database yet: made-up records, with no money for roles that don't see it.
   const data = dataFor(user.role, sampleData(today));

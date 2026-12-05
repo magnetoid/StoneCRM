@@ -286,6 +286,19 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
 
   jobs.push(...generated(jobs.length, signed, approved, ordered, ago, code));
 
+  // The factory knows a job only by its code: a job ordered the same day as one before it, under the
+  // same number, takes the next free one.
+  const taken = new Set<string>();
+  for (const job of jobs) {
+    const given = job.order.code;
+    if (!given) continue;
+    const day = given.slice(0, -3);
+    let n = Number(given.slice(-2));
+    while (taken.has(`${day}-${String(n).padStart(2, "0")}`)) n++;
+    job.order = { ...job.order, code: `${day}-${String(n).padStart(2, "0")}` };
+    taken.add(job.order.code!);
+  }
+
   // About half the site visits still to do are booked, in the next fortnight, never on a Sunday.
   jobs
     .filter((j) => j.stage === "active" && j.measurement.status === "to_do")

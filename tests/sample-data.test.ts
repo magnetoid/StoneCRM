@@ -15,6 +15,14 @@ describe("the shared sample", () => {
     expect(new Set(data.jobs.map((j) => j.id)).size).toBe(data.jobs.length);
   });
 
+  it("gives every ordered job its own order code, dated the day it was ordered", () => {
+    // The factory knows a job only by its code (TAN-YYMMDD-N), so two jobs can never share one.
+    const ordered = data.jobs.filter((j) => j.order.status === "ordered");
+    const codes = ordered.map((j) => j.order.code);
+    expect(codes.filter((c, i) => codes.indexOf(c) !== i)).toEqual([]);
+    for (const job of ordered) expect(job.order.code, job.id).toMatch(new RegExp(`^TAN-${job.order.since.slice(2).replace(/-/g, "")}-\\d{2}$`));
+  });
+
   it("has jobs at every stage, and two years of finished ones", () => {
     for (const { id } of STAGES) expect(data.jobs.some((j) => j.stage === id), id).toBe(true);
     const done = data.jobs.filter((j) => j.stage === "completed");

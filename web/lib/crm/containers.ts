@@ -83,11 +83,17 @@ export type ContainerView = {
   changes: FactoryChange[];
   /** When it reaches Sydney, for a container at sea. */
   due?: string;
+  /** What its card on the board says needs attention, if anything. */
+  badge?: BoardCard["badge"];
 };
 
 const DAY_MONTH = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 /** "9 Jan". */
 export const dayMonth = (date: string) => DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+/** "16 Oct" this year, "16 Oct 2025" any other. */
+export const shortDay = (date: string, today: string) =>
+  date.slice(0, 4) === today.slice(0, 4) ? dayMonth(date) : DAY_MONTH_YEAR.format(new Date(`${date}T00:00:00Z`));
 /** "4,000 kg". */
 export const kg = (n: number) => `${n.toLocaleString("en-AU")} kg`;
 
@@ -212,5 +218,6 @@ export function containerPage(data: CrmData, plans: ContainerPlans, number: numb
     candidates,
     changes: [...(plan?.changes ?? [])].sort((a, b) => b.date.localeCompare(a.date)),
     due: c.status === "shipped" ? addDays(c.since, DAYS_AT_SEA) : undefined,
+    badge: column ? badgeFor(column, c, plan, today) : undefined,
   };
 }
