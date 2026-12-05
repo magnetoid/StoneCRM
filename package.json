@@ -2,7 +2,7 @@
   "name": "monu-ment",
   "private": true,
   "type": "module",
-  "description": "StoneCRM, Metropolis Monuments' CRM and monument design app: spec, validator, SketchUp builder and web app",
+  "description": "StoneRM, Metropolis Monuments' CRM and monument design app: spec, validator, SketchUp builder and web app",
   "scripts": {
     "test": "vitest run",
     "validate": "tsx spec/validate.ts",

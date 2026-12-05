@@ -1,6 +1,6 @@
-# StoneCRM
+# StoneRM
 
-StoneCRM is Metropolis Monuments' CRM and monument design app (this repository is `monu-ment`).
+StoneRM is Metropolis Monuments' CRM and monument design app (this repository is `monu-ment`).
 A written brief becomes a spec (JSON), and the spec becomes a SketchUp model that matches the
 drawing to the millimetre.
 
