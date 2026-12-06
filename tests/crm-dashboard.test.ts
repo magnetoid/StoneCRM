@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
-import { LINE, lineCounts } from "../web/lib/crm/line.ts";
+import { lineCounts } from "../web/lib/crm/line.ts";
 import { proposalsPage } from "../web/lib/crm/line-pages.ts";
 import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 
@@ -395,14 +395,6 @@ describe("production's dashboard", () => {
 describe("the Phase 1 line on the dashboards", () => {
   const data = sampleData(TODAY);
   const more = { enquiries: sampleEnquiries(TODAY), stock: sampleStock() };
-
-  it("shows the owner and the office the nine-stage line, and no one else", () => {
-    for (const role of ["owner", "office"] as const) {
-      expect(dashboard(role, data, TODAY, more).line?.map((s) => s.stage), role).toEqual(LINE.map((s) => s.id));
-    }
-    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).line, role).toBeUndefined();
-    expect(dashboard("owner", data, TODAY, more)).not.toHaveProperty("stages");
-  });
 
   it("counts a container with customs as on the way, not arrived", () => {
     expect(dashboard("owner", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)])).toEqual([

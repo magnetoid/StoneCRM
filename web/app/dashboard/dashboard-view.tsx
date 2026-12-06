@@ -19,13 +19,17 @@ import {
   daysBetween,
   dashboard,
   dueColumn,
+  isCut,
   money,
   paid,
+  quietLists,
   seesMoney,
   shortDate,
+  topRows,
   type ContainerRow,
   type CrmData,
   type Dashboard,
+  type Figure,
   type GlanceTile,
   type Job,
   type List,
@@ -70,6 +74,8 @@ export function DashboardView({
 
   const view = useMemo(() => dashboard(role, data, today, { enquiries, stock, visits }), [role, data, today, enquiries, stock, visits]);
   const charts = useMemo(() => chartsFor(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
+  const lists = useMemo(() => quietLists(view.lists), [view.lists]);
+  const hasWork = lists.busy.length > 0 || view.enquiries !== undefined || view.stock !== undefined;
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -107,14 +113,41 @@ export function DashboardView({
         {view.figures.length > 0 && (
           <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
             {view.figures.map((f, i) => (
-              <FigureCard key={f.id} figure={f} index={i} />
+              <FigureLink key={f.id} figure={f} index={i} />
             ))}
           </div>
         )}
 
-        {view.line && <LineCard line={view.line} />}
-
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
+
+        {/* The work, worst first; a list with nothing waiting is named in one line under the cards. */}
+        {hasWork && (
+          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
+            {view.enquiries && <EnquiriesCard enquiries={view.enquiries} />}
+            {lists.busy.map((l) => (
+              <ListCard key={l.id} list={l} onOpen={setOpen} />
+            ))}
+            {view.stock && <StockCard stock={view.stock} />}
+          </div>
+        )}
+        {lists.quiet.length > 0 && (
+          <p className="text-[0.875rem] text-muted-foreground">
+            <span className="font-medium text-foreground">Nothing waiting:</span>{" "}
+            {lists.quiet.map((l) => (
+              <span key={l.id} id={l.id} className="scroll-mt-4">
+                {l.empty}{" "}
+              </span>
+            ))}
+          </p>
+        )}
+
+        {view.containers && (
+          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
+            {view.containers.map((c) => (
+              <ContainersCard key={c.id} id={c.id} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
+            ))}
+          </div>
+        )}
 
         {charts.length > 0 && (
           <div className="grid gap-4 @min-[900px]:grid-cols-2">
@@ -123,22 +156,6 @@ export function DashboardView({
             ))}
           </div>
         )}
-
-        {view.containers && (
-          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
-            {view.containers?.map((c) => (
-              <ContainersCard key={c.title} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
-            ))}
-          </div>
-        )}
-
-        <div className="grid gap-4 @min-[900px]:grid-cols-2">
-          {view.enquiries && <EnquiriesCard enquiries={view.enquiries} />}
-          {view.lists.map((l) => (
-            <ListCard key={l.id} list={l} onOpen={setOpen} />
-          ))}
-          {view.stock && <StockCard stock={view.stock} />}
-        </div>
       </div>
 
       <JobSheet job={open} role={role} today={today} onClose={() => setOpen(null)} />
@@ -146,45 +163,69 @@ export function DashboardView({
   );
 }
 
-function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) {
+/** A headline figure; when it counts a list or has a page, the whole card goes there. */
+function FigureLink({ figure, index }: { figure: Figure; index: number }) {
+  const card = <FigureCard figure={figure} index={index} />;
+  if (!figure.opens) return card;
+  const link = "group/figure block rounded-2xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&>[data-slot=card]]:h-full [&>[data-slot=card]]:transition-colors hover:[&>[data-slot=card]]:bg-muted/60";
+  return figure.opens.startsWith("#") ? (
+    <a href={figure.opens} className={link}>
+      {card}
+    </a>
+  ) : (
+    <Link href={figure.opens} className={link}>
+      {card}
+    </Link>
+  );
+}
+
+/** "Show all 7" under a list cut to its first rows, and "Show fewer" once it is open. */
+function ShowAll({ n, all, onChange }: { n: number; all: boolean; onChange: (all: boolean) => void }) {
+  if (!isCut(n)) return null;
   return (
-    <Card>
+    <Button variant="ghost" size="sm" className="mt-2" aria-expanded={all} onClick={() => onChange(!all)}>
+      {all ? "Show fewer" : `Show all ${n}`}
+    </Button>
+  );
+}
+
+function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) {
+  const [all, setAll] = useState(false);
+  return (
+    <Card id={list.id} className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {list.title}
-          <Badge variant={list.rows.length ? "secondary" : "outline"} className="tabular-nums">
+          <Badge variant="secondary" className="tabular-nums">
             {list.rows.length}
           </Badge>
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {list.rows.length === 0 ? (
-          <p className="text-[0.875rem] text-muted-foreground">{list.empty}</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Job</TableHead>
-                <TableHead>Cemetery</TableHead>
-                <TableHead className="text-right">{list.days}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.rows.map((r) => (
-                <ClickableRow key={r.job.id} onOpen={() => onOpen(r.job)}>
-                  <TableCell>
-                    <Button variant="link" className="h-auto p-0 font-medium group-hover/row:underline" onClick={() => onOpen(r.job)}>
-                      {r.job.family}
-                    </Button>
-                    {r.note && <div className="text-[0.8125rem] text-muted-foreground">{r.note}</div>}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{r.job.cemetery}</TableCell>
-                  <TableCell className="text-right tabular-nums">{list.days === "Days to go" ? `in ${days(r.days)}` : days(r.days)}</TableCell>
-                </ClickableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Job</TableHead>
+              <TableHead>Cemetery</TableHead>
+              <TableHead className="text-right">{list.days}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {topRows(list.rows, all).map((r) => (
+              <ClickableRow key={r.job.id} onOpen={() => onOpen(r.job)}>
+                <TableCell>
+                  <Button variant="link" className="h-auto p-0 font-medium group-hover/row:underline" onClick={() => onOpen(r.job)}>
+                    {r.job.family}
+                  </Button>
+                  {r.note && <div className="text-[0.8125rem] text-muted-foreground">{r.note}</div>}
+                </TableCell>
+                <TableCell className="text-muted-foreground">{r.job.cemetery}</TableCell>
+                <TableCell className="text-right tabular-nums">{list.days === "Days to go" ? `in ${days(r.days)}` : days(r.days)}</TableCell>
+              </ClickableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <ShowAll n={list.rows.length} all={all} onChange={setAll} />
       </CardContent>
     </Card>
   );
@@ -193,7 +234,6 @@ function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) 
 /** How long each container has been where it is; a card mixing customs and the water says neither. */
 const SINCE = { loading: "Loading for", shipped: "At sea for", customs: "With customs for", arrived: "Arrived", mixed: "How long" } as const;
 
-/** The client's nine stages in order, each with its count and a link to the page that shows it. */
 function ChartCard({ chart }: { chart: DashboardChart }) {
   return (
     <Card>
@@ -218,7 +258,7 @@ const GLANCE_GROUPS = [
 function GlanceCard({ tiles }: { tiles: GlanceTile[] }) {
   return (
     <Card>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="flex flex-col gap-4">
         {GLANCE_GROUPS.map((g) => (
           <section key={g.id} aria-labelledby={`glance-${g.id}`} className="flex flex-col gap-2">
             <h2 id={`glance-${g.id}`} className="text-[0.8125rem] font-medium text-muted-foreground">
@@ -243,12 +283,14 @@ function GlanceCard({ tiles }: { tiles: GlanceTile[] }) {
 function GlanceTileBox({ tile }: { tile: GlanceTile }) {
   const body = (
     <>
-      <span className="font-heading text-[1.5rem] leading-none font-semibold tabular-nums">{COUNT.format(tile.value)}</span>
-      <span className="text-[0.875rem] leading-tight">{tile.label}</span>
-      <span className="mt-auto text-[0.75rem] text-muted-foreground">{tile.when}</span>
+      <span className="font-heading text-[1.375rem] leading-none font-semibold tabular-nums">{COUNT.format(tile.value)}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[0.8125rem] leading-tight">{tile.label}</span>
+        <span className="text-[0.75rem] leading-tight text-muted-foreground">{tile.when}</span>
+      </span>
     </>
   );
-  const box = "flex h-full flex-col gap-1.5 rounded-lg border px-3 py-2.5";
+  const box = "flex h-full items-center gap-2.5 rounded-lg border px-3 py-2";
   if (!tile.href) return <div className={box}>{body}</div>;
   return (
     <Link
@@ -260,39 +302,14 @@ function GlanceTileBox({ tile }: { tile: GlanceTile }) {
   );
 }
 
-function LineCard({ line }: { line: NonNullable<Dashboard["line"]> }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>From lead to installation</CardTitle>
-        <CardDescription>Every lead and open job, at the furthest stage it has reached.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid grid-cols-2 gap-2 @min-[640px]:grid-cols-3 @min-[1000px]:grid-cols-5 @min-[1400px]:grid-cols-9">
-          {line.map((s, i) => (
-            <li key={s.stage}>
-              <Link
-                href={s.href}
-                className="flex h-full flex-col gap-1 rounded-lg border px-3 py-2.5 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <span className="text-[0.75rem] text-muted-foreground tabular-nums">{i + 1}</span>
-                <span className="text-[0.875rem] leading-tight">{s.label}</span>
-                <span className="mt-auto font-heading text-[1.375rem] font-semibold tabular-nums">{s.count}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </CardContent>
-    </Card>
-  );
-}
-
 function ContainersCard({
+  id,
   title,
   rows,
   today,
   onOpen,
 }: {
+  id: string;
   title: string;
   rows: ContainerRow[];
   today: string;
@@ -300,7 +317,7 @@ function ContainersCard({
 }) {
   const due = dueColumn(rows);
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {title}
@@ -357,9 +374,9 @@ function ContainersCard({
 }
 
 /** A card with a title and how many rows it holds, like the lists. */
-function CountCard({ title, n, description, empty, children }: { title: string; n: number; description?: string; empty: string; children: ReactNode }) {
+function CountCard({ id, title, n, description, empty, children }: { id: string; title: string; n: number; description?: string; empty: string; children: ReactNode }) {
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {title}
@@ -375,8 +392,9 @@ function CountCard({ title, n, description, empty, children }: { title: string; 
 }
 
 function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquiries"]> }) {
+  const [all, setAll] = useState(false);
   return (
-    <CountCard title={enquiries.title} n={enquiries.rows.length} description="New leads nobody has called yet, oldest first." empty="No leads to call back.">
+    <CountCard id="enquiries" title={enquiries.title} n={enquiries.rows.length} description="New leads nobody has called yet, oldest first." empty="No leads to call back.">
       <Table>
         <TableHeader>
           <TableRow>
@@ -386,7 +404,7 @@ function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquir
           </TableRow>
         </TableHeader>
         <TableBody>
-          {enquiries.rows.map(({ enquiry: e, days: d }) => (
+          {topRows(enquiries.rows, all).map(({ enquiry: e, days: d }) => (
             <TableRow key={e.id}>
               <TableCell>
                 <div className="font-medium">{e.contact}</div>
@@ -398,13 +416,15 @@ function EnquiriesCard({ enquiries }: { enquiries: NonNullable<Dashboard["enquir
           ))}
         </TableBody>
       </Table>
+      <ShowAll n={enquiries.rows.length} all={all} onChange={setAll} />
     </CountCard>
   );
 }
 
 function StockCard({ stock }: { stock: NonNullable<Dashboard["stock"]> }) {
+  const [all, setAll] = useState(false);
   return (
-    <CountCard title={stock.title} n={stock.rows.length} description="Two or fewer left once the jobs' stock is set aside." empty="Nothing is running low.">
+    <CountCard id="stock" title={stock.title} n={stock.rows.length} description="Two or fewer left once the jobs' stock is set aside." empty="Nothing is running low.">
       <Table>
         <TableHeader>
           <TableRow>
@@ -415,7 +435,7 @@ function StockCard({ stock }: { stock: NonNullable<Dashboard["stock"]> }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {stock.rows.map(({ item, free }) => (
+          {topRows(stock.rows, all).map(({ item, free }) => (
             <TableRow key={item.id}>
               <TableCell>
                 <div className="font-medium">{item.material}</div>
@@ -428,6 +448,7 @@ function StockCard({ stock }: { stock: NonNullable<Dashboard["stock"]> }) {
           ))}
         </TableBody>
       </Table>
+      <ShowAll n={stock.rows.length} all={all} onChange={setAll} />
     </CountCard>
   );
 }
