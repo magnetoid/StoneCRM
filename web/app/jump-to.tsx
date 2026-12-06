@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import type { Found } from "../lib/crm/search.ts";
 
@@ -19,10 +19,31 @@ const PAUSE_MS = 150;
 /** Which row the arrow keys land on: they stop at the ends. */
 export const step = (at: number, by: 1 | -1, count: number) => (count ? Math.min(count - 1, Math.max(0, at + by)) : 0);
 
-export function JumpTo() {
+/** The menu's Search row. */
+export function JumpToRow({ onOpen }: { onOpen: () => void }) {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Search" onClick={onOpen} aria-keyshortcuts="Meta+K Control+K">
+          <Search />
+          <span>Search</span>
+          <kbd className="ml-auto rounded-md border border-sidebar-border px-1.5 font-sans text-[0.6875rem] text-muted-foreground group-data-[collapsible=icon]:hidden">
+            ⌘K
+          </kbd>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
+/** Whether a key press is the shortcut: Cmd+K on a Mac (where Ctrl+K deletes to the end of a line), Ctrl+K elsewhere. */
+export function isShortcut(e: { key?: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean }, mac: boolean): boolean {
+  if (typeof e.key !== "string" || e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey) return false;
+  return mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+}
+
+export function JumpToBox({ open, onOpenChange, onGo }: { open: boolean; onOpenChange: (open: boolean) => void; onGo: () => void }) {
   const router = useRouter();
-  const { setOpenMobile } = useSidebar();
-  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Found[]>([]);
   const [at, setAt] = useState(0);
@@ -30,16 +51,29 @@ export function JumpTo() {
   // The typed words the list on screen answers; until it catches up, the box is still searching.
   const [answered, setAnswered] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const isOpen = useRef(open);
+  isOpen.current = open;
 
   useEffect(() => {
+    const mac = /mac|iphone|ipad/i.test(navigator.platform);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (!isShortcut(e, mac)) return;
       e.preventDefault();
-      setOpen((o) => !o);
+      onOpenChange(!isOpen.current);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onOpenChange]);
+
+  // Closed, however it was closed, the box starts empty next time.
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    setResults([]);
+    setAt(0);
+    setFailed(false);
+    setAnswered(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +81,8 @@ export function JumpTo() {
     const timer = setTimeout(async () => {
       try {
         const answer = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: stop.signal });
+        // The sign-in ran out: the sign-in page, and back here afterwards.
+        if (answer.status === 401) return window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         if (!answer.ok) throw new Error(String(answer.status));
         setResults(((await answer.json()) as { results: Found[] }).results);
         setFailed(false);
@@ -66,34 +102,17 @@ export function JumpTo() {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [at]);
 
-  const show = (next: boolean) => {
-    setOpen(next);
-    if (!next) {
-      setQuery("");
-      setAnswered(null);
-    }
-  };
   const go = (found: Found | undefined) => {
     if (!found) return;
-    show(false);
-    setOpenMobile(false);
+    onOpenChange(false);
+    onGo();
     router.push(found.href);
   };
+  const empty = failed ? "Search isn’t answering. Try again in a moment." : answered !== query ? "Searching…" : query.trim().length >= 2 ? `Nothing matches “${query.trim()}”.` : "Type to search.";
 
   return (
     <>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton tooltip="Search" onClick={() => setOpen(true)} aria-keyshortcuts="Meta+K Control+K">
-            <Search />
-            <span>Search</span>
-            <kbd className="ml-auto rounded-md border border-sidebar-border px-1.5 font-sans text-[0.6875rem] text-muted-foreground group-data-[collapsible=icon]:hidden">
-              ⌘K
-            </kbd>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-      <Dialog open={open} onOpenChange={show}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl">
           <DialogTitle className="sr-only">Search</DialogTitle>
           <DialogDescription className="sr-only">Find a job, a family, a container or a page.</DialogDescription>
@@ -102,7 +121,7 @@ export function JumpTo() {
             <Input
               autoFocus
               role="combobox"
-              aria-expanded="true"
+              aria-expanded={results.length > 0}
               aria-controls="jump-to-results"
               aria-activedescendant={results[at] ? `jump-to-${at}` : undefined}
               aria-label="Search jobs, families, containers and pages"
@@ -121,7 +140,7 @@ export function JumpTo() {
               className="pl-9"
             />
           </div>
-          <ul ref={list} id="jump-to-results" role="listbox" aria-label="Results" className="max-h-[min(24rem,60vh)] overflow-y-auto p-2">
+          <ul ref={list} id="jump-to-results" role="listbox" aria-label="Results" className={cn("max-h-[min(24rem,60vh)] overflow-y-auto p-2", !results.length && "hidden")}>
             {results.map((r, i) => (
               <li key={`${r.kind}:${r.href}`} role="presentation">
                 {(i === 0 || results[i - 1].kind !== r.kind) && (
@@ -140,12 +159,12 @@ export function JumpTo() {
                 </div>
               </li>
             ))}
-            {!results.length && (
-              <li className="px-3 py-6 text-center text-[0.875rem] text-muted-foreground" role="status">
-                {failed ? "Search isn’t answering. Try again in a moment." : answered !== query ? "Searching…" : query.trim().length >= 2 ? `Nothing matches “${query.trim()}”.` : "Type to search."}
-              </li>
-            )}
           </ul>
+          {!results.length && (
+            <p role="status" className="px-3 pt-4 pb-8 text-center text-[0.875rem] text-muted-foreground">
+              {empty}
+            </p>
+          )}
         </DialogContent>
       </Dialog>
     </>

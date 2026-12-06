@@ -58,5 +58,6 @@ export function jumpTo(data: CrmData, role: Role, query: string): Found[] {
         }))
     : [];
 
-  return [...jobs, ...families.slice(0, MOST), ...containers, ...pages.slice(0, MOST)];
+  // Pages first: "cont" should open Containers before a family called Conti.
+  return [...pages.slice(0, MOST), ...jobs, ...families.slice(0, MOST), ...containers];
 }

@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
-export default function PageError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// `retry` asks the server for the page again; `reset` alone would redraw the same failed answer.
+export default function PageError({ reset, retry }: { error: Error & { digest?: string }; reset: () => void; retry?: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
@@ -17,7 +18,7 @@ export default function PageError({ reset }: { error: Error & { digest?: string 
         <p className="text-[0.9375rem]">This page couldn’t be shown.</p>
         <p className="max-w-[36rem] text-[0.875rem] text-muted-foreground">Nothing was lost. Try again, or go back to the dashboard.</p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={reset}>
+          <Button size="sm" onClick={() => (retry ?? reset)()}>
             Try again
           </Button>
           <Link href="/dashboard" className={buttonVariants({ size: "sm", variant: "outline" })}>

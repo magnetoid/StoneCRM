@@ -113,7 +113,8 @@ describe("the folding menu", () => {
 
   it("has the Search row and marks each label with whether it is open", () => {
     const menu = read("app-menu.tsx");
-    expect(menu).toContain("<JumpTo />");
+    expect(menu).toContain("<JumpToRow");
+    expect(menu).toContain("<JumpToBox");
     expect(menu).toContain("aria-expanded={open}");
   });
 });
@@ -134,7 +135,8 @@ describe("a wrong address", () => {
       expect(read(file)).toContain("<SidebarTrigger");
       expect(read(file)).toContain('href="/dashboard"');
     }
-    expect(read("error.tsx")).toContain("onClick={reset}");
+    // Asking the server again, not redrawing the failed answer.
+    expect(read("error.tsx")).toContain("(retry ?? reset)()");
   });
 });
 
@@ -144,6 +146,26 @@ describe("an expired sign-in", () => {
     const signedOut = layout.slice(layout.indexOf("if (!user)"), layout.indexOf("const roleLabel"));
     expect(signedOut).toContain("<SidebarProvider");
     expect(signedOut).not.toContain("<AppMenu");
+  });
+});
+
+describe("the search box and the shortcut", () => {
+  it("keeps the page's other filters, and drops an empty search", async () => {
+    const { searchHref } = await import("../web/app/search-box.tsx");
+    expect(searchHref("/jobs", "stage=design", " haddad ")).toBe("/jobs?stage=design&q=haddad");
+    expect(searchHref("/jobs", "?stage=design&q=old", "")).toBe("/jobs?stage=design");
+    expect(searchHref("/clients", "q=old", " ")).toBe("/clients");
+  });
+
+  it("opens on Cmd+K on a Mac and Ctrl+K elsewhere, and survives a key press with no key", async () => {
+    const { isShortcut, step } = await import("../web/app/jump-to.tsx");
+    const k = { key: "k", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false };
+    expect(isShortcut({ ...k, metaKey: true }, true)).toBe(true);
+    expect(isShortcut({ ...k, ctrlKey: true }, true)).toBe(false);
+    expect(isShortcut({ ...k, ctrlKey: true }, false)).toBe(true);
+    expect(isShortcut({ ...k, key: undefined, metaKey: true }, true)).toBe(false);
+    expect(isShortcut({ ...k, key: "K", metaKey: true, shiftKey: true }, true)).toBe(false);
+    expect([step(0, -1, 3), step(2, 1, 3), step(1, 1, 3), step(0, 1, 0)]).toEqual([0, 2, 2, 0]);
   });
 });
 

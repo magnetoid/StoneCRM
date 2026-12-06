@@ -28,18 +28,31 @@ export function SearchBox({ label, placeholder }: { label: string; placeholder: 
   const inAddress = params.get("q") ?? "";
   const [value, setValue] = useState(inAddress);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Back, forward, or a link that clears the search: follow the address.
+  // What this box last put in the address. An address that differs from it changed some other way
+  // (back, forward, a link that clears the search), and the box follows; our own change landing
+  // must not overwrite what has been typed since.
+  const [sent, setSent] = useState(inAddress);
   const [seen, setSeen] = useState(inAddress);
   if (seen !== inAddress) {
     setSeen(inAddress);
-    if (inAddress.trim() !== value.trim()) setValue(inAddress);
+    if (inAddress.trim() !== sent.trim()) {
+      setSent(inAddress);
+      setValue(inAddress);
+      clearTimeout(timer.current);
+    }
   }
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const go = (next: string, pause = PAUSE_MS) => {
     setValue(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => router.replace(searchHref(pathname, params.toString(), next), { scroll: false }), pause);
+    timer.current = setTimeout(() => {
+      // The address as it is now, not as it was at the keystroke: a stage chosen meanwhile is kept,
+      // and a click that already left this page is left alone.
+      if (window.location.pathname !== pathname) return;
+      setSent(next.trim());
+      router.replace(searchHref(pathname, window.location.search, next), { scroll: false });
+    }, pause);
   };
 
   return (

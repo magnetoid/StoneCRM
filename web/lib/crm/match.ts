@@ -1,8 +1,8 @@
 // Matching typed words against a record's fields, for the search boxes and the menu's jump-to box.
 
-/** Lower case, no accents, single spaces: "  Šarić " and "saric" are the same. */
+/** Lower case, no accents (đ is d), single spaces: "  Šarić " and "saric" are the same. */
 export const fold = (text: string) =>
-  text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/đ/g, "d").replace(/\s+/g, " ").trim();
 
 /** Whether every typed word is somewhere in the fields. Nothing typed matches everything. */
 export function matches(query: string, fields: readonly (string | undefined)[]): boolean {

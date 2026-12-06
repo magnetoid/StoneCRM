@@ -43,7 +43,7 @@ import type { Role } from "../lib/crm/dashboard.ts";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_FOLDED, groupOpen, isCurrent, menuGroupsFor, readFolded, type MenuHref } from "../lib/menu.ts";
-import { JumpTo } from "./jump-to";
+import { JumpToBox, JumpToRow } from "./jump-to";
 import { signOut } from "./sign-out";
 
 const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
@@ -77,13 +77,27 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
   const { setOpenMobile, state, isMobile } = useSidebar();
   // Which groups are folded. The browser remembers; until it has been read, the defaults stand.
   const [folded, setFolded] = useState<readonly string[]>(DEFAULT_FOLDED);
-  useEffect(() => setFolded(readFolded(window.localStorage.getItem(FOLDED_KEY))), []);
+  // A browser with storage turned off keeps the defaults, and forgets a fold when the page reloads.
+  useEffect(() => {
+    try {
+      setFolded(readFolded(window.localStorage.getItem(FOLDED_KEY)));
+    } catch {
+      // Keep the defaults.
+    }
+  }, []);
   const toggle = (group: string) => {
     const next = folded.includes(group) ? folded.filter((g) => g !== group) : [...folded, group];
     setFolded(next);
-    window.localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+    try {
+      window.localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+    } catch {
+      // Not remembered.
+    }
   };
+  const icons = state === "collapsed" && !isMobile;
+  const [searching, setSearching] = useState(false);
   return (
+    <>
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-[61px] justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:px-2">
         <span className="truncate font-heading text-[1.0625rem] font-semibold group-data-[collapsible=icon]:hidden">
@@ -99,19 +113,20 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
       {/* Collapsed to icons, shadcn hides what doesn't fit; scroll instead, so short windows reach every page. */}
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
         <SidebarGroup className="pb-0">
-          <JumpTo />
+          <JumpToRow onOpen={() => setSearching(true)} />
         </SidebarGroup>
         {menuGroupsFor(role).map(({ group, items }) => {
           const holdsCurrent = items.some((item) => isCurrent(item.href, pathname));
-          const open = groupOpen(group, { holdsCurrent, icons: state === "collapsed" && !isMobile, folded });
+          const open = groupOpen(group, { holdsCurrent, icons, folded });
           return (
           <SidebarGroup key={group} className="py-1">
             <SidebarGroupLabel
-              render={<button type="button" aria-expanded={open} aria-controls={`menu-${group}`} onClick={() => toggle(group)} />}
-              className="w-full cursor-pointer justify-between hover:text-sidebar-foreground"
+              // The group holding the current page stays open, and folded to icons there are no labels: no button then.
+              render={holdsCurrent || icons ? undefined : <button type="button" aria-expanded={open} aria-controls={`menu-${group}`} onClick={() => toggle(group)} />}
+              className={cn("w-full justify-between group-data-[collapsible=icon]:pointer-events-none", !holdsCurrent && !icons && "cursor-pointer hover:text-sidebar-foreground")}
             >
               {group}
-              {!holdsCurrent && <ChevronRight aria-hidden className={cn("transition-transform duration-200", open && "rotate-90")} />}
+              {!holdsCurrent && !icons && <ChevronRight aria-hidden className={cn("transition-transform duration-200", open && "rotate-90")} />}
             </SidebarGroupLabel>
             <SidebarGroupContent id={`menu-${group}`} hidden={!open}>
               <SidebarMenu>
@@ -163,5 +178,8 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+    {/* Outside the menu, which a phone takes off the page while it is closed: Cmd+K works there too. */}
+    <JumpToBox open={searching} onOpenChange={setSearching} onGo={() => setOpenMobile(false)} />
+    </>
   );
 }

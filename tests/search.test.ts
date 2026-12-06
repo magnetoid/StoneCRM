@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROLES, dataFor, seesMoney } from "../web/lib/crm/dashboard.ts";
+import { ROLES, dataFor } from "../web/lib/crm/dashboard.ts";
 import { clientsPage, jobsPage } from "../web/lib/crm/pages.ts";
 import { sampleData } from "../web/lib/crm/sample.ts";
 import { cleanQuery, fold, jumpTo, matches } from "../web/lib/crm/search.ts";
@@ -15,6 +15,7 @@ describe("matching", () => {
   it("ignores case and accents", () => {
     expect(fold("  Šarić  ")).toBe("saric");
     expect(matches("SARIC", ["Šarić"])).toBe(true);
+    expect(matches("dordevic", ["Đorđević"])).toBe(true);
   });
 
   it("wants every word, in any field", () => {
@@ -95,8 +96,11 @@ describe("jump to", () => {
         for (const r of found.filter((r) => r.kind === "page")) expect(allowed.has(r.href), `${role} ${r.href}`).toBe(true);
         expect(JSON.stringify(found), role).not.toMatch(/\$\d|priceCents|amountCents/);
       }
-      expect(seesMoney(role) || true).toBe(true);
     }
+  });
+
+  it("lists a page before the records that share its letters", () => {
+    expect(jumpTo(data, "owner", "cont")[0]).toMatchObject({ kind: "page", href: "/containers" });
   });
 
   it("gives at most eight of each kind, and finds a job by order code", () => {
