@@ -107,6 +107,18 @@ describe("the sample container plans", () => {
       for (const family of families) expect(text, family).not.toMatch(new RegExp(`\\b${family}\\b`));
     }
   });
+
+  it("keeps every sample container within the weight limit, on any day", () => {
+    // A finished job comes from a container that arrived before it was installed; that must never pile
+    // more stone into one container than a 20 ft container may carry.
+    for (const day of ["2026-12-01", "2026-12-06", "2027-03-15"]) {
+      const sample = sampleData(day);
+      for (const plan of sampleContainerPlans(sample, day).plans) {
+        const kg = plan.lines.reduce((s, l) => s + shown(l).weightKg, 0);
+        expect(kg, `${day}: container ${plan.number}, ${plan.lines.length} jobs`).toBeLessThanOrEqual(WEIGHT_LIMIT_KG);
+      }
+    }
+  });
 });
 
 describe("the board", () => {
