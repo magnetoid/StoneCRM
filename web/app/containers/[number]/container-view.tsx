@@ -12,7 +12,7 @@ import { formatDate } from "../../../lib/crm/pages.ts";
 import { ClickableRow } from "../../clickable-row";
 import { SampleShell, TableCard, TextLink } from "../../sample-shell";
 import { ToneBadge } from "../../tone";
-import { LoadPlan } from "./load-plan";
+import { LoadPlan } from "../load-plan";
 
 /** What the stage means for the people planning it. */
 function stageNote(page: View): string {

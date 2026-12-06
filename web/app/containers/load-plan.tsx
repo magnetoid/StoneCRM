@@ -1,8 +1,10 @@
 // The load plan: one bar the length of the weight limit, a block per job sized by its weight, the free
-// space dashed. Greys, as the dashboard's charts are; colour stays for what it says. Screen readers get
-// the same as a list.
+// space dashed. Each job's block has its colour (series.ts), the same as the square beside it in the jobs
+// table, which names them. Screen readers get the same as a list.
 
-import { WEIGHT_LIMIT_KG, kg, type JobLoad } from "../../../lib/crm/containers.ts";
+import { cn } from "@/lib/utils";
+import { WEIGHT_LIMIT_KG, kg, type JobLoad } from "../../lib/crm/containers.ts";
+import { seriesClass, seriesInk } from "./series";
 
 export function LoadPlan({ lines, weightKg, full }: { lines: JobLoad[]; weightKg: number; full: number }) {
   const free = Math.max(0, WEIGHT_LIMIT_KG - weightKg);
@@ -14,7 +16,7 @@ export function LoadPlan({ lines, weightKg, full }: { lines: JobLoad[]; weightKg
           <div
             key={line.jobId}
             title={`${line.code}: ${kg(line.shown.weightKg)}, ${line.shown.crates} crates`}
-            className={`flex min-w-0 flex-col justify-end overflow-hidden rounded-[4px] px-2 py-1.5 text-[0.75rem] leading-tight text-white ${i % 2 ? "bg-chart-4" : "bg-chart-2"}`}
+            className={cn("flex min-w-0 flex-col justify-end overflow-hidden rounded-[4px] px-2 py-1.5 text-[0.75rem] leading-tight", seriesClass(i), seriesInk(i))}
             style={{ width: share(line.shown.weightKg) }}
           >
             {/* A light job's block is too narrow for words; its title and the list below carry them. */}

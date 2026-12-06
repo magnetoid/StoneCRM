@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FACTORIES } from "../web/lib/crm/sample.ts";
-import type { Candidate } from "../web/lib/crm/containers.ts";
+import type { Candidate, JobLoad } from "../web/lib/crm/containers.ts";
 
 // What a container's page draws, rendered as the server would. The views import the app's `@/`
 // components; vitest.config.ts points `@` at web/, as the type check does.
@@ -17,6 +17,43 @@ type CandidatesProps = { candidates: Candidate[]; families: Map<string, string>;
 
 const waiting = (code: string, factory: string, why?: string): Candidate => ({
   jobId: `job-${code}`, code, product: "Headstone and base", factory, planned: { crates: 2, weightKg: 1_000, ready: "2026-12-10" }, why,
+});
+
+// Each job in a load plan has its own colour (the dataviz reference palette's eight, in its order),
+// shared by its block and the square beside it in the jobs table. Nothing else uses them.
+const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+const seriesModule = "../web/app/containers/series";
+const { seriesClass, seriesInk } = (await import(seriesModule)) as { seriesClass: (i: number) => string; seriesInk: (i: number) => string };
+const loadPlanModule = "../web/app/containers/load-plan";
+const { LoadPlan } = (await import(loadPlanModule)) as { LoadPlan: (props: { lines: JobLoad[]; weightKg: number; full: number }) => ReactElement };
+
+const job = (i: number): JobLoad => {
+  const load = { crates: 2, weightKg: 2_400, ready: "2026-12-10" };
+  return { jobId: `job-${i}`, code: `TAN-261201-0${i}`, product: "Headstone and base", planned: load, shown: load, status: "Planned", differs: [] };
+};
+
+describe("a colour per job", () => {
+  it("gives the first eight jobs the series colours in order, and grey after", () => {
+    expect(Array.from({ length: 9 }, (_, i) => seriesClass(i))).toEqual([...SERIES.map((_, i) => `bg-series-${i + 1}`), "bg-chart-2"]);
+  });
+
+  it("writes near-black on the yellow and white on the rest", () => {
+    expect(Array.from({ length: 9 }, (_, i) => seriesInk(i))).toEqual(SERIES.map((_, i) => (i === 3 ? "text-[#0b0b0b]" : "text-white")).concat("text-white"));
+  });
+
+  it("are the theme's colours, in the palette's order", () => {
+    const css = readFileSync(fileURLToPath(new URL("../web/app/globals.css", import.meta.url)), "utf8");
+    SERIES.forEach((hex, i) => {
+      expect(css).toContain(`--series-${i + 1}: ${hex};`);
+      expect(css).toContain(`--color-series-${i + 1}: var(--series-${i + 1});`);
+    });
+  });
+
+  it("fills each block in the load plan with its job's colour", () => {
+    const lines = Array.from({ length: 9 }, (_, i) => job(i + 1));
+    const html = renderToStaticMarkup(createElement(LoadPlan, { lines, weightKg: 21_600, full: 90 }));
+    expect(html.match(/bg-(?:series-\d|chart-2)/g)).toEqual(Array.from({ length: 9 }, (_, i) => seriesClass(i)));
+  });
 });
 
 describe("the jobs that could join a container", () => {
