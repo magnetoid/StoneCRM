@@ -155,6 +155,20 @@ export function containerBoard(data: CrmData, plans: ContainerPlans, today: stri
   };
 }
 
+/**
+ * The container the Containers page opens on: the loading one with the soonest loading day, or, with
+ * nothing loading, the first card on the board. None when the board is empty.
+ */
+export function nextToLoad(data: CrmData, plans: ContainerPlans, today: string): number | undefined {
+  const { columns } = containerBoard(data, plans, today);
+  const loadsOn = (n: number) => plans.plans.find((p) => p.number === n)?.loads ?? "9999";
+  const loading = columns
+    .filter((c) => c.id === "planning" || c.id === "confirmed")
+    .flatMap((c) => c.cards.map((card) => card.number))
+    .sort((a, b) => loadsOn(a).localeCompare(loadsOn(b)) || a - b);
+  return loading[0] ?? columns.flatMap((c) => c.cards)[0]?.number;
+}
+
 const STATUS: Record<Column, JobLoad["status"]> = {
   planning: "Planned",
   confirmed: "Confirmed",

@@ -4,6 +4,7 @@ import {
   WEIGHT_LIMIT_KG,
   containerBoard,
   containerPage,
+  nextToLoad,
   shortDay,
   type ContainerPlan,
   type ContainerPlans,
@@ -179,6 +180,24 @@ describe("the board", () => {
     expect(board.waiting.map((w) => w.jobId).sort()).toEqual(plans.waiting.map((w) => w.jobId).sort());
     const ready = board.waiting.map((w) => w.planned.ready);
     expect(ready).toEqual([...ready].sort());
+  });
+});
+
+describe("the next container to load", () => {
+  // What the Containers page opens on when no container is asked for.
+  it("is the loading container with the soonest loading day", () => {
+    expect(nextToLoad(data, plans, TODAY)).toBe(30);
+    const sooner = { ...plans, plans: plans.plans.map((p) => (p.number === 31 ? { ...p, loads: TODAY } : p)) };
+    expect(nextToLoad(data, sooner, TODAY)).toBe(31);
+  });
+
+  it("is the first card on the board when nothing is loading", () => {
+    const notLoading = { ...data, containers: data.containers.filter((c) => c.status !== "loading") };
+    expect(nextToLoad(notLoading, plans, TODAY)).toBe(29);
+  });
+
+  it("is none when the board is empty", () => {
+    expect(nextToLoad({ ...data, containers: [] }, plans, TODAY)).toBeUndefined();
   });
 });
 
