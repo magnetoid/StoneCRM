@@ -1,6 +1,7 @@
 // The rows behind each page in the menu, worked out from the jobs. The pages only draw them. The jobs
 // reach here through dataFor(role, …), so for roles without money every price and payment is 0.
 
+import { matches } from "./match.ts";
 import {
   STAGES,
   balance,
@@ -94,8 +95,9 @@ export function isJobFilter(value: unknown): value is JobFilter {
 }
 
 /** Every job, or one stage's, newest contract first, with how many jobs each stage holds. */
-export function jobsPage(data: CrmData, today: string, filter?: JobFilter) {
+export function jobsPage(data: CrmData, today: string, filter?: JobFilter, query = "") {
   const all = data.jobs
+    .filter((j) => matches(query, [j.family, j.contact, j.cemetery, j.section, `grave ${j.grave}`, j.order.code]))
     .map((job) => ({
       job,
       step: jobStep(job, data, today),
@@ -109,7 +111,7 @@ export function jobsPage(data: CrmData, today: string, filter?: JobFilter) {
 /** A made-up address for a sample contact: "rania.haddad@example.com". */
 export const sampleEmail = (contact: string) => `${contact.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".")}@example.com`;
 
-export function clientsPage(data: CrmData) {
+export function clientsPage(data: CrmData, query = "") {
   const families = new Map<string, Job[]>();
   for (const job of data.jobs) {
     const key = `${job.family}|${job.contact}`;
@@ -127,6 +129,7 @@ export function clientsPage(data: CrmData) {
         balanceCents: jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0),
       };
     })
+    .filter((c) => matches(query, [c.family, c.contact, c.phone, c.email]))
     .sort((a, b) => a.family.localeCompare(b.family) || a.contact.localeCompare(b.contact));
 }
 

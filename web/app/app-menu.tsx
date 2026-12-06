@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Boxes,
+  ChevronRight,
   CalendarDays,
   ChartColumn,
   ClipboardList,
@@ -39,7 +40,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { Role } from "../lib/crm/dashboard.ts";
-import { isCurrent, menuGroupsFor, type MenuHref } from "../lib/menu.ts";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { DEFAULT_FOLDED, groupOpen, isCurrent, menuGroupsFor, readFolded, type MenuHref } from "../lib/menu.ts";
+import { JumpTo } from "./jump-to";
 import { signOut } from "./sign-out";
 
 const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
@@ -64,11 +68,21 @@ const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
   "/users": UserCog,
 };
 
+const FOLDED_KEY = "menu-folded";
+
 /** The menu down the left side of every page: the pages this person's role may open, and who is signed in. */
 export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; roleLabel: string }) {
   const pathname = usePathname();
   // On a phone the menu slides over the page, so choosing a page closes it.
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, state, isMobile } = useSidebar();
+  // Which groups are folded. The browser remembers; until it has been read, the defaults stand.
+  const [folded, setFolded] = useState<readonly string[]>(DEFAULT_FOLDED);
+  useEffect(() => setFolded(readFolded(window.localStorage.getItem(FOLDED_KEY))), []);
+  const toggle = (group: string) => {
+    const next = folded.includes(group) ? folded.filter((g) => g !== group) : [...folded, group];
+    setFolded(next);
+    window.localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+  };
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-[61px] justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:px-2">
@@ -84,10 +98,22 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
       </SidebarHeader>
       {/* Collapsed to icons, shadcn hides what doesn't fit; scroll instead, so short windows reach every page. */}
       <SidebarContent className="group-data-[collapsible=icon]:overflow-auto">
-        {menuGroupsFor(role).map(({ group, items }) => (
-          <SidebarGroup key={group}>
-            <SidebarGroupLabel>{group}</SidebarGroupLabel>
-            <SidebarGroupContent>
+        <SidebarGroup className="pb-0">
+          <JumpTo />
+        </SidebarGroup>
+        {menuGroupsFor(role).map(({ group, items }) => {
+          const holdsCurrent = items.some((item) => isCurrent(item.href, pathname));
+          const open = groupOpen(group, { holdsCurrent, icons: state === "collapsed" && !isMobile, folded });
+          return (
+          <SidebarGroup key={group} className="py-1">
+            <SidebarGroupLabel
+              render={<button type="button" aria-expanded={open} aria-controls={`menu-${group}`} onClick={() => toggle(group)} />}
+              className="w-full cursor-pointer justify-between hover:text-sidebar-foreground"
+            >
+              {group}
+              {!holdsCurrent && <ChevronRight aria-hidden className={cn("transition-transform duration-200", open && "rotate-90")} />}
+            </SidebarGroupLabel>
+            <SidebarGroupContent id={`menu-${group}`} hidden={!open}>
               <SidebarMenu>
                 {items.map((item) => {
                   const Icon = ICONS[item.href];
@@ -116,7 +142,8 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        ))}
+          );
+        })}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="grid px-2 pt-1 group-data-[collapsible=icon]:hidden">
