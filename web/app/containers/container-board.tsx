@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { Job } from "../../lib/crm/dashboard.ts";
 import { dayMonth, kg, type BoardCard, type Column, type Waiting } from "../../lib/crm/containers.ts";
 import { ToneBadge } from "../tone";
+import { LinkPending } from "./link-pending";
 
 /** How full a container is, against the weight limit. */
 export function FullBar({ full, label }: { full: number; label: string }) {
@@ -28,10 +29,11 @@ function ContainerCard({ card, chosen }: { card: BoardCard; chosen: boolean }) {
       scroll={false}
       aria-current={chosen ? "true" : undefined}
       className={cn(
-        "flex flex-col gap-2 rounded-lg border bg-card p-3 text-[0.8125rem] shadow-xs transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "relative flex flex-col gap-2 rounded-lg border bg-card p-3 text-[0.8125rem] shadow-xs transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         chosen && "border-foreground/70 ring-1 ring-foreground/70 hover:border-foreground/70",
       )}
     >
+      <LinkPending />
       <div className="flex flex-col">
         <span className="font-heading text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums">No. {card.number}</span>
         {card.factory && <span className="truncate text-muted-foreground">{card.factory}</span>}

@@ -1,6 +1,10 @@
 # Container management: the client's mockup in the sample app
 
-Date: 2026-12-05. Status: approved by the owner ("Yes, read-only"). Sample data and views only: nothing
+Date: 2026-12-05. Status: approved by the owner ("Yes, read-only").
+
+> Superseded in part by `2026-12-06-container-manager-design.md`: each container is now a section under the
+> board on `/containers` (`?container=<number>`), and `/containers/<number>` forwards there. Kerbed monuments in
+> the sample now weigh 3,200–4,850 kg. Sample data and views only: nothing
 saves, no buttons that pretend to send, no factory login.
 
 ## Intent

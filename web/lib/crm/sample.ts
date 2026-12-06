@@ -386,14 +386,19 @@ function generated(
     place: [earlier.cemetery, earlier.section, String(Number(earlier.grave) + 1)],
   });
 
-  /**
-   * Installed `days` ago, from the newest container that arrived at least a week before and still had room,
-   * with `share` of the price paid.
-   */
-  const finished = (days: number, dollars: number, share: number, stage: Job["stage"], who?: Who) => {
-    const n =
-      [26, 25, 24, 23, 22, 21, 20, 19, 18].find((c) => arrivedDaysAgo(c) >= days + 7 && (inContainer.get(c) ?? 0) < ROOM) ?? 18;
+  /** The newest container that arrived at least a week before an installation `days` ago and has room; it takes the job. */
+  const take = (days: number) => {
+    const n = [26, 25, 24, 23, 22, 21, 20, 19, 18].find((c) => arrivedDaysAgo(c) >= days + 7 && (inContainer.get(c) ?? 0) < ROOM) ?? 18;
     inContainer.set(n, (inContainer.get(n) ?? 0) + 1);
+    return n;
+  };
+  // The jobs installed lately and still owing are on the dashboards, so they claim their containers first and
+  // their stories run the usual length; the finished jobs further back take the room that is left.
+  const OWING = [8, 17, 26, 41, 55, 70];
+  const owingFrom = OWING.map(take);
+
+  /** Installed `days` ago, from container `n`, with `share` of the price paid. */
+  const finished = (days: number, dollars: number, share: number, stage: Job["stage"], who?: Who, n = take(days)) => {
     const orderedAgo = arrivedDaysAgo(n) + 60;
     const contractAgo = orderedAgo + between(80, 110);
     const cents = dollars * 100;
@@ -418,7 +423,7 @@ function generated(
   // Finished: about one every two weeks, back two years.
   for (let i = 0; i < 44; i++) finished(15 + i * 15 + between(0, 9), price(), 1, "completed");
   // Installed, still owing.
-  for (const days of [8, 17, 26, 41, 55, 70]) finished(days, price(), pick([0.6, 0.8]), "installed");
+  OWING.forEach((days, i) => finished(days, price(), pick([0.6, 0.8]), "installed", undefined, owingFrom[i]));
   // Cancelled after the deposit.
   for (const days of [34, 96, 188]) add(days, price(), { stage: "cancelled" });
   // In progress: new, drawings with the family, lettering, ready to order, being loaded.

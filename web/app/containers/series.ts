@@ -8,5 +8,8 @@ const SERIES = ["bg-series-1", "bg-series-2", "bg-series-3", "bg-series-4", "bg-
 /** The fill for the job at `index` (0-based) in its container's table order. */
 export const seriesClass = (index: number) => SERIES[index] ?? "bg-chart-2";
 
-/** The ink for a label inside that fill: near-black on the yellow, white on the rest. */
-export const seriesInk = (index: number) => (index === 3 ? "text-[#0b0b0b]" : "text-white");
+/** Of white and near-black, the ink that reads better on each fill: white only on the green, the violet and the grey. */
+const WHITE_INK = [5, 6];
+
+/** The ink for a label inside the fill for the job at `index`. */
+export const seriesInk = (index: number) => (index >= SERIES.length || WHITE_INK.includes(index) ? "text-white" : "text-[#0b0b0b]");

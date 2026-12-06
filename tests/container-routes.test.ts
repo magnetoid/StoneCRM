@@ -52,6 +52,10 @@ describe("the Containers page", () => {
     }
   });
 
+  it("shows a loading outline without headline figures, as the page has none", () => {
+    expect(readFileSync(`${root}/web/app/containers/loading.tsx`, "utf8")).toContain("<PageSkeleton figures={false} />");
+  });
+
   it("opens the container asked for, with its jobs and plan", async () => {
     const page = await chosen({ container: "30" });
     expect(page?.container.number).toBe(30);

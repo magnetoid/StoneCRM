@@ -26,8 +26,8 @@ still read-only.
 4. **A colour per job:** the eight categorical colours of the dataviz reference palette, in its order,
    as `--series-1` … `--series-8` in the theme. The container's jobs (in their table order) take slots 1
    to 8; a ninth job and later are chart grey. The same colour fills the job's block and a square beside
-   its code in the jobs table, which serves as the legend. Labels inside blocks are white, near-black on
-   the yellow slot.
+   its code in the jobs table, which serves as the legend. Labels inside blocks are in whichever of white
+   and near-black reads better on the colour (after review: white on orange, aqua and pink was below 3:1).
 5. **Fix:** no sample container is over the 24,000 kg limit. Container 26 holds 17 jobs (207%), because
    every finished job installed in the last three months comes from it. A finished job now comes from the
    newest container that arrived at least a week before its installation *and still has room*.

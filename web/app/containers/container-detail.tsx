@@ -14,6 +14,7 @@ import { ClickableRow } from "../clickable-row";
 import { TableCard, TextLink } from "../sample-shell";
 import { ToneBadge } from "../tone";
 import { LoadPlan } from "./load-plan";
+import { ScrollToContainer } from "./scroll-to-container";
 import { seriesClass } from "./series";
 
 /** What the stage means for the people planning it. */
@@ -163,6 +164,7 @@ export function ContainerDetail({ page, families, today }: { page: View; familie
   const loading = column === "planning" || column === "confirmed";
   return (
     <section id="container" aria-labelledby="container-heading" className="flex scroll-mt-4 flex-col gap-5">
+      <ScrollToContainer />
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="container-heading" className="font-heading text-[1.375rem] font-semibold tabular-nums">
