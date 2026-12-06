@@ -6,7 +6,6 @@ import { lineCounts } from "../web/lib/crm/line.ts";
 import {
   cemeteriesPage,
   clientsPage,
-  containerFigures,
   containersPage,
   designFigures,
   designsPage,
@@ -228,16 +227,6 @@ describe("Containers", () => {
       expect(c.jobs.every((j) => j.stage !== "active"), String(c.number)).toBe(true);
     }
     expect(page.filter((c) => c.status !== "arrived").some((c) => c.inWarehouse)).toBe(false);
-  });
-
-  it("counts loading, on the water, with customs and in the warehouse", () => {
-    const figures = containerFigures(containersPage(data, TODAY));
-    expect(figures.map((f) => [f.label, f.value])).toEqual([
-      ["Loading", "2"],
-      ["On the water", "1"],
-      ["With customs", "1"],
-      ["In warehouse", "1"],
-    ]);
   });
 
   it("lists containers newest first, each job in one container at most", () => {

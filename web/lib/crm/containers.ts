@@ -6,6 +6,9 @@
 import { DAYS_AT_SEA, addDays, daysBetween, type Container, type CrmData, type Job, type Tone } from "./dashboard.ts";
 import { containersPage } from "./pages.ts";
 
+/** A container's number as an address writes it: no sign, no leading zero, no more than six digits. */
+export const CONTAINER_NUMBER = /^[1-9]\d{0,5}$/;
+
 /** What a 20 ft container may carry, in kilograms (the client's mockup). */
 export const WEIGHT_LIMIT_KG = 24_000;
 

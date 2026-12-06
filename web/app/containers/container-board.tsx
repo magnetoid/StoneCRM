@@ -1,9 +1,11 @@
-// The client's board: a column per stage, a card per container that opens its page, and the jobs at the
-// factories still waiting for a container. Read-only, like the rest of the sample.
+// The client's board: a column per stage, a card per container that shows it under the board (outlined
+// while it is the one shown), and the jobs at the factories still waiting for a container. Read-only, like
+// the rest of the sample.
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { Job } from "../../lib/crm/dashboard.ts";
 import { dayMonth, kg, type BoardCard, type Column, type Waiting } from "../../lib/crm/containers.ts";
 import { ToneBadge } from "../tone";
@@ -17,11 +19,18 @@ export function FullBar({ full, label }: { full: number; label: string }) {
   );
 }
 
-function ContainerCard({ card }: { card: BoardCard }) {
+function ContainerCard({ card, chosen }: { card: BoardCard; chosen: boolean }) {
   return (
+    // Only the search changes, and the board stays where it is: the page keeps showing until the
+    // container under the board is ready.
     <Link
-      href={`/containers/${card.number}`}
-      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-[0.8125rem] shadow-xs transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      href={`/containers?container=${card.number}`}
+      scroll={false}
+      aria-current={chosen ? "true" : undefined}
+      className={cn(
+        "flex flex-col gap-2 rounded-lg border bg-card p-3 text-[0.8125rem] shadow-xs transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        chosen && "border-foreground/70 ring-1 ring-foreground/70 hover:border-foreground/70",
+      )}
     >
       <div className="flex flex-col">
         <span className="font-heading text-[0.9375rem] font-semibold whitespace-nowrap tabular-nums">No. {card.number}</span>
@@ -43,7 +52,7 @@ function ContainerCard({ card }: { card: BoardCard }) {
   );
 }
 
-export function Board({ columns }: { columns: { id: Column; title: string; cards: BoardCard[] }[] }) {
+export function Board({ columns, chosen }: { columns: { id: Column; title: string; cards: BoardCard[] }[]; chosen?: number }) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 pb-1">
       <div className="grid min-w-[60rem] grid-cols-5 gap-3">
@@ -56,7 +65,7 @@ export function Board({ columns }: { columns: { id: Column; title: string; cards
               </Badge>
             </h2>
             {column.cards.length ? (
-              column.cards.map((card) => <ContainerCard key={card.number} card={card} />)
+              column.cards.map((card) => <ContainerCard key={card.number} card={card} chosen={card.number === chosen} />)
             ) : (
               <p className="px-0.5 py-2 text-[0.8125rem] text-muted-foreground">None right now</p>
             )}

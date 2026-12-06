@@ -4,15 +4,21 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FACTORIES } from "../web/lib/crm/sample.ts";
-import type { Candidate, JobLoad } from "../web/lib/crm/containers.ts";
+import { FACTORIES, sampleData } from "../web/lib/crm/sample.ts";
+import { sampleContainerPlans } from "../web/lib/crm/sample-containers.ts";
+import { containerBoard, containerPage, type BoardCard, type Candidate, type Column, type ContainerView, type JobLoad } from "../web/lib/crm/containers.ts";
 
-// What a container's page draws, rendered as the server would. The views import the app's `@/`
+// What the Containers page draws, rendered as the server would. The views import the app's `@/`
 // components; vitest.config.ts points `@` at web/, as the type check does.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 // Imported by a path the root type check doesn't follow: views are type-checked with web/tsconfig.json.
-const view = "../web/app/containers/[number]/container-view";
-const { Candidates } = (await import(view)) as { Candidates: (props: CandidatesProps) => ReactElement };
+const view = "../web/app/containers/container-detail";
+const { Candidates, ContainerDetail } = (await import(view)) as {
+  Candidates: (props: CandidatesProps) => ReactElement;
+  ContainerDetail: (props: { page: ContainerView; families: Map<string, string>; today: string }) => ReactElement;
+};
+const boardView = "../web/app/containers/container-board";
+const { Board } = (await import(boardView)) as { Board: (props: { columns: { id: Column; title: string; cards: BoardCard[] }[]; chosen?: number }) => ReactElement };
 type CandidatesProps = { candidates: Candidate[]; families: Map<string, string>; factory?: string; loads?: string; today: string };
 
 const waiting = (code: string, factory: string, why?: string): Candidate => ({
@@ -53,6 +59,29 @@ describe("a colour per job", () => {
     const lines = Array.from({ length: 9 }, (_, i) => job(i + 1));
     const html = renderToStaticMarkup(createElement(LoadPlan, { lines, weightKg: 21_600, full: 90 }));
     expect(html.match(/bg-(?:series-\d|chart-2)/g)).toEqual(Array.from({ length: 9 }, (_, i) => seriesClass(i)));
+  });
+});
+
+describe("the board and the chosen container", () => {
+  const TODAY = "2026-12-06";
+  const data = sampleData(TODAY);
+  const plans = sampleContainerPlans(data, TODAY);
+
+  it("outlines the chosen container's card, and only that one, and chooses without leaving the page", () => {
+    const html = renderToStaticMarkup(createElement(Board, { columns: containerBoard(data, plans, TODAY).columns, chosen: 30 }));
+    const current = html.match(/<a[^>]*aria-current="true"[^>]*>/g) ?? [];
+    expect(current).toHaveLength(1);
+    expect(current[0]).toContain('href="/containers?container=30"');
+    expect(html).toContain('href="/containers?container=31"');
+  });
+
+  it("puts each job's colour beside its code in the jobs table, as in its block", () => {
+    const page = containerPage(data, plans, 30, TODAY)!;
+    const html = renderToStaticMarkup(createElement(ContainerDetail, { page, families: new Map(), today: TODAY }));
+    expect(html).toContain("Container 30");
+    // One block in the load plan and one square in the table, for each of the two jobs.
+    expect(html.match(/bg-series-1\b/g)).toHaveLength(2);
+    expect(html.match(/bg-series-2\b/g)).toHaveLength(2);
   });
 });
 
