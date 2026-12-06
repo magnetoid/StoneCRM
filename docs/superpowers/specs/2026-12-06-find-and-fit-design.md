@@ -1,6 +1,6 @@
 # Find and fit: search, tables that fit, a menu that fits
 
-Date: 2026-12-06. Status: waiting for the owner's OK. First of three design pieces the owner asked for
+Date: 2026-12-06. Status: built on the owner's word ("no need approval"). First of three design pieces the owner asked for
 ("improve more design and user and interface experience"); the dashboard and the overall look follow.
 
 ## Intent
