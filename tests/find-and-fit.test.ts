@@ -149,16 +149,20 @@ describe("an expired sign-in", () => {
   });
 });
 
+// Paths in constants, as in the other page tests: the root type check has no JSX setting.
+const SEARCH_BOX = "../web/app/search-box.tsx";
+const JUMP_TO = "../web/app/jump-to.tsx";
+
 describe("the search box and the shortcut", () => {
   it("keeps the page's other filters, and drops an empty search", async () => {
-    const { searchHref } = await import("../web/app/search-box.tsx");
+    const { searchHref } = await import(SEARCH_BOX);
     expect(searchHref("/jobs", "stage=design", " haddad ")).toBe("/jobs?stage=design&q=haddad");
     expect(searchHref("/jobs", "?stage=design&q=old", "")).toBe("/jobs?stage=design");
     expect(searchHref("/clients", "q=old", " ")).toBe("/clients");
   });
 
   it("opens on Cmd+K on a Mac and Ctrl+K elsewhere, and survives a key press with no key", async () => {
-    const { isShortcut, step } = await import("../web/app/jump-to.tsx");
+    const { isShortcut, step } = await import(JUMP_TO);
     const k = { key: "k", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false };
     expect(isShortcut({ ...k, metaKey: true }, true)).toBe(true);
     expect(isShortcut({ ...k, ctrlKey: true }, true)).toBe(false);
