@@ -76,7 +76,8 @@ export type Tone = "good" | "warn" | "bad" | "muted";
 export type Figure = { id: string; label: string; value: string; detail?: string; tone?: Tone; opens?: string };
 /** `due`: about when a container at sea reaches Sydney. */
 export type ContainerRow = Container & { jobs: Job[]; permitsMissing: number; due?: string };
-export type ContainerBlock = { title: string; rows: ContainerRow[] };
+/** `id`: where a figure's `opens` lands. */
+export type ContainerBlock = { id: string; title: string; rows: ContainerRow[] };
 export type PlannerItem = { job: Job; what: "Installation" | "Installed" | "Site visit" };
 export type PlannerDay = { date: string; past: boolean; items: PlannerItem[] };
 /** What some dashboards show beside the jobs: the office's enquiries, production's stock, website visits. */
@@ -233,12 +234,12 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           label: "Containers on the way",
           value: String(onTheWay.length),
           detail: `${onTheWay.reduce((s, c) => s + c.jobs.length, 0)} jobs`,
-          opens: "#containers",
+          opens: "#containers-on-the-way",
         },
       ],
       lists: [overdue, contracts],
       glance: glance(data, more, today),
-      containers: [{ title: "Containers on the way", rows: onTheWay }],
+      containers: [{ id: "containers-on-the-way", title: "Containers on the way", rows: onTheWay }],
     };
   }
 
@@ -265,6 +266,19 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           waiting(j.photo, ["sent_for_approval"]) ||
           waiting(j.icon, ["sent_for_approval"])),
     );
+    // The three lists "Waiting on families" counts; the card opens the longest of them.
+    const withFamilies = [
+      list("drawings-awaiting", "Drawings waiting for the client", "Days since sent", "No drawings are waiting for a client.", jobs,
+        (j) => waiting(j.drawings, ["sent"]) && { since: j.drawings.since }, today),
+      list("lettering-awaiting", "Lettering waiting for the client", "Days waiting", "No lettering is waiting for a client.", jobs,
+        (j) => waiting(j.lettering, ["waiting", "layout_sent"]) && {
+          since: j.lettering.since,
+          note: j.lettering.status === "waiting" ? "Lettering not received" : "Layout sent",
+        }, today),
+      list("photos-awaiting", "Photos and icons waiting for approval", "Days since sent", "No photo or icon is waiting for approval.", jobs,
+        (j) => items(j, "sent_for_approval"), today),
+    ];
+    const longest = withFamilies.reduce((a, b) => (b.rows.length > a.rows.length ? b : a));
     return {
       figures: [
         {
@@ -281,7 +295,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           detail: money(signed.rows.reduce((s, r) => s + r.job.priceCents, 0)),
           opens: "#signed-this-week",
         },
-        { id: "waiting-on-families", label: "Waiting on families", value: String(onFamilies.length), opens: "#drawings-awaiting" },
+        { id: "waiting-on-families", label: "Waiting on families", value: String(onFamilies.length), opens: `#${longest.id}` },
         {
           id: "payments-to-chase",
           label: "Payments to chase",
@@ -294,15 +308,7 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
       enquiries: { title: "Leads to call back", rows: enquiries },
       glance: glance(data, more, today),
       lists: [
-        list("drawings-awaiting", "Drawings waiting for the client", "Days since sent", "No drawings are waiting for a client.", jobs,
-          (j) => waiting(j.drawings, ["sent"]) && { since: j.drawings.since }, today),
-        list("lettering-awaiting", "Lettering waiting for the client", "Days waiting", "No lettering is waiting for a client.", jobs,
-          (j) => waiting(j.lettering, ["waiting", "layout_sent"]) && {
-            since: j.lettering.since,
-            note: j.lettering.status === "waiting" ? "Lettering not received" : "Layout sent",
-          }, today),
-        list("photos-awaiting", "Photos and icons waiting for approval", "Days since sent", "No photo or icon is waiting for approval.", jobs,
-          (j) => items(j, "sent_for_approval"), today),
+        ...withFamilies,
         chase,
         list("permits-awaiting", "Permits waiting for the cemetery", "Days since applied", "No permit is waiting for the cemetery.", jobs,
           (j) => waiting(j.permit, ["applied"]) && { since: j.permit.since }, today),
@@ -416,21 +422,21 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
         label: "Containers loading",
         value: String(loading.length),
         detail: count(loading.reduce((s, c) => s + c.jobs.length, 0), "job"),
-        opens: "#containers",
+        opens: "#containers-loading",
       },
       {
         id: "on-the-water",
         label: "Containers on the water",
         value: String(atSea.length),
         detail: next === undefined ? undefined : next <= today ? "Due any day" : `Next due ${shortDate(next)}`,
-        opens: "#containers",
+        opens: "#containers-at-sea",
       },
     ],
     lists: [ready, toOrder],
     containers: [
-      { title: "Containers being loaded", rows: loading },
-      { title: "Containers with customs", rows: customs },
-      { title: "Containers on the water", rows: atSea },
+      { id: "containers-loading", title: "Containers being loaded", rows: loading },
+      { id: "containers-customs", title: "Containers with customs", rows: customs },
+      { id: "containers-at-sea", title: "Containers on the water", rows: atSea },
     ],
     stock: { title: "Stock running low", rows: stock },
   };

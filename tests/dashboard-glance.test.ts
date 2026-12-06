@@ -16,7 +16,7 @@ const anchors = (d: Dashboard) => [
   ...d.lists.map((l) => l.id),
   ...(d.enquiries ? ["enquiries"] : []),
   ...(d.stock ? ["stock"] : []),
-  ...(d.containers ? ["containers"] : []),
+  ...(d.containers ?? []).map((c) => c.id),
 ];
 
 describe("the dashboard's numbers", () => {
@@ -39,11 +39,35 @@ describe("the dashboard's numbers", () => {
 
   it("opens the list a figure counts", () => {
     const opens = (role: (typeof ROLES)[number]["id"]) => Object.fromEntries(view(role).figures.map((f) => [f.id, f.opens]));
-    expect(opens("owner")).toEqual({ owed: "/payments", overdue: "#overdue", contracts: "#new-contracts", "on-the-way": "#containers" });
+    expect(opens("owner")).toEqual({ owed: "/payments", overdue: "#overdue", contracts: "#new-contracts", "on-the-way": "#containers-on-the-way" });
     expect(opens("office")).toMatchObject({ enquiries: "#enquiries", "payments-to-chase": "#payments-to-chase", "signed-this-week": "#signed-this-week" });
     expect(opens("drafter")).toMatchObject({ "drawings-to-make": "#drawings-to-make", "longest-wait": undefined });
     expect(opens("site")).toMatchObject({ "site-visits": "#measurements", footings: "#footings" });
-    expect(opens("production")).toMatchObject({ "ready-to-order": "#ready-to-order", loading: "#containers" });
+    expect(opens("production")).toMatchObject({ "ready-to-order": "#ready-to-order", loading: "#containers-loading", "on-the-water": "#containers-at-sea" });
+  });
+});
+
+describe("the office's families figure", () => {
+  it("opens the longest of the three lists it counts", () => {
+    const office = view("office");
+    const counted = office.lists.filter((l) => ["drawings-awaiting", "lettering-awaiting", "photos-awaiting"].includes(l.id));
+    const longest = [...counted].sort((a, b) => b.rows.length - a.rows.length)[0];
+    expect(longest.id).toBe("lettering-awaiting");
+    expect(office.figures.find((f) => f.id === "waiting-on-families")?.opens).toBe(`#${longest.id}`);
+  });
+});
+
+describe("where the figures land", () => {
+  const source = readFileSync(new URL("../web/app/dashboard/dashboard-view.tsx", import.meta.url), "utf8");
+
+  it("gives every list, quiet sentence and container block its id, and the card its link", () => {
+    for (const mark of ["<Card id={list.id}", "id={l.id}", "<Card id={id}", 'id="enquiries"', 'id="stock"', "href={figure.opens}"]) {
+      expect(source, mark).toContain(mark);
+    }
+  });
+
+  it("draws the work grid only when it holds a card", () => {
+    expect(source).toContain("hasWork &&");
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
-import { LINE, lineCounts } from "../web/lib/crm/line.ts";
+import { lineCounts } from "../web/lib/crm/line.ts";
 import { proposalsPage } from "../web/lib/crm/line-pages.ts";
 import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
 

@@ -75,6 +75,7 @@ export function DashboardView({
   const view = useMemo(() => dashboard(role, data, today, { enquiries, stock, visits }), [role, data, today, enquiries, stock, visits]);
   const charts = useMemo(() => chartsFor(role, data, today, { enquiries, stock }), [role, data, today, enquiries, stock]);
   const lists = useMemo(() => quietLists(view.lists), [view.lists]);
+  const hasWork = lists.busy.length > 0 || view.enquiries !== undefined || view.stock !== undefined;
   const label = ROLES.find((r) => r.id === role)?.label ?? "";
 
   return (
@@ -120,13 +121,15 @@ export function DashboardView({
         {view.planner && <PlannerCard days={view.planner} today={today} onOpen={setOpen} />}
 
         {/* The work, worst first; a list with nothing waiting is named in one line under the cards. */}
-        <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
-          {view.enquiries && <EnquiriesCard enquiries={view.enquiries} />}
-          {lists.busy.map((l) => (
-            <ListCard key={l.id} list={l} onOpen={setOpen} />
-          ))}
-          {view.stock && <StockCard stock={view.stock} />}
-        </div>
+        {hasWork && (
+          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
+            {view.enquiries && <EnquiriesCard enquiries={view.enquiries} />}
+            {lists.busy.map((l) => (
+              <ListCard key={l.id} list={l} onOpen={setOpen} />
+            ))}
+            {view.stock && <StockCard stock={view.stock} />}
+          </div>
+        )}
         {lists.quiet.length > 0 && (
           <p className="text-[0.875rem] text-muted-foreground">
             <span className="font-medium text-foreground">Nothing waiting:</span>{" "}
@@ -139,9 +142,9 @@ export function DashboardView({
         )}
 
         {view.containers && (
-          <div id="containers" className="grid scroll-mt-4 items-start gap-4 @min-[900px]:grid-cols-2">
+          <div className="grid items-start gap-4 @min-[900px]:grid-cols-2">
             {view.containers.map((c) => (
-              <ContainersCard key={c.title} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
+              <ContainersCard key={c.id} id={c.id} title={c.title} rows={c.rows} today={today} onOpen={setOpen} />
             ))}
           </div>
         )}
@@ -300,11 +303,13 @@ function GlanceTileBox({ tile }: { tile: GlanceTile }) {
 }
 
 function ContainersCard({
+  id,
   title,
   rows,
   today,
   onOpen,
 }: {
+  id: string;
   title: string;
   rows: ContainerRow[];
   today: string;
@@ -312,7 +317,7 @@ function ContainersCard({
 }) {
   const due = dueColumn(rows);
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {title}

@@ -201,7 +201,7 @@
 - The dashboard's order for every role: the client's strip, the four figures, the site's planner, the lists of
   work, containers, then the charts last. The nine-stage line card is gone: the strip shows the same counts.
 - A headline figure may carry `opens`: `#<list id>` on the same dashboard (also `#enquiries`, `#stock`,
-  `#containers`) or a page from that role's menu. `tests/dashboard-glance.test.ts` checks both.
+  a container block's id) or a page from that role's menu. `tests/dashboard-glance.test.ts` checks both.
 - A dashboard list shows five rows and "Show all N" (`topRows`, `isCut` in `dashboard.ts`); a list with nothing
   waiting has no card, only its sentence in the "Nothing waiting" line (`quietLists`).
 - Design: `docs/superpowers/specs/2026-12-07-dashboard-glance-design.md`.
