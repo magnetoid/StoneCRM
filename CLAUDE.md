@@ -146,7 +146,7 @@
 - The client's Phase 1 line runs lead → appointment → proposal → design → manufacturer → container →
   customs → warehouse → install (design: `docs/superpowers/specs/2026-12-04-phase1-line-design.md`).
   A job's or lead's stage is worked out in `web/lib/crm/line.ts` from what it already tracks, never
-  stored. The dashboard's line (owner and office only) and the `/jobs?stage=` filter both use it.
+  stored. The dashboard's strip (owner and office only) and the `/jobs?stage=` filter both use it.
 - Leads are `Enquiry` records with a `standing` (new, called, appointment, proposal); a family is counted
   once, at the furthest stage it has reached. `enquiriesFor(role, …)` removes proposal amounts for
   roles without money, as `dataFor` does for jobs. A page that shows leads passes them through it, or
@@ -196,3 +196,12 @@
 - `web/app/not-found.tsx` and `error.tsx` draw beside the menu. The signed-out layout keeps the menu's provider,
   because a browser with an expired sign-in reaches a page's loading outline before it is sent to sign in.
 - Design: `docs/superpowers/specs/2026-12-06-find-and-fit-design.md`.
+
+## Project notes (added with dashboard at a glance)
+- The dashboard's order for every role: the client's strip, the four figures, the site's planner, the lists of
+  work, containers, then the charts last. The nine-stage line card is gone: the strip shows the same counts.
+- A headline figure may carry `opens`: `#<list id>` on the same dashboard (also `#enquiries`, `#stock`,
+  `#containers`) or a page from that role's menu. `tests/dashboard-glance.test.ts` checks both.
+- A dashboard list shows five rows and "Show all N" (`topRows`, `isCut` in `dashboard.ts`); a list with nothing
+  waiting has no card, only its sentence in the "Nothing waiting" line (`quietLists`).
+- Design: `docs/superpowers/specs/2026-12-07-dashboard-glance-design.md`.

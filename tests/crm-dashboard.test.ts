@@ -396,14 +396,6 @@ describe("the Phase 1 line on the dashboards", () => {
   const data = sampleData(TODAY);
   const more = { enquiries: sampleEnquiries(TODAY), stock: sampleStock() };
 
-  it("shows the owner and the office the nine-stage line, and no one else", () => {
-    for (const role of ["owner", "office"] as const) {
-      expect(dashboard(role, data, TODAY, more).line?.map((s) => s.stage), role).toEqual(LINE.map((s) => s.id));
-    }
-    for (const role of ["drafter", "site", "production"] as const) expect(dashboard(role, data, TODAY, more).line, role).toBeUndefined();
-    expect(dashboard("owner", data, TODAY, more)).not.toHaveProperty("stages");
-  });
-
   it("counts a container with customs as on the way, not arrived", () => {
     expect(dashboard("owner", data, TODAY, more).containers?.map((b) => [b.title, b.rows.map((c) => c.number)])).toEqual([
       ["Containers on the way", [28, 29]],

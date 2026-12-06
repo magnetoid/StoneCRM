@@ -1,7 +1,7 @@
 // The CRM's start dashboards: what each role needs to act on, worked out from the jobs.
 // No database yet: the page passes sample jobs (sample.ts). Dates are "YYYY-MM-DD".
 
-import { designDone, lineCounts, type LineCount, type LineStage } from "./line.ts";
+import { designDone, lineCounts, type LineStage } from "./line.ts";
 import type { Enquiry, StockItem } from "./sample.ts";
 
 export type Role = "owner" | "office" | "drafter" | "site" | "production";
@@ -72,7 +72,8 @@ export type Row = { job: Job; days: number; note?: string };
 export type List = { id: string; title: string; days: string; empty: string; rows: Row[] };
 /** What a colour says: done, waiting on money, overdue or late, out of play. No tone is plain grey. */
 export type Tone = "good" | "warn" | "bad" | "muted";
-export type Figure = { id: string; label: string; value: string; detail?: string; tone?: Tone };
+/** `opens`: where the card goes, "#<list id>" on the same dashboard or a page from the role's menu. */
+export type Figure = { id: string; label: string; value: string; detail?: string; tone?: Tone; opens?: string };
 /** `due`: about when a container at sea reaches Sydney. */
 export type ContainerRow = Container & { jobs: Job[]; permitsMissing: number; due?: string };
 export type ContainerBlock = { title: string; rows: ContainerRow[] };
@@ -96,8 +97,6 @@ export type Dashboard = {
   lists: List[];
   /** The client's strip: the sales funnel and where production stands, for the owner and the office. */
   glance?: GlanceTile[];
-  /** The client's nine-stage line, for the owner and the office (line.ts). */
-  line?: LineCount[];
   containers?: ContainerBlock[];
   enquiries?: { title: string; rows: { enquiry: Enquiry; days: number }[] };
   stock?: { title: string; rows: { item: StockItem; free: number }[] };
@@ -219,25 +218,26 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     const onTheWay = containerRows(data, ["shipped", "customs"]);
     return {
       figures: [
-        { id: "owed", label: "Owed to us", value: money(live.reduce((s, j) => s + Math.max(0, balance(j)), 0)) },
+        { id: "owed", label: "Owed to us", value: money(live.reduce((s, j) => s + Math.max(0, balance(j)), 0)), opens: "/payments" },
         {
           id: "overdue",
           label: "Overdue",
           value: String(overdue.rows.length),
           detail: money(overdue.rows.reduce((s, r) => s + balance(r.job), 0)),
           tone: overdue.rows.length ? "bad" : undefined,
+          opens: "#overdue",
         },
-        { id: "contracts", label: "Contracts this month", value: String(signed.length), detail: money(signed.reduce((s, j) => s + j.priceCents, 0)) },
+        { id: "contracts", label: "Contracts this month", value: String(signed.length), detail: money(signed.reduce((s, j) => s + j.priceCents, 0)), opens: "#new-contracts" },
         {
           id: "on-the-way",
           label: "Containers on the way",
           value: String(onTheWay.length),
           detail: `${onTheWay.reduce((s, c) => s + c.jobs.length, 0)} jobs`,
+          opens: "#containers",
         },
       ],
       lists: [overdue, contracts],
       glance: glance(data, more, today),
-      line: lineCounts(data, more.enquiries ?? []),
       containers: [{ title: "Containers on the way", rows: onTheWay }],
     };
   }
@@ -272,25 +272,27 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
           label: "Leads to call back",
           value: String(enquiries.length),
           detail: enquiries.length ? `Oldest ${count(enquiries[0].days, "day")}` : undefined,
+          opens: "#enquiries",
         },
         {
           id: "signed-this-week",
           label: "Signed in the last 7 days",
           value: String(signed.rows.length),
           detail: money(signed.rows.reduce((s, r) => s + r.job.priceCents, 0)),
+          opens: "#signed-this-week",
         },
-        { id: "waiting-on-families", label: "Waiting on families", value: String(onFamilies.length) },
+        { id: "waiting-on-families", label: "Waiting on families", value: String(onFamilies.length), opens: "#drawings-awaiting" },
         {
           id: "payments-to-chase",
           label: "Payments to chase",
           value: String(chase.rows.length),
           detail: money(chase.rows.reduce((s, r) => s + balance(r.job), 0)),
           tone: chase.rows.length ? "warn" : undefined,
+          opens: "#payments-to-chase",
         },
       ],
       enquiries: { title: "Leads to call back", rows: enquiries },
       glance: glance(data, more, today),
-      line: lineCounts(data, more.enquiries ?? []),
       lists: [
         list("drawings-awaiting", "Drawings waiting for the client", "Days since sent", "No drawings are waiting for a client.", jobs,
           (j) => waiting(j.drawings, ["sent"]) && { since: j.drawings.since }, today),
@@ -330,9 +332,9 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     ].sort((a, b) => b.row.days - a.row.days)[0];
     return {
       figures: [
-        { id: "drawings-to-make", label: "Drawings to make", value: String(drawings.rows.length) },
-        { id: "layouts-to-make", label: "Lettering layouts to make", value: String(layouts.rows.length) },
-        { id: "with-families", label: "Waiting for families", value: String(out.rows.length) },
+        { id: "drawings-to-make", label: "Drawings to make", value: String(drawings.rows.length), opens: "#drawings-to-make" },
+        { id: "layouts-to-make", label: "Lettering layouts to make", value: String(layouts.rows.length), opens: "#layouts-to-make" },
+        { id: "with-families", label: "Waiting for families", value: String(out.rows.length), opens: "#with-families" },
         {
           id: "longest-wait",
           label: "Longest wait",
@@ -374,15 +376,16 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     const visits = measurements.rows.filter((r) => r.job.measurement.booked).length;
     return {
       figures: [
-        { id: "site-visits", label: "Site visits to do", value: String(measurements.rows.length), detail: `${visits} booked` },
+        { id: "site-visits", label: "Site visits to do", value: String(measurements.rows.length), detail: `${visits} booked`, opens: "#measurements" },
         {
           id: "installations-next-7-days",
           label: "Installations, next 7 days",
           value: String(thisWeek.rows.length),
           detail: thisWeek.rows.length ? `Next ${shortDate(thisWeek.rows[0].job.installation.date!)}` : undefined,
+          opens: "#installations-booked",
         },
-        { id: "ready-to-install", label: "Ready to install", value: String(ready.rows.length) },
-        { id: "footings", label: "Need footings", value: String(footings.rows.length) },
+        { id: "ready-to-install", label: "Ready to install", value: String(ready.rows.length), opens: "#ready-to-install" },
+        { id: "footings", label: "Need footings", value: String(footings.rows.length), opens: "#footings" },
       ],
       planner: planner(jobs, today),
       lists: [measurements, footings, ready, booked(14)],
@@ -406,19 +409,21 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     .sort((a, b) => a.free - b.free || a.item.kind.localeCompare(b.item.kind) || a.item.material.localeCompare(b.item.material));
   return {
     figures: [
-      { id: "ready-to-order", label: "Ready to order", value: String(ready.rows.length) },
-      { id: "items-to-order", label: "Photos and icons to order", value: String(toOrder.rows.length) },
+      { id: "ready-to-order", label: "Ready to order", value: String(ready.rows.length), opens: "#ready-to-order" },
+      { id: "items-to-order", label: "Photos and icons to order", value: String(toOrder.rows.length), opens: "#photos-to-order" },
       {
         id: "loading",
         label: "Containers loading",
         value: String(loading.length),
         detail: count(loading.reduce((s, c) => s + c.jobs.length, 0), "job"),
+        opens: "#containers",
       },
       {
         id: "on-the-water",
         label: "Containers on the water",
         value: String(atSea.length),
         detail: next === undefined ? undefined : next <= today ? "Due any day" : `Next due ${shortDate(next)}`,
+        opens: "#containers",
       },
     ],
     lists: [ready, toOrder],
@@ -429,6 +434,17 @@ export function dashboard(role: Role, data: CrmData, today: string, more: More =
     ],
     stock: { title: "Stock running low", rows: stock },
   };
+}
+
+/** How many rows a dashboard list shows before "Show all". The rows are sorted, so these are the worst. */
+export const LIST_SHOWS = 5;
+/** A list is cut only when that hides at least two rows: "Show all 6" under five rows saves nothing. */
+export const isCut = (n: number) => n > LIST_SHOWS + 1;
+export const topRows = <T,>(rows: T[], all: boolean): T[] => (all || !isCut(rows.length) ? rows : rows.slice(0, LIST_SHOWS));
+
+/** The lists with rows, and the ones with nothing waiting, which share one line instead of a card each. */
+export function quietLists(lists: List[]): { busy: List[]; quiet: List[] } {
+  return { busy: lists.filter((l) => l.rows.length > 0), quiet: lists.filter((l) => l.rows.length === 0) };
 }
 
 /** Whether a list of containers needs its "Due about" column: any of them at sea with a due date. */
