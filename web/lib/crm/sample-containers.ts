@@ -23,7 +23,7 @@ function product(job: Job): Pick<PlanLine, "product"> & Pick<Load, "crates" | "w
   return {
     product: double ? "Double monument with kerbing" : "Monument with kerbing and ledger",
     crates: 6 + (n % 2) + (double ? 1 : 0),
-    weightKg: 4_000 + ((n * 53) % 20) * 50 + (double ? 700 : 0),
+    weightKg: 3_200 + ((n * 53) % 20) * 50 + (double ? 700 : 0),
   };
 }
 

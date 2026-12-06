@@ -164,8 +164,11 @@
   Only owner and office get a money chart (`tests/dashboard-charts.test.ts`).
 
 ## Project notes (added with container management)
-- `/containers` opens with the client's board (Planning, Confirmed with factory, At sea, With customs, In warehouse)
-  and `/containers/<number>` is a page per container (design: `docs/superpowers/specs/2026-12-05-container-management-design.md`).
+- `/containers` is the client's container manager, laid out as their mockup: the board (Planning, Confirmed with factory,
+  At sea, With customs, In warehouse), the jobs waiting, and under them the container in `?container=<number>` (the next
+  to load when none is asked for). Choosing a card only changes the search, so the board stays put; `/containers/<number>`
+  forwards there (designs: `docs/superpowers/specs/2026-12-05-container-management-design.md`,
+  `docs/superpowers/specs/2026-12-06-container-manager-design.md`).
   The rules are in `web/lib/crm/containers.ts`; each container's plan (factory, loading day, crates and weights,
   China's confirmed figures, the changes with the factory) is invented in `web/lib/crm/sample-containers.ts`.
 - A container's plan sits beside `Container`, not in it: the line, dashboards and charts read `Container` unchanged.
@@ -173,3 +176,7 @@
 - Planned vs confirmed: every figure China changed has an update from the factory naming the job's order code, and
   none without. The factory knows jobs by order code only: changes never name a family.
 - Read-only: requests and replies are part of the sample. No buttons that look like they send.
+- Each job in a load plan has a colour (`--series-1` to `--series-8`, the dataviz reference palette in its order;
+  `web/app/containers/series.ts`), the same as the square beside it in the jobs table. They say which job only:
+  nothing else uses them, and they never stand for good, warn or bad.
+- The sample puts at most seven jobs in a container and none over the 24,000 kg limit (`tests/containers.test.ts`).

@@ -4,6 +4,7 @@ import {
   WEIGHT_LIMIT_KG,
   containerBoard,
   containerPage,
+  nextToLoad,
   shortDay,
   type ContainerPlan,
   type ContainerPlans,
@@ -107,6 +108,19 @@ describe("the sample container plans", () => {
       for (const family of families) expect(text, family).not.toMatch(new RegExp(`\\b${family}\\b`));
     }
   });
+
+  it("keeps every sample container within the weight limit and seven jobs, on any day", () => {
+    // A finished job comes from a container that arrived before it was installed; that must never pile
+    // more stone into one container than a 20 ft container may carry.
+    for (const day of ["2026-12-01", "2026-12-06", "2027-03-15"]) {
+      const sample = sampleData(day);
+      for (const plan of sampleContainerPlans(sample, day).plans) {
+        const kg = plan.lines.reduce((s, l) => s + shown(l).weightKg, 0);
+        expect(kg, `${day}: container ${plan.number}, ${plan.lines.length} jobs`).toBeLessThanOrEqual(WEIGHT_LIMIT_KG);
+        expect(plan.lines.length, `${day}: container ${plan.number}`).toBeLessThanOrEqual(7);
+      }
+    }
+  });
 });
 
 describe("the board", () => {
@@ -167,6 +181,24 @@ describe("the board", () => {
     expect(board.waiting.map((w) => w.jobId).sort()).toEqual(plans.waiting.map((w) => w.jobId).sort());
     const ready = board.waiting.map((w) => w.planned.ready);
     expect(ready).toEqual([...ready].sort());
+  });
+});
+
+describe("the next container to load", () => {
+  // What the Containers page opens on when no container is asked for.
+  it("is the loading container with the soonest loading day", () => {
+    expect(nextToLoad(data, plans, TODAY)).toBe(30);
+    const sooner = { ...plans, plans: plans.plans.map((p) => (p.number === 31 ? { ...p, loads: TODAY } : p)) };
+    expect(nextToLoad(data, sooner, TODAY)).toBe(31);
+  });
+
+  it("is the first card on the board when nothing is loading", () => {
+    const notLoading = { ...data, containers: data.containers.filter((c) => c.status !== "loading") };
+    expect(nextToLoad(notLoading, plans, TODAY)).toBe(29);
+  });
+
+  it("is none when the board is empty", () => {
+    expect(nextToLoad({ ...data, containers: [] }, plans, TODAY)).toBeUndefined();
   });
 });
 

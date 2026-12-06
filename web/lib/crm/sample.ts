@@ -93,6 +93,8 @@ export const FACTORIES = ["Eastern Granite Works", "Coastal Stone Factory"] as c
 
 /** Days ago that container `n` (18 to 26) arrived: one about every 75 days. */
 const arrivedDaysAgo = (n: number) => 100 + (26 - n) * 75;
+/** The most jobs the sample puts in one of those containers, so none is loaded past the weight limit. */
+const ROOM = 7;
 
 export function sampleData(today: string): { jobs: Job[]; containers: Container[] } {
   const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
@@ -284,7 +286,7 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
     signed(32, "Kyriakou", "Marina Kyriakou", woronora, 45, 22_000, { stage: "cancelled" }),
   ];
 
-  jobs.push(...generated(jobs.length, signed, approved, ordered, ago, code));
+  jobs.push(...generated(jobs, signed, approved, ordered, ago, code));
 
   // The factory knows a job only by its code: a job ordered the same day as one before it, under the
   // same number, takes the next free one.
@@ -347,7 +349,7 @@ type Signed = (
  * installed and still owing, a few cancelled, and some more in progress.
  */
 function generated(
-  written: number,
+  written: readonly Job[],
   signed: Signed,
   approved: (drawn: number, lettered: number, measured: number, footings?: boolean) => Partial<Job>,
   ordered: (days: number, n: number, container: number, price: number) => Partial<Job>,
@@ -372,8 +374,11 @@ function generated(
   const jobs: Job[] = [];
   const add = (days: number, dollars: number, change: Partial<Job>, who?: Who) => {
     const { family, contact, place: grave } = who ?? { ...person(), place: place() };
-    jobs.push(signed(written + jobs.length + 1, family, contact, grave, days, dollars, change));
+    jobs.push(signed(written.length + jobs.length + 1, family, contact, grave, days, dollars, change));
   };
+  /** Jobs in each container so far, the written ones included. */
+  const inContainer = new Map<number, number>();
+  for (const job of written) if (job.container !== undefined) inContainer.set(job.container, (inContainer.get(job.container) ?? 0) + 1);
   /** The family of an earlier job, back for the grave beside it. */
   const besides = (earlier: Job): Who => ({
     family: earlier.family,
@@ -381,9 +386,19 @@ function generated(
     place: [earlier.cemetery, earlier.section, String(Number(earlier.grave) + 1)],
   });
 
-  /** Installed `days` ago, from the newest container that arrived at least a week before, with `share` of the price paid. */
-  const finished = (days: number, dollars: number, share: number, stage: Job["stage"], who?: Who) => {
-    const n = [18, 19, 20, 21, 22, 23, 24, 25, 26].reverse().find((c) => arrivedDaysAgo(c) >= days + 7) ?? 18;
+  /** The newest container that arrived at least a week before an installation `days` ago and has room; it takes the job. */
+  const take = (days: number) => {
+    const n = [26, 25, 24, 23, 22, 21, 20, 19, 18].find((c) => arrivedDaysAgo(c) >= days + 7 && (inContainer.get(c) ?? 0) < ROOM) ?? 18;
+    inContainer.set(n, (inContainer.get(n) ?? 0) + 1);
+    return n;
+  };
+  // The jobs installed lately and still owing are on the dashboards, so they claim their containers first and
+  // their stories run the usual length; the finished jobs further back take the room that is left.
+  const OWING = [8, 17, 26, 41, 55, 70];
+  const owingFrom = OWING.map(take);
+
+  /** Installed `days` ago, from container `n`, with `share` of the price paid. */
+  const finished = (days: number, dollars: number, share: number, stage: Job["stage"], who?: Who, n = take(days)) => {
     const orderedAgo = arrivedDaysAgo(n) + 60;
     const contractAgo = orderedAgo + between(80, 110);
     const cents = dollars * 100;
@@ -408,7 +423,7 @@ function generated(
   // Finished: about one every two weeks, back two years.
   for (let i = 0; i < 44; i++) finished(15 + i * 15 + between(0, 9), price(), 1, "completed");
   // Installed, still owing.
-  for (const days of [8, 17, 26, 41, 55, 70]) finished(days, price(), pick([0.6, 0.8]), "installed");
+  OWING.forEach((days, i) => finished(days, price(), pick([0.6, 0.8]), "installed", undefined, owingFrom[i]));
   // Cancelled after the deposit.
   for (const days of [34, 96, 188]) add(days, price(), { stage: "cancelled" });
   // In progress: new, drawings with the family, lettering, ready to order, being loaded.

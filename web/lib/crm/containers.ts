@@ -6,6 +6,9 @@
 import { DAYS_AT_SEA, addDays, daysBetween, type Container, type CrmData, type Job, type Tone } from "./dashboard.ts";
 import { containersPage } from "./pages.ts";
 
+/** A container's number as an address writes it: no sign, no leading zero, no more than six digits. */
+export const CONTAINER_NUMBER = /^[1-9]\d{0,5}$/;
+
 /** What a 20 ft container may carry, in kilograms (the client's mockup). */
 export const WEIGHT_LIMIT_KG = 24_000;
 
@@ -153,6 +156,20 @@ export function containerBoard(data: CrmData, plans: ContainerPlans, today: stri
     columns: COLUMNS.map((c) => ({ ...c, cards: cards.get(c.id)! })),
     waiting: [...plans.waiting].sort((a, b) => a.planned.ready.localeCompare(b.planned.ready) || a.code.localeCompare(b.code)),
   };
+}
+
+/**
+ * The container the Containers page opens on: the loading one with the soonest loading day, or, with
+ * nothing loading, the first card on the board. None when the board is empty.
+ */
+export function nextToLoad(data: CrmData, plans: ContainerPlans, today: string): number | undefined {
+  const { columns } = containerBoard(data, plans, today);
+  const loadsOn = (n: number) => plans.plans.find((p) => p.number === n)?.loads ?? "9999";
+  const loading = columns
+    .filter((c) => c.id === "planning" || c.id === "confirmed")
+    .flatMap((c) => c.cards.map((card) => card.number))
+    .sort((a, b) => loadsOn(a).localeCompare(loadsOn(b)) || a - b);
+  return loading[0] ?? columns.flatMap((c) => c.cards)[0]?.number;
 }
 
 const STATUS: Record<Column, JobLoad["status"]> = {

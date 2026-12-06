@@ -66,6 +66,14 @@ describe("the shared sample", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("signed every job installed and still owing within the last year", () => {
+    // They are on the owner's and office's dashboards: a stone that waited a year in the warehouse
+    // would make a strange story there.
+    const owing = data.jobs.filter((j) => j.stage === "installed");
+    expect(owing.length).toBeGreaterThanOrEqual(6);
+    for (const job of owing) expect(daysBetween(job.contractDate, TODAY), `${job.id} ${job.family}`).toBeLessThanOrEqual(365);
+  });
+
   it("books about half the site visits still to do, in the next fortnight, never on a Sunday", () => {
     const toDo = data.jobs.filter((j) => j.stage === "active" && j.measurement.status === "to_do");
     const booked = toDo.flatMap((j) => (j.measurement.booked ? [j.measurement.booked] : []));

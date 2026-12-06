@@ -295,16 +295,6 @@ export function containersPage(
     });
 }
 
-export function containerFigures(page: ReturnType<typeof containersPage>): Figure[] {
-  const count = (status: Container["status"]) => String(page.filter((c) => c.status === status).length);
-  return [
-    { label: "Loading", value: count("loading") },
-    { label: "On the water", value: count("shipped") },
-    { label: "With customs", value: count("customs") },
-    { label: "In warehouse", value: String(page.filter((c) => c.inWarehouse).length) },
-  ];
-}
-
 export function stockPage(stock: StockItem[], data: CrmData) {
   const family = new Map(data.jobs.map((j) => [j.id, j.family]));
   return stock.map((item) => ({
