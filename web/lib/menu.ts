@@ -72,3 +72,31 @@ export function isCurrent(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** The groups that start folded: every one but Work, so the menu fits a laptop screen without scrolling. */
+export const DEFAULT_FOLDED: readonly MenuGroup[] = ["Design", "Office", "Production", "Team"];
+
+/**
+ * Whether a group shows its pages. The group holding the current page always does, and so does every
+ * group when the menu is folded to icons (there are no labels to unfold there).
+ */
+export function groupOpen(group: MenuGroup, at: { holdsCurrent: boolean; icons: boolean; folded: readonly string[] }): boolean {
+  return at.holdsCurrent || at.icons || !at.folded.includes(group);
+}
+
+/** What the browser remembered as folded: a list of group names, or the defaults for anything else. */
+export function readFolded(stored: string | null): readonly string[] {
+  try {
+    const list: unknown = JSON.parse(stored ?? "");
+    if (Array.isArray(list) && list.every((g) => typeof g === "string")) return list;
+  } catch {
+    // Nothing stored, or not ours.
+  }
+  return DEFAULT_FOLDED;
+}
+
+/** The list a deeper address belongs to: `/jobs/job-999` goes back to Jobs. Nothing for a top-level address. */
+export function backFor(pathname: string): { href: MenuHref; label: string } | undefined {
+  const item = MENU_ITEMS.find((m) => m.href !== "/" && pathname.startsWith(`${m.href}/`));
+  return item && { href: item.href, label: item.label };
+}

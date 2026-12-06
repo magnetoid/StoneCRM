@@ -180,3 +180,19 @@
   `web/app/containers/series.ts`), the same as the square beside it in the jobs table. They say which job only:
   nothing else uses them, and they never stand for good, warn or bad.
 - The sample puts at most seven jobs in a container and none over the 24,000 kg limit (`tests/containers.test.ts`).
+
+## Project notes (added with find and fit)
+- Search: Jobs and Clients carry it in the address (`?q=`, cleaned by `cleanQuery`), and the server narrows the rows
+  (`jobsPage`, `clientsPage`, matching in `web/lib/crm/match.ts`). The box is `SearchBox` (`web/app/search-box.tsx`);
+  give a new list its own `?q=` the same way, not a filter in the browser.
+- The menu's Search row (Cmd+K, `web/app/jump-to.tsx`) asks `/api/search`; `jumpTo` in `web/lib/crm/search.ts` decides
+  what a role may find: jobs for everyone, families and containers only with those pages, pages from the role's menu.
+  No money in results (`tests/search.test.ts`).
+- Tables must fit beside the open menu on a 1440 px screen (1,184 px) without scrolling sideways: put a second
+  fact under the first (`JobName`, `PlaceLines`) instead of adding a column. Under 640 px Jobs and Clients draw
+  `RowCards` instead of the table.
+- The menu's groups fold (`groupOpen`, `DEFAULT_FOLDED` in `web/lib/menu.ts`); the group holding the current page is
+  always open. A new group must still fit a laptop (`tests/find-and-fit.test.ts`).
+- `web/app/not-found.tsx` and `error.tsx` draw beside the menu. The signed-out layout keeps the menu's provider,
+  because a browser with an expired sign-in reaches a page's loading outline before it is sent to sign in.
+- Design: `docs/superpowers/specs/2026-12-06-find-and-fit-design.md`.

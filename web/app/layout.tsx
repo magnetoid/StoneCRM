@@ -20,11 +20,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const open = (await cookies()).get("sidebar_state")?.value !== "false";
   const user = await getUser();
   const fonts = geist.variable;
-  // Signed out, the only page that renders is /login, which stands alone without the menu.
+  // Signed out, the only page that renders is /login, which stands alone without the menu. A browser
+  // holding an expired sign-in still gets as far as a page's loading outline before it is sent to
+  // sign in, and that outline has the menu's button, so the menu's provider is here too.
   if (!user) {
     return (
       <html lang="en" className={fonts}>
-        <body>{children}</body>
+        <body>
+          <TooltipProvider>
+            <SidebarProvider defaultOpen={false} className="block">{children}</SidebarProvider>
+          </TooltipProvider>
+        </body>
       </html>
     );
   }

@@ -2,7 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { CrmData, Role, Row } from "../../lib/crm/dashboard.ts";
 import { formatDate, installationsPage } from "../../lib/crm/pages.ts";
 import { ClickableRow } from "../clickable-row";
-import { Figures, JobName, SampleShell, TableCard, days, place } from "../sample-shell";
+import { Figures, JobName, SampleShell, TableCard, days, PlaceLines } from "../sample-shell";
 
 export function InstallationsView({ data, today }: { data: CrmData; role: Role; today: string }) {
   const page = installationsPage(data, today);
@@ -44,7 +44,9 @@ function Rows({ title, rows, empty, when, show }: { title: string; rows: Row[]; 
                 <JobName job={r.job} />
                 {r.note && <div className="text-[0.8125rem] text-muted-foreground">{r.note}</div>}
               </TableCell>
-              <TableCell className="text-muted-foreground">{place(r.job)}</TableCell>
+              <TableCell>
+                <PlaceLines job={r.job} />
+              </TableCell>
               <TableCell className="tabular-nums">{show(r)}</TableCell>
             </ClickableRow>
           ))}

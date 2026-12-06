@@ -110,7 +110,7 @@ export function TableCard({
   title: string;
   count?: number;
   description?: string;
-  empty?: string;
+  empty?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -135,6 +135,59 @@ export const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n
 
 /** "Rookwood, Orthodox 6, grave 204". */
 export const place = (job: Job) => `${job.cemetery}, ${job.section}, grave ${job.grave}`;
+
+/** What a searched list says when nothing matches, with a way back to the whole list. */
+export function NoMatch({ what, query, clearHref }: { what: string; query: string; clearHref: string }) {
+  return (
+    <>
+      No {what} match “{query}”.{" "}
+      <Link href={clearHref} scroll={false} className="font-medium text-foreground underline underline-offset-4">
+        Clear the search
+      </Link>
+    </>
+  );
+}
+
+/**
+ * A list's rows as cards, drawn instead of its table where the page is narrower than 640 px (a phone).
+ * Give the table `@max-[640px]:hidden`.
+ */
+export function RowCards({ children }: { children: ReactNode }) {
+  return <ul className="hidden flex-col gap-2 @max-[640px]:flex">{children}</ul>;
+}
+
+/** One row as a card: the whole card opens the row's page. */
+export function RowCard({ href, title, sub, badge, lines, aside }: { href: string; title: string; sub?: string; badge?: ReactNode; lines: ReactNode[]; aside?: ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="flex flex-col gap-1.5 rounded-xl border border-border p-3 text-[0.875rem] outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex items-start justify-between gap-3">
+          <span className="min-w-0">
+            <span className="block font-medium">{title}</span>
+            {sub && <span className="block text-[0.8125rem] text-muted-foreground">{sub}</span>}
+          </span>
+          {badge}
+        </span>
+        {lines.filter(Boolean).map((line, i) => (
+          <span key={i} className="block min-w-0 break-words text-muted-foreground">{line}</span>
+        ))}
+        {aside && <span className="block tabular-nums">{aside}</span>}
+      </Link>
+    </li>
+  );
+}
+
+/** The cemetery over its section and grave, so the column stays narrow. */
+export function PlaceLines({ job }: { job: Job }) {
+  return (
+    <>
+      {job.cemetery}
+      <div className="text-[0.8125rem] text-muted-foreground">
+        {job.section}, grave {job.grave}
+      </div>
+    </>
+  );
+}
 
 /** A link to the job's own page, or to the family's. In a clickable row it underlines as the row is hovered. */
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
