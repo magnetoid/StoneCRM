@@ -17,7 +17,7 @@ export function PageSkeleton({ figures = true }: { figures?: boolean }) {
         <span className="sr-only">Loading</span>
       </PageHeader>
       <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
-        <Skeleton className="h-4 w-full max-w-[36rem]" />
+        <Skeleton className="h-4 w-full max-w-[36rem] bg-foreground/10" />
         {figures && (
           <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (

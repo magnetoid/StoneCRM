@@ -34,7 +34,9 @@ describe("the ground under the cards", () => {
   });
 
   it("keeps grey text readable on it", () => {
-    expect(contrast(lightness("ground"), lightness("muted-foreground"))).toBeGreaterThanOrEqual(4.5);
+    for (const under of ["ground", "muted", "sidebar-accent"]) {
+      expect(contrast(lightness(under), lightness("muted-foreground")), under).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("lies under every page, the menu and the sign-in", () => {
@@ -66,14 +68,19 @@ describe("the page header", () => {
     expect(own.sort()).toEqual(["editor.tsx", "page-header.tsx"]);
   });
 
-  it("doesn't cover the list a dashboard figure scrolls to", () => {
-    const view = read("dashboard/dashboard-view.tsx");
-    expect(view).toContain("scroll-mt-20");
-    expect(view).not.toContain("scroll-mt-4");
+  it("doesn't cover anything a link scrolls to", () => {
+    expect(read("dashboard/dashboard-view.tsx")).toContain("scroll-mt-20");
+    expect(read("containers/container-detail.tsx")).toContain("scroll-mt-20");
+    const short = sources().filter((f) => /scroll-mt-(?!20)/.test(read(f)));
+    expect(short).toEqual([]);
   });
 });
 
 describe("what the pages say", () => {
+  it("draws the loading outline's line on the ground in a grey that shows there", () => {
+    expect(read("page-skeleton.tsx")).toMatch(/<Skeleton className="h-4 w-full max-w-\[36rem\] bg-foreground\/10"/);
+  });
+
   it("draws column headings small and grey", () => {
     const table = readFileSync(new URL("../web/components/ui/table.tsx", import.meta.url), "utf8");
     const head = table.slice(table.indexOf("function TableHead("), table.indexOf("function TableCell("));
