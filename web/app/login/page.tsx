@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getUser()) redirect("/dashboard");
   const { next } = await searchParams;
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-ground px-4 py-10">
       <LoginForm next={typeof next === "string" ? next : ""} />
     </main>
   );

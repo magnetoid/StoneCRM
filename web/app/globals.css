@@ -12,6 +12,9 @@
   color-scheme: light;
   --radius: 0.5rem;
   --background: oklch(1 0 0);
+  /* The page under the cards, and the menu: the faint warm grey of honed stone. Cards stay white, and
+     the grey fills (muted, secondary, accent) are a step darker than the ground so they show on both. */
+  --ground: oklch(0.968 0.003 85);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -19,11 +22,11 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.945 0.003 85);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
+  --muted: oklch(0.945 0.003 85);
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: oklch(0.945 0.003 85);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
@@ -43,11 +46,11 @@
   --series-6: #008a17;
   --series-7: #6a4ce2;
   --series-8: #ec4647;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: var(--ground);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent: oklch(0.935 0.004 85);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
@@ -71,6 +74,7 @@
      softly rounded, not pills, down to its smallest (28 px) controls. */
   --radius-4xl: calc(var(--radius) * 1.5);
   --color-background: var(--background);
+  --color-ground: var(--ground);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);

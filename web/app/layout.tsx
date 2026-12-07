@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SidebarProvider defaultOpen={open}>
             <AppMenu name={user.name} role={user.role} roleLabel={roleLabel} />
             {/* A size container, so the editor's column steps measure the space beside the menu. */}
-            <SidebarInset className="@container min-w-0">{children}</SidebarInset>
+            <SidebarInset className="@container min-w-0 bg-ground">{children}</SidebarInset>
           </SidebarProvider>
         </TooltipProvider>
       </body>

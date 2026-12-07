@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { BarList, ColumnChart } from "../charts";
 import { ClickableRow } from "../clickable-row";
 import { FigureCard } from "../sample-shell";
+import { PageHeader, SampleBadge } from "../page-header";
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
 const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -80,12 +81,12 @@ export function DashboardView({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+      <PageHeader>
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ml-1.5" />
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Dashboard</h1>
         </div>
-        <Badge variant="outline">Sample data</Badge>
+        <SampleBadge />
         {canSwitch && (
           <div className="ml-auto flex items-center gap-2">
             <Label htmlFor="dashboard-role" className="text-muted-foreground">
@@ -100,12 +101,12 @@ export function DashboardView({
             </NativeSelect>
           </div>
         )}
-      </header>
+      </PageHeader>
 
       {/* Keyed by role, so switching "Viewing as" fades the new dashboard in and its figures count again. */}
       <div key={role} className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 animate-in fade-in duration-300 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
-          {label}: what needs your attention today. These are made-up jobs until the job records arrive.
+          {label}: what needs your attention today.
         </p>
 
         {view.glance && <GlanceCard tiles={view.glance} />}
@@ -134,7 +135,7 @@ export function DashboardView({
           <p className="text-[0.875rem] text-muted-foreground">
             <span className="font-medium text-foreground">Nothing waiting:</span>{" "}
             {lists.quiet.map((l) => (
-              <span key={l.id} id={l.id} className="scroll-mt-4">
+              <span key={l.id} id={l.id} className="scroll-mt-20">
                 {l.empty}{" "}
               </span>
             ))}
@@ -192,7 +193,7 @@ function ShowAll({ n, all, onChange }: { n: number; all: boolean; onChange: (all
 function ListCard({ list, onOpen }: { list: List; onOpen: (job: Job) => void }) {
   const [all, setAll] = useState(false);
   return (
-    <Card id={list.id} className="scroll-mt-4">
+    <Card id={list.id} className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {list.title}
@@ -317,7 +318,7 @@ function ContainersCard({
 }) {
   const due = dueColumn(rows);
   return (
-    <Card id={id} className="scroll-mt-4">
+    <Card id={id} className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {title}
@@ -376,7 +377,7 @@ function ContainersCard({
 /** A card with a title and how many rows it holds, like the lists. */
 function CountCard({ id, title, n, description, empty, children }: { id: string; title: string; n: number; description?: string; empty: string; children: ReactNode }) {
   return (
-    <Card id={id} className="scroll-mt-4">
+    <Card id={id} className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           {title}

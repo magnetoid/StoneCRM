@@ -205,3 +205,13 @@
 - A dashboard list shows five rows and "Show all N" (`topRows`, `isCut` in `dashboard.ts`); a list with nothing
   waiting has no card, only its sentence in the "Nothing waiting" line (`quietLists`).
 - Design: `docs/superpowers/specs/2026-12-07-dashboard-glance-design.md`.
+
+## Project notes (added with look and feel)
+- Pages lie on `--ground` (a faint warm grey, also the menu's); cards, the header and the editor's panels are
+  white. The grey fills (`--muted`, `--secondary`, `--accent`) are a step darker than the ground so they show
+  on both. `tests/look-and-feel.test.ts` checks grey text still passes 4.5:1 on the ground.
+- Every page beside the menu draws its header with `PageHeader` (`web/app/page-header.tsx`); it stays at the top
+  as the page scrolls, so a target a link scrolls to needs `scroll-mt-20`. The editor keeps its own header.
+  `SampleBadge` is the one place a page says its records are made up.
+- The mark is `BrandMark` (`web/app/brand-mark.tsx`): in the menu, alone when folded, and on the sign-in.
+- Design: `docs/superpowers/specs/2026-12-07-look-and-feel-design.md`.
