@@ -20,6 +20,7 @@ import { ROLES } from "../../lib/crm/dashboard.ts";
 import type { Result, StaffMember } from "../../lib/auth/users.ts";
 import { ToneBadge } from "../tone";
 import { addPerson, updateActive, updatePassword, updateRole } from "./actions";
+import { PageHeader } from "../page-header";
 
 function RoleOptions() {
   return ROLES.map((r) => (
@@ -44,10 +45,10 @@ export function UsersView({ staff, ownId }: { staff: StaffMember[]; ownId: strin
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center gap-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+      <PageHeader>
         <SidebarTrigger className="-ml-1.5" />
         <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Users</h1>
-      </header>
+      </PageHeader>
 
       <div className="mx-auto flex w-full max-w-[64rem] flex-col gap-5 px-5 py-5 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">

@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { DEFAULT_FOLDED, groupOpen, isCurrent, menuGroupsFor, readFolded, type MenuHref } from "../lib/menu.ts";
 import { JumpToBox, JumpToRow } from "./jump-to";
 import { signOut } from "./sign-out";
+import { BrandMark } from "./brand-mark";
 
 const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
   "/dashboard": LayoutDashboard,
@@ -100,14 +101,9 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
     <>
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-[61px] justify-center border-b border-sidebar-border px-4 group-data-[collapsible=icon]:px-2">
-        <span className="truncate font-heading text-[1.0625rem] font-semibold group-data-[collapsible=icon]:hidden">
-          StoneRM
-        </span>
-        <span
-          className="hidden text-center font-heading text-[0.9375rem] font-semibold group-data-[collapsible=icon]:block"
-          aria-hidden="true"
-        >
-          SC
+        <span className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center">
+          <BrandMark />
+          <span className="truncate font-heading text-[1.0625rem] font-semibold group-data-[collapsible=icon]:hidden">StoneRM</span>
         </span>
       </SidebarHeader>
       {/* Collapsed to icons, shadcn hides what doesn't fit; scroll instead, so short windows reach every page. */}

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { clearHistory, loadHistory, newSessionId, saveHistory, type ChatMessage } from "../../lib/janus/history.ts";
 import { PICTURE_TYPES, checkPicture } from "../../lib/janus/picture.ts";
 import { sendMessage, type Sending } from "../../lib/janus/send.ts";
+import { PageHeader } from "../page-header";
 
 /** A message as shown: this visit's picture is an object URL, which is never stored. */
 type Shown = ChatMessage & { pictureUrl?: string };
@@ -132,7 +133,7 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+      <PageHeader>
         {heading}
         <Button
           type="button"
@@ -144,7 +145,7 @@ export function Chat({ ready, heading }: { ready: boolean; heading: ReactNode })
         >
           New chat
         </Button>
-      </header>
+      </PageHeader>
 
       <div ref={log} role="log" aria-label="Conversation with Janus" aria-busy={replying} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[42rem] flex-col gap-4 px-5 py-6 @max-[760px]:px-4">

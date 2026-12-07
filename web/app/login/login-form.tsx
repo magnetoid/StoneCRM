@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandMark } from "../brand-mark";
 import { signIn, type SignInState } from "./actions";
 
 export function LoginForm({ next }: { next: string }) {
@@ -12,6 +13,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
+        <BrandMark className="mb-1 size-9" />
         <CardTitle className="font-heading text-[1.375rem] font-semibold">StoneRM</CardTitle>
         <CardDescription>Sign in with the email and password the owner gave you.</CardDescription>
       </CardHeader>

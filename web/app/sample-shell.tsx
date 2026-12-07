@@ -12,6 +12,7 @@ import type { Figure } from "../lib/crm/pages.ts";
 import { CountUp } from "./count-up";
 import { FIGURE_ICONS } from "./figure-icons";
 import { CHIP } from "./tone";
+import { PageHeader, SampleBadge } from "./page-header";
 
 export function SampleShell({
   title,
@@ -33,7 +34,7 @@ export function SampleShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+      <PageHeader>
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ml-1.5" />
           {back && (
@@ -47,12 +48,12 @@ export function SampleShell({
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">{title}</h1>
         </div>
         {badges}
-        <Badge variant="outline">Sample data</Badge>
+        <SampleBadge />
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
-      </header>
+      </PageHeader>
       <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 animate-in fade-in duration-300 @max-[760px]:px-4">
         <p className="text-[0.875rem] text-muted-foreground">
-          {intro} These are made-up records until the real ones arrive.
+          {intro}
         </p>
         {children}
       </div>
