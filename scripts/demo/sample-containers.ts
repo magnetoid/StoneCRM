@@ -12,7 +12,7 @@ import { sampleDetail } from "./sample-detail.ts";
 
 const [EASTERN, COASTAL] = FACTORIES;
 /** Days a container spends with customs before it reaches the warehouse, in the sample. */
-const DAYS_WITH_CUSTOMS = 5;
+export const DAYS_WITH_CUSTOMS = 5;
 
 /** What the job is, how many crates and how heavy, from the pieces the family ordered. */
 function product(job: Job): Pick<PlanLine, "product"> & Pick<Load, "crates" | "weightKg"> {

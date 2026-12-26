@@ -101,6 +101,23 @@ describe("the shared sample", () => {
     for (const [family, people] of contacts) expect([...people], family).toHaveLength(1);
   });
 
+  it("a family has one contact, phone and email across its jobs and leads", () => {
+    // The database holds them once, on the client.
+    const seen = new Map<string, Set<string>>();
+    const add = (family: string, contact: string, phone: string, email?: string) => {
+      const own = seen.get(family) ?? new Set<string>();
+      seen.set(family, own.add(`${contact} | ${phone}${email === undefined ? "" : ` | ${email}`}`));
+    };
+    for (const j of data.jobs) add(j.family, j.contact, j.phone, j.email);
+    // A lead has no email of its own.
+    for (const e of sampleEnquiries(TODAY)) {
+      const job = data.jobs.find((j) => j.family === e.family);
+      add(e.family, e.contact, e.phone, job?.email);
+    }
+    expect(data.jobs.length).toBeGreaterThan(new Set(data.jobs.map((j) => j.family)).size);
+    for (const [family, people] of seen) expect([...people], family).toHaveLength(1);
+  });
+
   it("is the same on every load", () => {
     expect(sampleData(TODAY)).toEqual(data);
     expect(sampleEnquiries(TODAY)).toEqual(sampleEnquiries(TODAY));

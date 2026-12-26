@@ -111,6 +111,9 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
   const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
   const code = (days: number, n: number) => `TAN-${ago(days).slice(2).replace(/-/g, "")}-${String(n).padStart(2, "0")}`;
 
+  /** Each family's one phone number: the first job's, kept when the family comes back. */
+  const phones = new Map<string, string>();
+
   /** A job just signed: deposit paid, nothing else done yet. */
   const signed = (
     id: number,
@@ -123,11 +126,13 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
   ): Job => {
     const since = ago(days);
     const priceCents = dollars * 100;
+    const phone = phones.get(family) ?? fictionPhone("02", id);
+    phones.set(family, phone);
     const job: Job = {
       id: `job-${String(id).padStart(3, "0")}`,
       family,
       contact,
-      phone: fictionPhone("02", id),
+      phone,
       clientId: clientSlug(family),
       email: sampleEmail(contact),
       cemetery,
