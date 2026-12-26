@@ -95,6 +95,21 @@ describe("loading the practice records", () => {
     }
   });
 
+  it("leaves a cancelled or completed job out of the jobs waiting for a container", async () => {
+    const [first] = (await loadContainerPlans(db)).waiting;
+    const number = numberOf("J", first.jobId)!;
+    for (const stage of ["cancelled", "completed"] as const) {
+      await db.update(s.job).set({ stage }).where(eq(s.job.number, number));
+      try {
+        const ids = (await loadContainerPlans(db)).waiting.map((w) => w.jobId);
+        expect(ids).toHaveLength(sampleContainerPlans(sampleData(TODAY), TODAY).waiting.length - 1);
+        expect(ids).not.toContain(first.jobId);
+      } finally {
+        await db.update(s.job).set({ stage: "active" }).where(eq(s.job.number, number));
+      }
+    }
+  });
+
   it("leaves out a lead that has been won or lost", async () => {
     await db.update(s.lead).set({ standing: "lost" }).where(eq(s.lead.number, 1));
     try {
@@ -104,6 +119,37 @@ describe("loading the practice records", () => {
     } finally {
       await db.update(s.lead).set({ standing: "new" }).where(eq(s.lead.number, 1));
     }
+  });
+});
+
+describe("choosing what a lead carries", () => {
+  it("takes the soonest coming appointment and the latest pending proposal, and skips won and lost leads", async () => {
+    const db = await testDb();
+    const [{ id: clientId }] = await db
+      .insert(s.client)
+      .values({ family: "Invented", contact: "Ana Invented", phone: "02 5550 0001" })
+      .returning({ id: s.client.id });
+    const standings = ["appointment", "proposal", "won", "lost"] as const;
+    const leads = await db
+      .insert(s.lead)
+      .values(standings.map((standing) => ({ clientId, standing, source: "Website" as const, cameIn: "2026-11-01" })))
+      .returning({ id: s.lead.id });
+    const [visiting, offered] = leads.map((l) => l.id);
+
+    // The done and cancelled ones are sooner than either coming one, and the later coming one is written first.
+    const visit = (day: string, state: "coming" | "done" | "cancelled") =>
+      ({ leadId: visiting, day, state, time: "10:00", kind: "Yard visit" as const });
+    await db
+      .insert(s.appointment)
+      .values([visit("2026-12-02", "done"), visit("2026-12-03", "cancelled"), visit("2026-12-20", "coming"), visit("2026-12-10", "coming")]);
+    // The declined one is newer than either pending one, and the older pending one is written first.
+    const offer = (sent: string, state: "pending" | "declined") => ({ leadId: offered, sent, state, what: `Sent ${sent}`, amountCents: 100 });
+    await db.insert(s.proposal).values([offer("2026-11-05", "pending"), offer("2026-11-12", "pending"), offer("2026-11-20", "declined")]);
+
+    const loaded = await loadLeads(db);
+    expect(loaded.map((l) => l.standing)).toStrictEqual(["appointment", "proposal"]);
+    expect(loaded[0].appointment).toStrictEqual({ date: "2026-12-10", time: "10:00", kind: "Yard visit" });
+    expect(loaded[1].proposal).toStrictEqual({ what: "Sent 2026-11-12", sent: "2026-11-12", amountCents: 100 });
   });
 });
 

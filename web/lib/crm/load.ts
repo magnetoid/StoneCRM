@@ -154,7 +154,7 @@ export async function loadContainerPlans(db: Database): Promise<ContainerPlans> 
   const [containerRows, lineRows, changeRows, factoryName] = await Promise.all([
     db.select().from(container).orderBy(asc(container.number)),
     db
-      .select({ line: loadLine, number: job.number, orderCode: job.orderCode })
+      .select({ line: loadLine, number: job.number, orderCode: job.orderCode, stage: job.stage })
       .from(loadLine)
       .innerJoin(job, eq(loadLine.jobId, job.id))
       .orderBy(asc(job.number)),
@@ -197,7 +197,10 @@ export async function loadContainerPlans(db: Database): Promise<ContainerPlans> 
             },
           ],
     ),
-    waiting: lineRows.filter((r) => r.line.containerId === null).map((r) => ({ ...planLine(r), factory: factoryName(r.line.factoryId) })),
+    // A job that is cancelled or completed waits for nothing.
+    waiting: lineRows
+      .filter((r) => r.line.containerId === null && r.stage !== "cancelled" && r.stage !== "completed")
+      .map((r) => ({ ...planLine(r), factory: factoryName(r.line.factoryId) })),
   };
 }
 
