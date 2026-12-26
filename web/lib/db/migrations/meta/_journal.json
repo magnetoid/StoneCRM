@@ -8,6 +8,13 @@
       "when": 1796051653369,
       "tag": "0000_high_shape",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798256260211,
+      "tag": "0001_curvy_magik",
+      "breakpoints": true
     }
   ]
 }
