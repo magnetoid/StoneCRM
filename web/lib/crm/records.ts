@@ -50,7 +50,7 @@ export type Supplier = {
   onOrder: number;
 };
 
-export type Note = { date: string; by: "Office" | "Drafter" | "Site" | "Production"; text: string };
+export type Note = { date: string; by: "Owner" | "Office" | "Drafter" | "Site" | "Production"; text: string };
 
 /** What a job record holds beyond its tracks: who the grave is for, the stone and pieces, staff notes. */
 export type JobDetail = {
