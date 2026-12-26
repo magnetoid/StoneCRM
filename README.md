@@ -1,6 +1,6 @@
 # StoneRM
 
-StoneRM is Metropolis Monuments' CRM and monument design app (this repository is `monu-ment`).
+StoneRM is Metropolis Monuments' CRM and monument design app (the repository is `StoneCRM` on GitHub).
 A written brief becomes a spec (JSON), and the spec becomes a SketchUp model that matches the
 drawing to the millimetre.
 
@@ -17,6 +17,10 @@ which runs the initial test as six sessions. `CLAUDE.md` holds the rules for the
 | 4 | SketchUp builder: full monument | not started (needs SketchUp Pro) |
 | 5 | Picture and brief to spec | done (live test passed via `claude -p`; API path not run yet, no key) |
 | 6 | Preview page | page done: edits redraw and re-check; Build writes to `queue/`. The SketchUp watcher waits for sessions 3 and 4 |
+
+Beside the kit's sessions, the CRM pages now read the app's database (real records, step 1: tables and
+reading; design: `docs/superpowers/specs/2026-12-26-real-records-design.md`). Nothing can be changed
+from those pages yet; that is what the next steps add.
 
 ## Layout
 
@@ -35,20 +39,24 @@ spec/
 scripts/
   spec-from-brief.ts     brief (and picture) to spec: one Claude request, then the checks
   spec-prompt.md         the instructions the model gets
-  demo/                  the invented sample (jobs, containers, enquiries, stock, suppliers) the pages still draw
+  db-migrate.ts          runs the committed migrations (npm run db:migrate)
+  db-demo.ts             fills the database with the practice records, or clears it (npm run db:demo)
+  db-seed.ts             this Mac's test accounts and practice records (npm run db:seed)
+  demo/                  the invented records (sample*.ts) and fill.ts, which writes them into the tables;
+                         nothing under web/ imports them
 rules/                   cemetery rules as data, with their own JSON Schema
 library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
 web/                     Next.js app (session 6 onward), with a menu down the left on every page
   app/                   the editor (/), its 3D view (three.js) and Build action, the app menu
-  app/dashboard/         the start dashboard (/dashboard), one per role, on made-up sample jobs for now
+  app/dashboard/         the start dashboard (/dashboard), one per role
   app/login/             the sign-in page (/login), the only page shown without a session
   app/users/             the owner's page for staff accounts (/users)
   app/api/auth/          the sign-in API (better-auth); app/api/health/ answers "ok" for Coolify
   proxy.ts               sends a visitor without a session cookie to /login (the API answers 401)
   app/library/           the Library page (/library), a placeholder for the finished jobs
   app/jobs/ … app/reports/ the business pages (Jobs, Clients, Installations, Designs, Payments, Permits,
-                         Cemeteries, Containers, Stock, Suppliers, Reports): read-only sample data for now
+                         Cemeteries, Containers, Stock, Suppliers, Reports): read the database, change nothing yet
   app/sample-shell.tsx   the header, figures and table cards those pages share
   app/janus/             the Janus chat page (/janus)
   app/api/janus/chat/    the route the chat page posts to; it passes messages to the app's Janus
@@ -56,10 +64,13 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   hooks/                 shadcn's phone-width hook, used by the menu
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
-  lib/crm/               the dashboard rules for each role, the records' types, each business
-                         page's rows (pages.ts), the six design steps
+  lib/crm/               the dashboard rules for each role, each business page's rows (pages.ts),
+                         the six design steps; load.ts reads the database into the pages' shapes,
+                         records.ts holds those shapes, ids.ts the J-, C-, L-, S- and F- ids
   lib/auth/              logins and roles: who may use what, the page and route guard, the Users logic
-  lib/db/                the database tables (Drizzle), the committed migrations, the local test accounts
+  lib/db/                the database tables (Drizzle): sign-in in auth-schema.ts, the CRM's records in
+                         crm-schema.ts, both exported by schema.ts; the committed migrations, the local
+                         test accounts
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce
   stand-in-janus.ts      a fake Janus for tests and browser checks (never the real one)
 components.json          shadcn/ui config (at the root, where package.json is)
@@ -83,6 +94,8 @@ npm run web
 npm run web:build
 npm run db:migrate
 npm run db:seed
+npm run db:demo
+npm run db:demo -- --clear
 npm run user:create -- --role owner <email>
 ```
 
@@ -120,13 +133,14 @@ npm run db:seed
 ```
 
 `db:seed` makes one test account per role (`owner@monument.test`, `office@monument.test`, and so on; the
-password is `SEED_PASSWORD` in `web/lib/db/local.ts`). It refuses any database but this Mac's.
+password is `SEED_PASSWORD` in `web/lib/db/local.ts`), and fills in the practice records when the database
+has no jobs. It refuses any database but this Mac's.
 
 **Going live.** Coolify deploys main, so the login branch goes to main only after these exist in Coolify:
 
 1. A Postgres database for the app.
 2. The settings in `.env.example`: `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and
-   `BETTER_AUTH_URL` (`https://monu.aispona.com`).
+   `BETTER_AUTH_URL` (`https://stonecrm.aispona.com`).
 3. If the app has a health check, its path set to `/api/health`.
 
 The container runs the migrations each time it starts. After the first deploy, open Coolify's terminal for
@@ -137,6 +151,20 @@ npm run user:create -- --role owner <email>
 ```
 
 The owner then adds everyone else on `/users`.
+
+## Practice records
+
+The app comes with invented records to try it on: clients, leads, jobs with their payments and notes,
+containers, stock and suppliers, with history, all dated from the day they are filled in. No real client
+is in them.
+
+- **After a deploy every CRM page is empty** until you run `npm run db:demo` in Coolify's terminal for
+  the app.
+- `npm run db:demo` fills the database. It refuses a database that already has jobs.
+- `npm run db:demo -- --clear` removes **every** record and all history, not only the practice ones, and
+  keeps only the accounts. It asks you to type `clear` first. There is no undo.
+
+On the dev Mac, `npm run db:seed` runs the same fill.
 
 ## Janus chat
 

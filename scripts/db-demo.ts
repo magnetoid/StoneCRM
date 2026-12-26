@@ -34,7 +34,7 @@ async function main(argv: string[]): Promise<number> {
   }
   try {
     if (clear) {
-      if (!confirmsClear(await ask("Type clear to remove every practice record: "))) {
+      if (!confirmsClear(await ask("Type clear to remove every record and all history (accounts are kept): "))) {
         console.error("Nothing was removed.");
         return 1;
       }

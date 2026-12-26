@@ -1,5 +1,5 @@
-// The records behind the CRM's pages beside the jobs and containers (dashboard.ts): what the database
-// supplies, and what the invented sample (scripts/demo/) stands in with. Types only.
+// The records behind the CRM's pages beside the jobs and containers (dashboard.ts): the shapes the loaders
+// (load.ts) return and the practice sample (scripts/demo/) fills. Types only.
 
 export type LeadSource = "Marketing visit" | "Referral" | "Website" | "Walk-in" | "Funeral director";
 export type Appointment = { date: string; time: string; kind: "Yard visit" | "Home visit" | "Concept review" };

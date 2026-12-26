@@ -5,7 +5,7 @@ import { formatDate, jobStep } from "../web/lib/crm/pages.ts";
 import { clientSlug, givenNamesOf, sampleData, sampleStock } from "../scripts/demo/sample.ts";
 import { sampleDetail } from "../scripts/demo/sample-detail.ts";
 
-// One job, and one family, in full: what /jobs/<id> and /clients/<family> draw.
+// One job, and one family, in full: what /jobs/<id> and /clients/<id> draw.
 const TODAY = "2026-12-01";
 const data = sampleData(TODAY);
 const stock = sampleStock();

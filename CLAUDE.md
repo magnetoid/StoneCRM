@@ -84,17 +84,16 @@
   Add a page to `MENU_ITEMS` in `web/lib/menu.ts` only once it exists; `tests/menu.test.ts` checks.
   The menu has five groups: Work, Design, Office, Production, Team.
 - The business pages (Jobs, Clients, Installations, Designs, Payments, Permits, Cemeteries, Containers,
-  Stock, Suppliers, Reports) draw read-only tables of invented sample data (`web/lib/crm/sample.ts`,
-  rows worked out in `web/lib/crm/pages.ts`), like the dashboard. Each page passes jobs through
+  Stock, Suppliers, Reports) draw read-only tables of the database's records (rows worked out in
+  `web/lib/crm/pages.ts`), like the dashboard. Each page passes jobs through
   `dataFor(role, …)`; `tests/sample-pages.test.ts` checks no money reaches drafter, site or production.
-  Stock and Suppliers carry no prices. Sample phone numbers are the ones ACMA keeps for fiction
+  Stock and Suppliers carry no prices. Practice phone numbers are the ones ACMA keeps for fiction
   ((02) or (03) 5550 xxxx), and each family name is one family (`tests/sample-data.test.ts`).
-  The Editor is not part of this. Real records replace the sample
-  page by page; each page's use in `web/lib/auth/roles.ts` stays.
-- Every job name opens `/jobs/<id>`, every family on Clients opens `/clients/<family in lower case>`
+  The Editor is not part of this.
+- Every job name opens `/jobs/<id>`, every family on Clients opens `/clients/<client id>`
   (rows in `web/lib/crm/job-page.ts`), and `/jobs/new` is a form that checks and saves nothing (use
-  `new-job`: owner and office). What a sample job lacks (who the grave is for, stone, pieces, notes) comes
-  from `web/lib/crm/sample-detail.ts`, worked out from the job itself. Notes never mention money; staff
+  `new-job`: owner and office). Who the grave is for, the stone, pieces and notes come from `loadJobDetail`;
+  the practice records' values are made up in `scripts/demo/sample-detail.ts`. Notes never mention money; staff
   appear by role, not by name (`tests/job-page.test.ts`, `tests/job-routes.test.ts`).
 - The menu's inset is a size container: page layouts use container queries (`@container`, `@max-[…]:`),
   not media queries, so they measure the space beside the menu.
@@ -106,14 +105,13 @@
 ## Project notes (added with the dashboards)
 - `/dashboard` shows each role's start page: Owner, Office, Drafter, Site and installation,
   Production and ordering. The rules are in `web/lib/crm/dashboard.ts`. The role comes from the
-  signed-in account; only the owner can switch with "Viewing as". The jobs are still sample data:
-  the database holds only accounts and sessions so far.
+  signed-in account; only the owner can switch with "Viewing as". The records come from the database.
 - Every role's dashboard has four headline numbers. The office's also shows enquiries, the site's a
   two-week planner (installations and booked site visits, `measurement.booked`), production's
   containers at sea with a due date and low stock. The page passes enquiries only to owner and office,
   and stock only to owner and production (`tests/dashboard-page.test.ts`).
-- The jobs in `web/lib/crm/sample.ts` are invented. Never copy real clients from the company's
-  files into the repo, tests, seeds or sample data, even now that the site needs a sign-in.
+- The practice records in `scripts/demo/` are invented. Never copy real clients from the company's
+  files into the repo, tests, seeds or practice records, even now that the site needs a sign-in.
 - Drafter, site and production never see prices or payments, on screen or in what the page sends: pages
   pass jobs through `dataFor(role, data)` (`tests/crm-dashboard.test.ts`, `tests/dashboard-page.test.ts`).
 
@@ -138,9 +136,9 @@
 - Nothing may connect to the database or read `BETTER_AUTH_SECRET` when a module is imported: the Docker
   build runs `npm test` and `next build` with neither. Use `getDb()` and `getAuth()`.
 - Tests use PGlite (`tests/helpers/test-db.ts`), never the Mac's Postgres or the server's.
-- A schema change: edit `web/lib/db/schema.ts`, run `npm run db:generate`, commit the new migration.
-- `npm run db:seed` makes invented `@monument.test` accounts on this Mac only. No real staff or client
-  data in seeds or tests.
+- A schema change: edit `web/lib/db/crm-schema.ts` (or `auth-schema.ts`), run `npm run db:generate`, commit the new migration.
+- `npm run db:seed` makes invented `@monument.test` accounts on this Mac only, and fills in the practice
+  records when there are no jobs. No real staff or client data in seeds, tests or practice records.
 
 ## Project notes (added with the Phase 1 line)
 - The client's Phase 1 line runs lead → appointment → proposal → design → manufacturer → container →
@@ -155,10 +153,10 @@
   Manufacturing shows no prices.
 - A container's `customs` status sits between shipped and arrived. A customs container's jobs are not
   in the warehouse and not ready to install.
-- Still sample data and views only: no tables, saving or routes for leads, proposals or the factories.
+- Views only so far: leads, proposals and the factories have tables, but no saving or routes of their own.
 - The owner's and office's dashboards open with the client's strip (`glance` in `dashboard.ts`): the sales
-  funnel (website visits, leads, appointments, accepted over 30 days; proposals out now), then production now
-  and installs this week. Website visits are an invented sample count (`sampleWebsiteVisits`).
+  funnel (leads, appointments, accepted over 30 days; proposals out now), then production now
+  and installs this week. Website visits have no source yet, so the strip doesn't show them.
 - Each role's dashboard has two charts (`web/lib/crm/dashboard-charts.ts`, drawn by `web/app/charts.tsx` in
   plain HTML): one series each, in the theme's chart grey, columns for months and bars for parts of a whole.
   Only owner and office get a money chart (`tests/dashboard-charts.test.ts`).
@@ -170,16 +168,17 @@
   forwards there (designs: `docs/superpowers/specs/2026-12-05-container-management-design.md`,
   `docs/superpowers/specs/2026-12-06-container-manager-design.md`).
   The rules are in `web/lib/crm/containers.ts`; each container's plan (factory, loading day, crates and weights,
-  China's confirmed figures, the changes with the factory) is invented in `web/lib/crm/sample-containers.ts`.
+  China's confirmed figures, the changes with the factory) is read by `loadContainerPlans`; the practice
+  records' plans are made up in `scripts/demo/sample-containers.ts`.
 - A container's plan sits beside `Container`, not in it: the line, dashboards and charts read `Container` unchanged.
   The board's column must agree with the line and `containersPage` (`tests/containers.test.ts`).
 - Planned vs confirmed: every figure China changed has an update from the factory naming the job's order code, and
   none without. The factory knows jobs by order code only: changes never name a family.
-- Read-only: requests and replies are part of the sample. No buttons that look like they send.
+- Read-only: requests and replies are only read from the database. No buttons that look like they send.
 - Each job in a load plan has a colour (`--series-1` to `--series-8`, the dataviz reference palette in its order;
   `web/app/containers/series.ts`), the same as the square beside it in the jobs table. They say which job only:
   nothing else uses them, and they never stand for good, warn or bad.
-- The sample puts at most seven jobs in a container and none over the 24,000 kg limit (`tests/containers.test.ts`).
+- The practice records put at most seven jobs in a container and none over the 24,000 kg limit (`tests/containers.test.ts`).
 
 ## Project notes (added with find and fit)
 - Search: Jobs and Clients carry it in the address (`?q=`, cleaned by `cleanQuery`), and the server narrows the rows
@@ -212,6 +211,20 @@
   on both. `tests/look-and-feel.test.ts` checks grey text still passes 4.5:1 on the ground.
 - Every page beside the menu draws its header with `PageHeader` (`web/app/page-header.tsx`); it stays at the top
   as the page scrolls, so a target a link scrolls to needs `scroll-mt-20`. The editor keeps its own header.
-  `SampleBadge` is the one place a page says its records are made up.
 - The mark is `BrandMark` (`web/app/brand-mark.tsx`): in the menu, alone when folded, and on the sign-in.
 - Design: `docs/superpowers/specs/2026-12-07-look-and-feel-design.md`.
+
+## Project notes (added with real records, step 1)
+- The CRM's records are in Postgres (`web/lib/db/crm-schema.ts`). Pages and the search route read them
+  through the loaders in `web/lib/crm/load.ts` (`loadCrm`, `loadLeads`, `loadContainerPlans`, `loadStock`,
+  `loadSuppliers`, `loadJobDetail`), then pass jobs through `dataFor` and leads through `enquiriesFor`.
+  Loaders work nothing out: a stage, balance or count is the rules' work, never stored.
+- The ids people read and addresses carry are a letter and the record's running number (`web/lib/crm/ids.ts`):
+  `J-0001` job, `C-` client, `L-` lead, `S-` stock item, `F-` factory or other supplier.
+- The invented sample lives in `scripts/demo/`, and no file under `web/` imports it
+  (`tests/no-sample-in-app.test.ts`). `scripts/demo/fill.ts` writes it into the tables (`fillDemo`) and
+  clears them (`clearDemo`). A new table joins `clearDemo`'s list.
+- `npm run db:demo` fills a database that has no jobs; `-- --clear` removes every record and all history
+  and keeps the accounts. A deployed app is empty until someone runs `db:demo` there.
+- Pages no longer say their records are a sample. Nothing saves yet; saving comes in the next steps
+  (design: `docs/superpowers/specs/2026-12-26-real-records-design.md`).

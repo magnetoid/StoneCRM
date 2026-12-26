@@ -1,4 +1,4 @@
-// One job, and one family, in full: the rows behind /jobs/<id> and /clients/<family>. The jobs reach
+// One job, and one family, in full: the rows behind /jobs/<id> and /clients/<id>. The jobs reach
 // here through dataFor(role, …), so for roles without money every price and payment is 0.
 
 import { balance, type Container, type CrmData, type Job } from "./dashboard.ts";
