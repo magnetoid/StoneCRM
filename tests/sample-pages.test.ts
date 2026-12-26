@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { AppUser } from "../web/lib/auth/guard.ts";
 import { can } from "../web/lib/auth/roles.ts";
 import { ROLES, seesMoney, type Role } from "../web/lib/crm/dashboard.ts";
+import { demoDb } from "./helpers/demo-db.ts";
+import { MENU_PAGES as PAGES, openPage } from "./helpers/pages.ts";
+import { todayInSydney } from "../web/lib/crm/today.ts";
 
-// The menu's pages, filled with the shared sample. Like the dashboard's test, this looks at what each
+// The menu's pages, filled with the practice records. Like the dashboard's test, this looks at what each
 // page hands its view: whatever a page passes on could reach the browser, drawn or not.
 const root = fileURLToPath(new URL("..", import.meta.url));
 
+vi.mock("../web/lib/db/index.ts", async (original) => ({ ...(await original<object>()), getDb: vi.fn() }));
 vi.mock("../web/lib/auth/guard.ts", () => ({ requirePage: vi.fn() }));
 vi.mock("../web/app/jobs/jobs-view", () => ({ JobsView: () => null }));
 vi.mock("../web/app/clients/clients-view", () => ({ ClientsView: () => null }));
@@ -26,33 +29,13 @@ vi.mock("../web/app/proposals/proposals-view", () => ({ ProposalsView: () => nul
 vi.mock("../web/app/manufacturing/manufacturing-view", () => ({ ManufacturingView: () => null }));
 
 const { requirePage } = await import("../web/lib/auth/guard.ts");
-
-const PAGES = [
-  ["jobs", "JobsView"],
-  ["clients", "ClientsView"],
-  ["installations", "InstallationsView"],
-  ["designs", "DesignsView"],
-  ["payments", "PaymentsView"],
-  ["permits", "PermitsView"],
-  ["cemeteries", "CemeteriesView"],
-  ["containers", "ContainersView"],
-  ["stock", "StockView"],
-  ["suppliers", "SuppliersView"],
-  ["reports", "ReportsView"],
-  ["leads", "LeadsView"],
-  ["proposals", "ProposalsView"],
-  ["manufacturing", "ManufacturingView"],
-] as const;
+const { getDb } = await import("../web/lib/db/index.ts");
+// The practice records, filled once for this file.
+const db = await demoDb(todayInSydney());
+vi.mocked(getDb).mockReturnValue(db as unknown as ReturnType<typeof getDb>);
 
 /** What the page at web/app/<slug> hands its view when `role` opens it. */
-async function sentTo(slug: string, role: Role): Promise<Record<string, unknown>> {
-  const user: AppUser = { id: "u1", name: "Test", email: "t@monument.test", role };
-  vi.mocked(requirePage).mockResolvedValue(user);
-  // Imported by a path the root type check doesn't follow: pages are type-checked with web/tsconfig.json.
-  const path = `../web/app/${slug}/page.tsx`;
-  const { default: Page } = (await import(path)) as { default: () => Promise<{ props: Record<string, unknown> }> };
-  return (await Page()).props;
-}
+const sentTo = async (slug: string, role: Role) => (await openPage(slug, role)).props;
 
 beforeEach(() => vi.mocked(requirePage).mockReset());
 

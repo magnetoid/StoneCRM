@@ -1,7 +1,7 @@
 // The chosen container, under the board on the Containers page, as in the client's mockup: what stage it
 // is at, its load against the weight limit, the jobs in it with what China confirmed against what we
-// planned, the jobs that could still join, and the changes with the factory. Read-only: the requests and
-// replies are part of the sample.
+// planned, the jobs that could still join, and the changes with the factory. Read-only: nothing here sends
+// a request or a reply.
 
 import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";

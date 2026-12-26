@@ -43,7 +43,7 @@ import { cn } from "@/lib/utils";
 import { BarList, ColumnChart } from "../charts";
 import { ClickableRow } from "../clickable-row";
 import { FigureCard } from "../sample-shell";
-import { PageHeader, SampleBadge } from "../page-header";
+import { PageHeader } from "../page-header";
 
 const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
 const words = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -86,7 +86,6 @@ export function DashboardView({
           <SidebarTrigger className="-ml-1.5" />
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Dashboard</h1>
         </div>
-        <SampleBadge />
         {canSwitch && (
           <div className="ml-auto flex items-center gap-2">
             <Label htmlFor="dashboard-role" className="text-muted-foreground">

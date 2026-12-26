@@ -73,8 +73,8 @@ export function ContainersView({
         </Table>
       </TableCard>
       <p className="text-[0.8125rem] text-muted-foreground">
-        Shown as of {formatDate(today)}. In the real system the factory would answer requests in its own portal; here its replies are part of
-        the sample.
+        Shown as of {formatDate(today)}. The factory has no portal yet: its replies are kept here with each
+        container.
       </p>
     </SampleShell>
   );

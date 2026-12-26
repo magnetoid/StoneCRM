@@ -4,27 +4,29 @@ import { requirePage } from "../../../lib/auth/guard.ts";
 import { can } from "../../../lib/auth/roles.ts";
 import { dataFor } from "../../../lib/crm/dashboard.ts";
 import { jobPage } from "../../../lib/crm/job-page.ts";
-import { sampleData, sampleStock } from "../../../../scripts/demo/sample.ts";
-import { sampleDetail } from "../../../../scripts/demo/sample-detail.ts";
+import { loadCrm, loadJobDetail } from "../../../lib/crm/load.ts";
+import { getDb } from "../../../lib/db/index.ts";
 import { todayInSydney } from "../../../lib/crm/today.ts";
 import { JobView } from "./job-view";
 
 export const metadata: Metadata = { title: "Job" };
 
-// The sample is counted back from today in Sydney, so it always looks current.
+// Read from the database on every request; days are counted from today in Sydney.
 export const dynamic = "force-dynamic";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePage("jobs");
   const { id } = await params;
   const today = todayInSydney();
-  // No database yet: a made-up job, with no money for roles that don't see it.
-  const page = jobPage(dataFor(user.role, sampleData(today)), id, today);
-  if (!page) notFound();
+  const db = getDb();
+  const [crm, detail] = await Promise.all([loadCrm(db), loadJobDetail(db, id)]);
+  // No money (prices or payments) for roles that don't see it.
+  const page = jobPage(dataFor(user.role, crm), id, today);
+  if (!page || !detail) notFound();
   return (
     <JobView
       page={page}
-      detail={sampleDetail(page.job, sampleStock())}
+      detail={detail}
       role={user.role}
       today={today}
       clientHref={can(user.role, "clients") ? `/clients/${page.job.clientId}` : undefined}

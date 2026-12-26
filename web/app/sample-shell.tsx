@@ -1,4 +1,4 @@
-// The frame every sample-data page shares: the header (menu button, title, "Sample data"), a line on
+// The frame the business pages share: the header (menu button and title), a line on
 // what the page is for, figures and table cards. Server components: the pages draw static tables.
 
 import Link from "next/link";
@@ -12,7 +12,7 @@ import type { Figure } from "../lib/crm/pages.ts";
 import { CountUp } from "./count-up";
 import { FIGURE_ICONS } from "./figure-icons";
 import { CHIP } from "./tone";
-import { PageHeader, SampleBadge } from "./page-header";
+import { PageHeader } from "./page-header";
 
 export function SampleShell({
   title,
@@ -26,7 +26,7 @@ export function SampleShell({
   intro: string;
   /** The list this page was opened from. */
   back?: { href: string; label: string };
-  /** Shown beside the title, before "Sample data". */
+  /** Shown beside the title. */
   badges?: ReactNode;
   /** Buttons at the right of the header. */
   actions?: ReactNode;
@@ -48,7 +48,6 @@ export function SampleShell({
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">{title}</h1>
         </div>
         {badges}
-        <SampleBadge />
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </PageHeader>
       <div className="mx-auto flex w-full max-w-[84rem] flex-col gap-5 px-5 py-5 animate-in fade-in duration-300 @max-[760px]:px-4">

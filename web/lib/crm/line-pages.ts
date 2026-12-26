@@ -1,5 +1,5 @@
 // What the Leads, Proposals and Manufacturing pages show: the client's Phase 1 stages that had no page
-// (docs/superpowers/specs/2026-12-04-phase1-line-design.md). Sample data only, like the other pages.
+// (docs/superpowers/specs/2026-12-04-phase1-line-design.md).
 
 import { daysBetween, money, type CrmData, type Job, type Making } from "./dashboard.ts";
 import type { Figure } from "./pages.ts";

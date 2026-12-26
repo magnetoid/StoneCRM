@@ -1,5 +1,5 @@
 // The CRM's start dashboards: what each role needs to act on, worked out from the jobs.
-// No database yet: the page passes sample jobs (scripts/demo/sample.ts). Dates are "YYYY-MM-DD".
+// The page passes the jobs as the database holds them (load.ts). Dates are "YYYY-MM-DD".
 
 import { designDone, lineCounts, type LineStage } from "./line.ts";
 import type { Enquiry, StockItem } from "./records.ts";

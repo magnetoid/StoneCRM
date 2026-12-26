@@ -11,7 +11,7 @@ export type Use =
   | "build"
   | "users"
   | "switch-role"
-  // The business pages beside the dashboard: sample data (scripts/demo/sample.ts) until the CRM has records.
+  // The business pages beside the dashboard: read from the database (lib/crm/load.ts).
   | "jobs"
   | "new-job"
   | "clients"

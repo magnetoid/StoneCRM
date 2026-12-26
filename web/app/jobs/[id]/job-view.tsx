@@ -96,7 +96,7 @@ export function JobView({
                   <Button size="sm" disabled>
                     Add note
                   </Button>
-                  <span className="text-[0.8125rem] text-muted-foreground">Notes are saved once the CRM has its database.</span>
+                  <span className="text-[0.8125rem] text-muted-foreground">Notes can be written from the next step.</span>
                 </div>
               </div>
               <ul className="flex flex-col gap-3 text-[0.875rem]">

@@ -1,5 +1,5 @@
 // The new-job form's fields and the checks it makes before (one day) saving. Nothing saves yet: the
-// form shows these problems, or says that a sample doesn't keep what was typed.
+// form shows these problems, or says that nothing was saved.
 
 export type NewJob = {
   family: string;

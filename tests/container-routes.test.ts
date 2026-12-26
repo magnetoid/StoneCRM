@@ -6,12 +6,14 @@ import { can } from "../web/lib/auth/roles.ts";
 import { ROLES, type Role } from "../web/lib/crm/dashboard.ts";
 import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
+import { asStored, demoDb } from "./helpers/demo-db.ts";
 
 // The Containers page (the board and the chosen container), the old address per container, and the job
 // page's link to its container. Like the other route tests, this looks at what each page hands its view:
 // whatever it passes could reach the browser.
 const root = fileURLToPath(new URL("..", import.meta.url));
 
+vi.mock("../web/lib/db/index.ts", async (original) => ({ ...(await original<object>()), getDb: vi.fn() }));
 vi.mock("../web/lib/auth/guard.ts", () => ({ requirePage: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -25,6 +27,10 @@ vi.mock("../web/app/containers/containers-view", () => ({ ContainersView: () => 
 vi.mock("../web/app/jobs/[id]/job-view", () => ({ JobView: () => null }));
 
 const { requirePage } = await import("../web/lib/auth/guard.ts");
+const { getDb } = await import("../web/lib/db/index.ts");
+// The practice records, filled once for this file.
+const db = await demoDb(todayInSydney());
+vi.mocked(getDb).mockReturnValue(db as unknown as ReturnType<typeof getDb>);
 
 type Search = Record<string, string | string[]>;
 type Page = (props: { params: Promise<Record<string, string>>; searchParams: Promise<Search> }) => Promise<{ props: Record<string, unknown> }>;
@@ -40,7 +46,7 @@ async function sentTo(path: string, role: Role, params: Record<string, string> =
 type Chosen = { container: { number: number }; column: string | null; lines: { jobId: string }[] } | null;
 const chosen = async (search: Search, role: Role = "production") => (await sentTo("containers", role, {}, search)).chosen as Chosen;
 
-const data = sampleData(todayInSydney());
+const data = asStored(sampleData(todayInSydney()));
 const inContainer = data.jobs.find((j) => j.container === 30)!;
 
 beforeEach(() => vi.mocked(requirePage).mockReset());

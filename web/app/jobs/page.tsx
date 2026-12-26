@@ -3,13 +3,14 @@ import { requirePage } from "../../lib/auth/guard.ts";
 import { dataFor } from "../../lib/crm/dashboard.ts";
 import { cleanQuery } from "../../lib/crm/match.ts";
 import { isJobFilter } from "../../lib/crm/pages.ts";
-import { sampleData } from "../../../scripts/demo/sample.ts";
+import { loadCrm } from "../../lib/crm/load.ts";
+import { getDb } from "../../lib/db/index.ts";
 import { todayInSydney } from "../../lib/crm/today.ts";
 import { JobsView } from "./jobs-view";
 
 export const metadata: Metadata = { title: "Jobs" };
 
-// The sample is counted back from today in Sydney, so it always looks current.
+// Read from the database on every request; days are counted from today in Sydney.
 export const dynamic = "force-dynamic";
 
 export default async function JobsPage(props: { searchParams: Promise<{ stage?: string | string[]; q?: string | string[] }> }) {
@@ -18,7 +19,8 @@ export default async function JobsPage(props: { searchParams: Promise<{ stage?: 
   // `/jobs?stage=customs` narrows the list to one stage of the line; anything else shows every job.
   // Tests open the page with no props at all, so read them defensively.
   const { stage, q } = (await props?.searchParams) ?? {};
-  // No database yet: made-up records stand in for the company's real ones, with no money for roles
-  // that don't see it.
-  return <JobsView data={dataFor(user.role, sampleData(today))} role={user.role} today={today} stage={isJobFilter(stage) ? stage : undefined} query={cleanQuery(q)} />;
+  const db = getDb();
+  const crm = await loadCrm(db);
+  // No money (prices or payments) for roles that don't see it.
+  return <JobsView data={dataFor(user.role, crm)} role={user.role} today={today} stage={isJobFilter(stage) ? stage : undefined} query={cleanQuery(q)} />;
 }

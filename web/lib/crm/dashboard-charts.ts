@@ -1,4 +1,4 @@
-// The charts on each role's dashboard, worked out from the same sample as the rest of the page. Each is
+// The charts on each role's dashboard, worked out from the same records as the rest of the page. Each is
 // one series: months as columns, parts of a whole as bars. Only the owner and the office get money;
 // drafter, site and production get counts.
 

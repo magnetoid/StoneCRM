@@ -6,17 +6,23 @@ import { ROLES, seesMoney, type Role } from "../web/lib/crm/dashboard.ts";
 import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
 import { DEFAULT_FOLDED, MENU_ITEMS, backFor, groupOpen, menuGroupsFor, readFolded } from "../web/lib/menu.ts";
+import { demoDb } from "./helpers/demo-db.ts";
 
 // Search on Jobs and Clients, the jump-to route, the folding menu, and the pages for a wrong address
 // (docs/superpowers/specs/2026-12-06-find-and-fit-design.md).
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(`${root}/web/app/${path}`, "utf8");
 
+vi.mock("../web/lib/db/index.ts", async (original) => ({ ...(await original<object>()), getDb: vi.fn() }));
 vi.mock("../web/lib/auth/guard.ts", () => ({ requirePage: vi.fn(), allow: vi.fn() }));
 vi.mock("../web/app/jobs/jobs-view", () => ({ JobsView: () => null }));
 vi.mock("../web/app/clients/clients-view", () => ({ ClientsView: () => null }));
 
 const { requirePage, allow } = await import("../web/lib/auth/guard.ts");
+const { getDb } = await import("../web/lib/db/index.ts");
+// The practice records, filled once for this file.
+const db = await demoDb(todayInSydney());
+vi.mocked(getDb).mockReturnValue(db as unknown as ReturnType<typeof getDb>);
 const user = (role: Role): AppUser => ({ id: "u1", name: "Test", email: "t@monument.test", role });
 
 type Page = (props: { searchParams: Promise<Record<string, unknown>> }) => Promise<{ props: Record<string, unknown> }>;

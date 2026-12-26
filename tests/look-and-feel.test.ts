@@ -88,9 +88,9 @@ describe("what the pages say", () => {
     expect(head).not.toContain("text-foreground");
   });
 
-  it("says the records are made up once, on the badge", () => {
+  it("no longer says the records are made up", () => {
     expect(read("sample-shell.tsx")).not.toContain("{intro} These");
     expect(read("dashboard/dashboard-view.tsx")).not.toContain("today. These are");
-    expect(read("page-header.tsx")).toContain("SampleBadge");
+    expect(read("page-header.tsx")).not.toContain("SampleBadge");
   });
 });

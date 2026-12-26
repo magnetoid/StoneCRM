@@ -1,7 +1,7 @@
 // Container management, from the client's mockup: a board of containers by stage, and a page per
 // container with its load against the weight limit, what China confirmed against what we planned, the
-// jobs that could still join it, and the changes with the factory. Read-only: the requests and replies are
-// written into the sample (sample-containers.ts); nothing here sends or saves.
+// jobs that could still join it, and the changes with the factory. Read-only: nothing here sends or saves a
+// request or a reply.
 
 import { DAYS_AT_SEA, addDays, daysBetween, type Container, type CrmData, type Job, type Tone } from "./dashboard.ts";
 import { containersPage } from "./pages.ts";

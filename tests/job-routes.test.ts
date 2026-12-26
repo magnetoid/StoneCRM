@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { AppUser } from "../web/lib/auth/guard.ts";
 import { can } from "../web/lib/auth/roles.ts";
 import { ROLES, seesMoney, type Role } from "../web/lib/crm/dashboard.ts";
 import { newJobProblems, type NewJob } from "../web/lib/crm/new-job.ts";
 import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
+import { asStored, demoDb } from "./helpers/demo-db.ts";
+import { openPage } from "./helpers/pages.ts";
 
 // The pages that open one job, one family, and the new-job form. Like the menu's pages, this looks at
 // what each page hands its view: whatever a page passes on could reach the browser, drawn or not.
 const root = fileURLToPath(new URL("..", import.meta.url));
 
+vi.mock("../web/lib/db/index.ts", async (original) => ({ ...(await original<object>()), getDb: vi.fn() }));
 vi.mock("../web/lib/auth/guard.ts", () => ({ requirePage: vi.fn() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -23,20 +25,15 @@ vi.mock("../web/app/clients/[id]/client-view", () => ({ ClientView: () => null }
 vi.mock("../web/app/jobs/new/new-job-form", () => ({ NewJobForm: () => null }));
 
 const { requirePage } = await import("../web/lib/auth/guard.ts");
-
-type Page = (props: { params: Promise<Record<string, string>> }) => Promise<{ props: Record<string, unknown> }>;
+const { getDb } = await import("../web/lib/db/index.ts");
+// The practice records, filled once for this file.
+const db = await demoDb(todayInSydney());
+vi.mocked(getDb).mockReturnValue(db as unknown as ReturnType<typeof getDb>);
 
 /** What the page at web/app/<path> hands its view when `role` opens it with `params`. */
-async function sentTo(path: string, role: Role, params: Record<string, string> = {}): Promise<Record<string, unknown>> {
-  const user: AppUser = { id: "u1", name: "Test", email: "t@monument.test", role };
-  vi.mocked(requirePage).mockResolvedValue(user);
-  // Imported by a path the root type check doesn't follow: pages are type-checked with web/tsconfig.json.
-  const file = `../web/app/${path}/page.tsx`;
-  const { default: Page } = (await import(file)) as { default: Page };
-  return (await Page({ params: Promise.resolve(params) })).props;
-}
+const sentTo = async (path: string, role: Role, params: Record<string, string> = {}) => (await openPage(path, role, params)).props;
 
-const job = sampleData(todayInSydney()).jobs.find((j) => j.payments.length > 1)!;
+const job = asStored(sampleData(todayInSydney())).jobs.find((j) => j.payments.length > 1)!;
 
 beforeEach(() => vi.mocked(requirePage).mockReset());
 
@@ -72,6 +69,10 @@ describe("the job page", () => {
   it("says there is no such job", async () => {
     await expect(sentTo("jobs/[id]", "owner", { id: "job-999" })).rejects.toThrow("NOT_FOUND");
   });
+
+  it.each(["job-001", "J-12x", "J-99999"])("answers 404 for /jobs/%s", async (id) => {
+    await expect(sentTo("jobs/[id]", "owner", { id })).rejects.toThrow("NOT_FOUND");
+  });
 });
 
 describe("the client page", () => {
@@ -83,6 +84,12 @@ describe("the client page", () => {
     const sent = await sentTo("clients/[id]", "office", { id: job.clientId });
     expect(JSON.stringify(sent)).toContain(job.id);
     await expect(sentTo("clients/[id]", "office", { id: "nobody" })).rejects.toThrow("NOT_FOUND");
+  });
+});
+
+describe("an old or unknown client address", () => {
+  it.each(["haddad", "C-99999"])("answers 404 for /clients/%s", async (id) => {
+    await expect(sentTo("clients/[id]", "office", { id })).rejects.toThrow("NOT_FOUND");
   });
 });
 

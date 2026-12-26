@@ -1,7 +1,7 @@
 "use client";
 
-// Signing up a job, from a lead or from scratch. A sample: it checks what it can and then says that
-// nothing was saved. Saving comes with the CRM's database (step 2).
+// Signing up a job, from a lead or from scratch. It checks what it can and then says that nothing was
+// saved. Saving comes with a later step.
 
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -196,14 +196,14 @@ export function NewJobForm({
           <Alert>
             <AlertTitle>Everything needed is there</AlertTitle>
             <AlertDescription>
-              Nothing was saved: this is sample data. Jobs are saved once the CRM has its database.
+              Nothing was saved: jobs can’t be saved from this form yet.
             </AlertDescription>
           </Alert>
         )}
 
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit">Create job</Button>
-          <span className="text-[0.8125rem] text-muted-foreground">A sample: it checks the form and keeps nothing.</span>
+          <span className="text-[0.8125rem] text-muted-foreground">It checks the form and keeps nothing.</span>
         </div>
       </form>
     </SampleShell>

@@ -57,7 +57,7 @@ const LETTERING: Partial<Record<Job["lettering"]["status"], string>> = {
 const ITEM_DONE = ["ordered", "received", "sent_for_approval", "approved"];
 
 /**
- * What happened, newest first, from the contract on; and what is booked. The sample keeps only the last
+ * What happened, newest first, from the contract on; and what is booked. A job keeps only the last
  * change on each track, so this is each track's latest step, not every step.
  */
 export function jobTimeline(job: Job, data: CrmData, today: string): { timeline: Event[]; coming: Event[] } {

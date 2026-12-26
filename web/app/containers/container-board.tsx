@@ -1,6 +1,5 @@
 // The client's board: a column per stage, a card per container that shows it under the board (outlined
-// while it is the one shown), and the jobs at the factories still waiting for a container. Read-only, like
-// the rest of the sample.
+// while it is the one shown), and the jobs at the factories still waiting for a container. Read-only.
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
