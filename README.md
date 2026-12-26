@@ -136,7 +136,7 @@ npm run db:seed
 password is `SEED_PASSWORD` in `web/lib/db/local.ts`), and fills in the practice records when the database
 has no jobs. It refuses any database but this Mac's.
 
-**Going live.** Coolify deploys main, so the login branch goes to main only after these exist in Coolify:
+**Going live.** Coolify deploys main, and the app needs these three things in Coolify to start:
 
 1. A Postgres database for the app.
 2. The settings in `.env.example`: `DATABASE_URL`, `BETTER_AUTH_SECRET` (`openssl rand -base64 32`) and
@@ -152,14 +152,20 @@ npm run user:create -- --role owner <email>
 
 The owner then adds everyone else on `/users`.
 
+**Deploying real records, step 1.** In this order:
+
+1. Confirm Coolify backs up the app's Postgres.
+2. Merge into main and push. The container applies the new migration when it starts.
+3. Run `npm run db:demo` once in Coolify's terminal for the app.
+
 ## Practice records
 
 The app comes with invented records to try it on: clients, leads, jobs with their payments and notes,
 containers, stock and suppliers, with history, all dated from the day they are filled in. No real client
 is in them.
 
-- **After a deploy every CRM page is empty** until you run `npm run db:demo` in Coolify's terminal for
-  the app.
+- **After the first deploy of this change every CRM page is empty** until you run `npm run db:demo` once
+  in Coolify's terminal for the app. Later deploys keep the records: a deploy only applies new migrations.
 - `npm run db:demo` fills the database. It refuses a database that already has jobs.
 - `npm run db:demo -- --clear` removes **every** record and all history, not only the practice ones, and
   keeps only the accounts. It asks you to type `clear` first. There is no undo.

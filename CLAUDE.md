@@ -225,6 +225,7 @@
   (`tests/no-sample-in-app.test.ts`). `scripts/demo/fill.ts` writes it into the tables (`fillDemo`) and
   clears them (`clearDemo`). A new table joins `clearDemo`'s list.
 - `npm run db:demo` fills a database that has no jobs; `-- --clear` removes every record and all history
-  and keeps the accounts. A deployed app is empty until someone runs `db:demo` there.
+  and keeps the accounts. A deployed app is empty until someone runs `db:demo` there once; later deploys
+  keep the records.
 - Pages no longer say their records are a sample. Nothing saves yet; saving comes in the next steps
   (design: `docs/superpowers/specs/2026-12-26-real-records-design.md`).
