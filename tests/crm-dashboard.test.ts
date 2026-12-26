@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ROLES, balance, dashboard, dataFor, dueColumn, enquiriesFor, type Container, type ContainerRow, type Job, type Role } from "../web/lib/crm/dashboard.ts";
 import { lineCounts } from "../web/lib/crm/line.ts";
 import { proposalsPage } from "../web/lib/crm/line-pages.ts";
-import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits, type Enquiry, type StockItem } from "../web/lib/crm/sample.ts";
+import type { Enquiry, StockItem } from "../web/lib/crm/records.ts";
+import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits } from "../scripts/demo/sample.ts";
 
 const TODAY = "2026-11-30";
 
@@ -13,6 +14,8 @@ function job(id: string, change: Partial<Job> = {}): Job {
     family: id,
     contact: "Contact",
     phone: "0400 000 000",
+    clientId: id,
+    email: "contact@example.com",
     cemetery: "Rookwood",
     section: "Orthodox 6",
     grave: "12",

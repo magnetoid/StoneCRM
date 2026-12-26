@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requirePage } from "../../lib/auth/guard.ts";
 import { can } from "../../lib/auth/roles.ts";
 import { dataFor } from "../../lib/crm/dashboard.ts";
-import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits } from "../../lib/crm/sample.ts";
+import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits } from "../../../scripts/demo/sample.ts";
 import { todayInSydney } from "../../lib/crm/today.ts";
 import { DashboardView } from "./dashboard-view";
 

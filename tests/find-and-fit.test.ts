@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { AppUser } from "../web/lib/auth/guard.ts";
 import { ROLES, seesMoney, type Role } from "../web/lib/crm/dashboard.ts";
-import { sampleData } from "../web/lib/crm/sample.ts";
+import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
 import { DEFAULT_FOLDED, MENU_ITEMS, backFor, groupOpen, menuGroupsFor, readFolded } from "../web/lib/menu.ts";
 

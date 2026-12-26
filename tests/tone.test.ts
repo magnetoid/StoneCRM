@@ -11,6 +11,8 @@ function job(id: string, change: Partial<Job> = {}): Job {
     family: id,
     contact: "Contact",
     phone: "0400 000 000",
+    clientId: id,
+    email: "contact@example.com",
     cemetery: "Rookwood",
     section: "Orthodox 6",
     grave: "12",

@@ -4,7 +4,6 @@
 import { can } from "../auth/roles.ts";
 import { menuFor } from "../menu.ts";
 import type { CrmData, Role } from "./dashboard.ts";
-import { clientSlug } from "./job-page.ts";
 import { matches } from "./match.ts";
 
 export { cleanQuery, fold, matches } from "./match.ts";
@@ -38,9 +37,9 @@ export function jumpTo(data: CrmData, role: Role, query: string): Found[] {
   if (can(role, "clients")) {
     const seen = new Set<string>();
     for (const j of data.jobs) {
-      if (seen.has(j.family) || !matches(q, [j.family, j.contact, j.phone])) continue;
-      seen.add(j.family);
-      families.push({ kind: "family", label: j.family, detail: `${j.contact} · ${j.phone}`, href: `/clients/${clientSlug(j.family)}` });
+      if (seen.has(j.clientId) || !matches(q, [j.family, j.contact, j.phone])) continue;
+      seen.add(j.clientId);
+      families.push({ kind: "family", label: j.family, detail: `${j.contact} · ${j.phone}`, href: `/clients/${j.clientId}` });
     }
     families.sort((a, b) => a.label.localeCompare(b.label));
   }

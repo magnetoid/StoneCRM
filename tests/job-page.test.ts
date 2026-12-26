@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { balance, type Job } from "../web/lib/crm/dashboard.ts";
-import { clientPage, clientSlug, jobPage } from "../web/lib/crm/job-page.ts";
+import { clientPage, jobPage } from "../web/lib/crm/job-page.ts";
 import { formatDate, jobStep } from "../web/lib/crm/pages.ts";
-import { givenNamesOf, sampleData, sampleStock } from "../web/lib/crm/sample.ts";
-import { sampleDetail } from "../web/lib/crm/sample-detail.ts";
+import { clientSlug, givenNamesOf, sampleData, sampleStock } from "../scripts/demo/sample.ts";
+import { sampleDetail } from "../scripts/demo/sample-detail.ts";
 
 // One job, and one family, in full: what /jobs/<id> and /clients/<family> draw.
 const TODAY = "2026-12-01";
@@ -129,7 +129,20 @@ describe("the invented details of a sample job", () => {
 });
 
 describe("a family's page", () => {
-  it("is found by the family name, in lower case", () => {
+  it("gives every sample job a client id and an email", () => {
+    for (const j of data.jobs) {
+      expect(j.clientId).toBe(clientSlug(j.family));
+      expect(j.email).toMatch(/@example\.com$/);
+    }
+  });
+
+  it("finds a client by its id, not by a family name", () => {
+    const [job] = data.jobs;
+    expect(clientPage(data, job.clientId, TODAY)?.family).toBe(job.family);
+    expect(clientPage({ ...data, jobs: [{ ...job, clientId: "C-0007" }] }, "C-0007", TODAY)?.email).toBe(job.email);
+  });
+
+  it("has the sample's ids made from the family name, in lower case", () => {
     expect(clientSlug("Andreou")).toBe("andreou");
     expect(clientSlug("Haddad-Nasr")).toBe("haddad-nasr");
     expect(clientPage(data, "nobody", TODAY)).toBeNull();

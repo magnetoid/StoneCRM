@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Container, Job } from "../web/lib/crm/dashboard.ts";
 import { LINE, jobLineStage, leadLineStage, lineCounts } from "../web/lib/crm/line.ts";
-import { sampleData, sampleEnquiries, type Enquiry } from "../web/lib/crm/sample.ts";
+import type { Enquiry } from "../web/lib/crm/records.ts";
+import { sampleData, sampleEnquiries } from "../scripts/demo/sample.ts";
 
 // The client's Phase 1 line: where each job and lead is, worked out from its tracks, never stored.
 const TODAY = "2026-12-04";
@@ -13,6 +14,8 @@ const job = (over: Partial<Job> = {}): Job => ({
   family: "Example",
   contact: "Sam Example",
   phone: "02 5550 0999",
+  clientId: "c-example",
+  email: "sam.example@example.com",
   cemetery: "Rookwood",
   section: "Orthodox 6",
   grave: "1",

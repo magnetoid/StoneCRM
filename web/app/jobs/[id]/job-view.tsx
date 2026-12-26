@@ -5,8 +5,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { balance, daysBetween, money, paid, seesMoney, type Role } from "../../../lib/crm/dashboard.ts";
 import type { jobPage } from "../../../lib/crm/job-page.ts";
-import { formatDate, sampleEmail, stageLabel, stageTone } from "../../../lib/crm/pages.ts";
-import type { SampleDetail } from "../../../lib/crm/sample-detail.ts";
+import { formatDate, stageLabel, stageTone } from "../../../lib/crm/pages.ts";
+import type { JobDetail } from "../../../lib/crm/records.ts";
 import { Email, FactsCard, SampleShell, TableCard, TextLink, days } from "../../sample-shell";
 import { ToneBadge } from "../../tone";
 
@@ -23,7 +23,7 @@ export function JobView({
   containerHref,
 }: {
   page: Page;
-  detail: SampleDetail;
+  detail: JobDetail;
   role: Role;
   today: string;
   /** The family's page, for roles that may open Clients. */
@@ -120,7 +120,7 @@ export function JobView({
             rows={[
               ["Contact", clientHref ? <TextLink href={clientHref}>{job.contact}</TextLink> : job.contact],
               ["Phone", <span className="tabular-nums">{job.phone}</span>],
-              ["Email", <Email address={sampleEmail(job.contact)} />],
+              ["Email", <Email address={job.email} />],
             ]}
           />
           <FactsCard

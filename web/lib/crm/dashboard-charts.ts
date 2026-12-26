@@ -7,7 +7,7 @@ import { DESIGN_STEPS } from "./design-steps.ts";
 import { manufacturingPage } from "./line-pages.ts";
 import { jobLineStage } from "./line.ts";
 import { designsPage } from "./pages.ts";
-import type { LeadSource } from "./sample.ts";
+import type { LeadSource } from "./records.ts";
 
 /**
  * One mark. `display` is the full value, `short` the label a column carries on top (counts as they are,

@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requirePage } from "../../../lib/auth/guard.ts";
 import { CONTAINER_NUMBER } from "../../../lib/crm/containers.ts";
-import { sampleData } from "../../../lib/crm/sample.ts";
+import { sampleData } from "../../../../scripts/demo/sample.ts";
 import { todayInSydney } from "../../../lib/crm/today.ts";
 
 export const dynamic = "force-dynamic";

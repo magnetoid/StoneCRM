@@ -2,7 +2,7 @@
 // here through dataFor(role, …), so for roles without money every price and payment is 0.
 
 import { balance, type Container, type CrmData, type Job } from "./dashboard.ts";
-import { formatDate, jobStep, sampleEmail } from "./pages.ts";
+import { formatDate, jobStep } from "./pages.ts";
 
 export type TrackRow = { label: string; status: string; since?: string };
 export type Event = { date: string; what: string };
@@ -97,22 +97,15 @@ export function jobPage(data: CrmData, id: string, today: string) {
   return { job, step: jobStep(job, data, today), tracks: jobTracks(job, data), ...jobTimeline(job, data, today) };
 }
 
-/** A family's address: "Haddad-Nasr" → "haddad-nasr". Each family name is one family. */
-export const clientSlug = (family: string) =>
-  family
-    .toLowerCase()
-    .replace(/[^a-z]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-export function clientPage(data: CrmData, slug: string, today: string) {
-  const jobs = data.jobs.filter((j) => clientSlug(j.family) === slug).sort((a, b) => b.contractDate.localeCompare(a.contractDate));
+export function clientPage(data: CrmData, clientId: string, today: string) {
+  const jobs = data.jobs.filter((j) => j.clientId === clientId).sort((a, b) => b.contractDate.localeCompare(a.contractDate));
   if (!jobs.length) return null;
   const [newest] = jobs;
   return {
     family: newest.family,
     contact: newest.contact,
     phone: newest.phone,
-    email: sampleEmail(newest.contact),
+    email: newest.email,
     jobs: jobs.map((job) => ({ job, step: jobStep(job, data, today) })),
     balanceCents: jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0),
     payments: jobs.flatMap((job) => job.payments.map((p) => ({ ...p, job }))).sort((a, b) => b.date.localeCompare(a.date)),

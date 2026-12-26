@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { requirePage } from "../../lib/auth/guard.ts";
 import { CONTAINER_NUMBER, containerPage, nextToLoad } from "../../lib/crm/containers.ts";
 import { dataFor } from "../../lib/crm/dashboard.ts";
-import { sampleData } from "../../lib/crm/sample.ts";
-import { sampleContainerPlans } from "../../lib/crm/sample-containers.ts";
+import { sampleData } from "../../../scripts/demo/sample.ts";
+import { sampleContainerPlans } from "../../../scripts/demo/sample-containers.ts";
 import { todayInSydney } from "../../lib/crm/today.ts";
 import { ContainersView } from "./containers-view";
 

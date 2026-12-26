@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAGES, daysBetween } from "../web/lib/crm/dashboard.ts";
-import { FACTORIES, sampleData, sampleEnquiries, sampleStock, sampleSuppliers } from "../web/lib/crm/sample.ts";
+import { FACTORIES, sampleData, sampleEnquiries, sampleStock, sampleSuppliers } from "../scripts/demo/sample.ts";
 
 // The invented data every page shows until the CRM has real records. Enough of it to judge the pages
 // by, the same on every load, and never a real client's name.

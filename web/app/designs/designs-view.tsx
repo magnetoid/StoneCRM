@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
 import { designFigures, designsPage } from "../../lib/crm/pages.ts";
-import type { Enquiry } from "../../lib/crm/sample.ts";
+import type { Enquiry } from "../../lib/crm/records.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 
 export function DesignsView({ data, enquiries, today }: { data: CrmData; enquiries: Enquiry[]; role: Role; today: string }) {

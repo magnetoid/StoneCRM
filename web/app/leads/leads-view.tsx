@@ -2,7 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { shortDate, type Role } from "../../lib/crm/dashboard.ts";
 import { leadFigures, leadsPage } from "../../lib/crm/line-pages.ts";
 import { formatDate } from "../../lib/crm/pages.ts";
-import type { Enquiry } from "../../lib/crm/sample.ts";
+import type { Enquiry } from "../../lib/crm/records.ts";
 import { Figures, SampleShell, TableCard, days } from "../sample-shell";
 
 const STANDING: Record<Enquiry["standing"], string> = {

@@ -2,22 +2,9 @@
 // pieces, and staff notes. Invented, but worked out from each job's own id and dates, so it is the same
 // on every load and agrees with the job's tracks. Notes never mention money: every role reads them.
 
-import type { Job } from "./dashboard.ts";
-import { givenNamesOf, type StockItem } from "./sample.ts";
-
-export type Note = { date: string; by: "Office" | "Drafter" | "Site" | "Production"; text: string };
-
-export type SampleDetail = {
-  /** Who the grave is for. */
-  deceased: string;
-  died: string;
-  stone: string;
-  /** What the family ordered, piece by piece. */
-  pieces: string[];
-  lettering: string;
-  /** Newest first. */
-  notes: Note[];
-};
+import type { Job } from "../../web/lib/crm/dashboard.ts";
+import type { JobDetail, Note, StockItem } from "../../web/lib/crm/records.ts";
+import { givenNamesOf } from "./sample.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const before = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
@@ -29,7 +16,7 @@ const LETTERING = ["Gold", "Silver", "Gold", "Black enamel"];
 const PHOTOS = ["oval, 180 × 240 mm", "rectangle, 130 × 180 mm"];
 const ICONS = ["ceramic", "mosaic", "etching"];
 
-export function sampleDetail(job: Job, stock: StockItem[]): SampleDetail {
+export function sampleDetail(job: Job, stock: StockItem[]): JobDetail {
   const n = Number(job.id.replace(/\D/g, "")) || 0;
   const first = job.contact.split(" ")[0];
 

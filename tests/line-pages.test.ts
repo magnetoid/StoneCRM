@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysBetween, dataFor } from "../web/lib/crm/dashboard.ts";
 import { leadFigures, leadsPage, manufacturingFigures, manufacturingPage, proposalFigures, proposalsPage } from "../web/lib/crm/line-pages.ts";
-import { sampleData, sampleEnquiries } from "../web/lib/crm/sample.ts";
+import { sampleData, sampleEnquiries } from "../scripts/demo/sample.ts";
 
 // The pages for the line's new stages: Leads, Proposals and Manufacturing, on the shared sample.
 const TODAY = "2026-12-04";

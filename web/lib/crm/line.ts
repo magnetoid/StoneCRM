@@ -3,7 +3,7 @@
 // from what it already tracks, never stored, so it can't disagree with the tracks.
 
 import type { Container, CrmData, Job } from "./dashboard.ts";
-import type { Enquiry } from "./sample.ts";
+import type { Enquiry } from "./records.ts";
 
 export type JobLineStage = "design" | "manufacturer" | "container" | "customs" | "warehouse" | "installs";
 export type LineStage = "leads" | "appointments" | "proposals" | JobLineStage;

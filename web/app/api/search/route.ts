@@ -2,7 +2,7 @@
 // and only what the signed-in role may open (web/lib/crm/search.ts). Sample data, no money.
 import { allow } from "../../../lib/auth/guard.ts";
 import { dataFor } from "../../../lib/crm/dashboard.ts";
-import { sampleData } from "../../../lib/crm/sample.ts";
+import { sampleData } from "../../../../scripts/demo/sample.ts";
 import { cleanQuery, jumpTo } from "../../../lib/crm/search.ts";
 import { todayInSydney } from "../../../lib/crm/today.ts";
 

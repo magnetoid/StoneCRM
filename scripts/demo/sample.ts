@@ -3,8 +3,9 @@
 // pages always look current. The 32 written jobs tell the dashboard's stories; the generated ones
 // (a fixed seed, so every load is the same) give the other pages two years of history.
 
-import type { Container, Job, Making } from "./dashboard.ts";
-import { designDone } from "./line.ts";
+import type { Container, Job, Making } from "../../web/lib/crm/dashboard.ts";
+import { designDone } from "../../web/lib/crm/line.ts";
+import type { Appointment, Enquiry, LeadSource, StockItem, Supplier } from "../../web/lib/crm/records.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -86,6 +87,16 @@ const CEMETERIES: [string, string][] = [
   ["Woronora", "Lawn 5"], ["Macquarie Park", "Lawn 3"], ["Macquarie Park", "Orthodox 2"],
   ["Pinegrove", "Lawn 7"], ["Liverpool", "Catholic 4"],
 ];
+/** A family's address: "Haddad-Nasr" → "haddad-nasr". Each sample family name is one family. */
+export const clientSlug = (family: string) =>
+  family
+    .toLowerCase()
+    .replace(/[^a-z]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** A made-up address for a sample contact: "rania.haddad@example.com". */
+export const sampleEmail = (contact: string) => `${contact.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".")}@example.com`;
+
 const METHODS = ["Xero", "Direct debit", "Bank transfer", "Card"];
 
 /** The two factories in China that tender for monuments (both on Suppliers). */
@@ -117,6 +128,8 @@ export function sampleData(today: string): { jobs: Job[]; containers: Container[
       family,
       contact,
       phone: fictionPhone("02", id),
+      clientId: clientSlug(family),
+      email: sampleEmail(contact),
       cemetery,
       section,
       grave,
@@ -464,29 +477,6 @@ function generated(
   return jobs;
 }
 
-export type LeadSource = "Marketing visit" | "Referral" | "Website" | "Walk-in" | "Funeral director";
-export type Appointment = { date: string; time: string; kind: "Yard visit" | "Home visit" | "Concept review" };
-/** `amountCents` is left out for roles without money (`enquiriesFor`). */
-export type Proposal = { what: string; sent: string; amountCents?: number };
-
-/**
- * A lead: a family who asked about a monument and hasn't signed yet. `standing` is how far it has got:
- * new (to call back), called, an appointment booked, or a proposal sent and waiting. Only an
- * appointment lead has an `appointment`, only a proposal lead a `proposal`.
- */
-export type Enquiry = {
-  id: string;
-  family: string;
-  contact: string;
-  phone: string;
-  since: string;
-  note: string;
-  source: LeadSource;
-  standing: "new" | "called" | "appointment" | "proposal";
-  appointment?: Appointment;
-  proposal?: Proposal;
-};
-
 /** Families who asked about a monument and haven't signed yet: the line's first three stages. */
 export function sampleEnquiries(today: string): Enquiry[] {
   const ago = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY).toISOString().slice(0, 10);
@@ -527,18 +517,6 @@ export function sampleEnquiries(today: string): Enquiry[] {
     ...standing,
   }));
 }
-
-export type StockItem = {
-  id: string;
-  kind: string;
-  material: string;
-  /** Width, depth and height in millimetres, for slabs and blanks. */
-  sizeMm?: [number, number, number];
-  onHand: number;
-  onOrder: number;
-  /** The jobs this stock is set aside for (job ids). */
-  setAsideFor: string[];
-};
 
 /** Visits to the company's website over the last 30 days: an invented count until the site reports its own. */
 export function sampleWebsiteVisits(): number {
@@ -587,20 +565,6 @@ export function sampleStock(): StockItem[] {
     setAsideFor,
   }));
 }
-
-export type Supplier = {
-  id: string;
-  name: string;
-  supplies: string;
-  place: string;
-  contact: string;
-  phone: string;
-  email: string;
-  /** Usual weeks from order to delivery. */
-  leadWeeks: number;
-  /** Orders open with them now. */
-  onOrder: number;
-};
 
 /** The makers the company orders from. Invented names and addresses; no prices. */
 export function sampleSuppliers(): Supplier[] {

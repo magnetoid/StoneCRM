@@ -3,7 +3,7 @@
 
 import { daysBetween, money, type CrmData, type Job, type Making } from "./dashboard.ts";
 import type { Figure } from "./pages.ts";
-import type { Enquiry } from "./sample.ts";
+import type { Enquiry } from "./records.ts";
 
 const inDays = (n: number) => (n === 1 ? "1 day" : `${n} days`);
 const byFamily = (a: { family: string }, b: { family: string }) => a.family.localeCompare(b.family);

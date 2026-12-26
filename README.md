@@ -35,6 +35,7 @@ spec/
 scripts/
   spec-from-brief.ts     brief (and picture) to spec: one Claude request, then the checks
   spec-prompt.md         the instructions the model gets
+  demo/                  the invented sample (jobs, containers, enquiries, stock, suppliers) the pages still draw
 rules/                   cemetery rules as data, with their own JSON Schema
 library/                 reusable SketchUp parts (later)
 sketchup-extension/      Ruby builder (sessions 3 and 4)
@@ -55,8 +56,8 @@ web/                     Next.js app (session 6 onward), with a menu down the le
   hooks/                 shadcn's phone-width hook, used by the menu
   lib/                   form edits, the 3D scene, the queue writer, spec file listing, the menu
   lib/janus/             the chat route's logic, Janus's instructions, the picture rule, chat history
-  lib/crm/               the dashboard rules for each role, the invented sample (jobs, enquiries,
-                         stock, suppliers), each business page's rows (pages.ts), the six design steps
+  lib/crm/               the dashboard rules for each role, the records' types, each business
+                         page's rows (pages.ts), the six design steps
   lib/auth/              logins and roles: who may use what, the page and route guard, the Users logic
   lib/db/                the database tables (Drizzle), the committed migrations, the local test accounts
 tests/                   test suite; tests/briefs holds the five briefs and what each must produce

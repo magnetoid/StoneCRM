@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LIST_SHOWS, ROLES, dashboard, isCut, quietLists, topRows, type Dashboard } from "../web/lib/crm/dashboard.ts";
-import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits } from "../web/lib/crm/sample.ts";
+import { sampleData, sampleEnquiries, sampleStock, sampleWebsiteVisits } from "../scripts/demo/sample.ts";
 import { menuFor } from "../web/lib/menu.ts";
 
 // Dashboard at a glance (docs/superpowers/specs/2026-12-07-dashboard-glance-design.md): no repeated

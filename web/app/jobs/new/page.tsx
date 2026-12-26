@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requirePage } from "../../../lib/auth/guard.ts";
-import { sampleData, sampleEnquiries, sampleStock } from "../../../lib/crm/sample.ts";
+import { sampleData, sampleEnquiries, sampleStock } from "../../../../scripts/demo/sample.ts";
 import { todayInSydney } from "../../../lib/crm/today.ts";
 import { NewJobForm } from "./new-job-form";
 

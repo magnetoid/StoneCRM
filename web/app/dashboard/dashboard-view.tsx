@@ -38,7 +38,7 @@ import {
 } from "../../lib/crm/dashboard.ts";
 import { chartsFor, type DashboardChart } from "../../lib/crm/dashboard-charts.ts";
 import { jobPlace } from "../../lib/crm/pages.ts";
-import type { Enquiry, StockItem } from "../../lib/crm/sample.ts";
+import type { Enquiry, StockItem } from "../../lib/crm/records.ts";
 import { cn } from "@/lib/utils";
 import { BarList, ColumnChart } from "../charts";
 import { ClickableRow } from "../clickable-row";

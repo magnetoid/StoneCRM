@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CrmData, Role } from "../../lib/crm/dashboard.ts";
 import { stockFigures, stockPage } from "../../lib/crm/pages.ts";
-import type { StockItem } from "../../lib/crm/sample.ts";
+import type { StockItem } from "../../lib/crm/records.ts";
 import { Figures, SampleShell, TableCard } from "../sample-shell";
 
 // Quantities only: production sees this page, and production never sees prices.

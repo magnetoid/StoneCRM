@@ -1,8 +1,8 @@
 // The CRM's start dashboards: what each role needs to act on, worked out from the jobs.
-// No database yet: the page passes sample jobs (sample.ts). Dates are "YYYY-MM-DD".
+// No database yet: the page passes sample jobs (scripts/demo/sample.ts). Dates are "YYYY-MM-DD".
 
 import { designDone, lineCounts, type LineStage } from "./line.ts";
-import type { Enquiry, StockItem } from "./sample.ts";
+import type { Enquiry, StockItem } from "./records.ts";
 
 export type Role = "owner" | "office" | "drafter" | "site" | "production";
 
@@ -30,10 +30,13 @@ type ItemStatus = "not_needed" | "to_order" | "ordered" | "received" | "sent_for
 
 export type Job = {
   id: string;
+  /** The client the job belongs to: what /clients/<id> opens. */
+  clientId: string;
   /** The family name the job goes by. */
   family: string;
   contact: string;
   phone: string;
+  email: string;
   cemetery: string;
   section: string;
   grave: string;

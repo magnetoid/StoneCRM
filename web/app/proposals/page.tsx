@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requirePage } from "../../lib/auth/guard.ts";
 import { dataFor, enquiriesFor } from "../../lib/crm/dashboard.ts";
-import { sampleData, sampleEnquiries } from "../../lib/crm/sample.ts";
+import { sampleData, sampleEnquiries } from "../../../scripts/demo/sample.ts";
 import { todayInSydney } from "../../lib/crm/today.ts";
 import { ProposalsView } from "./proposals-view";
 

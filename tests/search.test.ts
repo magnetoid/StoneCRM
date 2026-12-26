@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ROLES, dataFor } from "../web/lib/crm/dashboard.ts";
 import { clientsPage, jobsPage } from "../web/lib/crm/pages.ts";
-import { sampleData } from "../web/lib/crm/sample.ts";
+import { sampleData } from "../scripts/demo/sample.ts";
 import { cleanQuery, fold, jumpTo, matches } from "../web/lib/crm/search.ts";
 import { menuFor } from "../web/lib/menu.ts";
 
@@ -63,6 +63,12 @@ describe("search on Clients", () => {
     expect(clientsPage(data, one.email).map((c) => c.family)).toEqual([one.family]);
     expect(clientsPage(data, "").length).toBe(all.length);
     expect(clientsPage(data, "zzzz-nothing")).toEqual([]);
+  });
+
+  it("links each client by its id, not by the family name", () => {
+    const jobs = data.jobs.filter((j) => j.family === first.family).map((j) => ({ ...j, clientId: "C-0007" }));
+    expect(clientsPage({ ...data, jobs }).map((c) => c.clientId)).toEqual(["C-0007"]);
+    expect(jumpTo({ ...data, jobs }, "owner", first.family).find((r) => r.kind === "family")?.href).toBe("/clients/C-0007");
   });
 });
 

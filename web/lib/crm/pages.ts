@@ -16,7 +16,7 @@ import {
 } from "./dashboard.ts";
 import { DESIGN_STEPS } from "./design-steps.ts";
 import { LINE, jobLineStage, type JobLineStage, type LineStage } from "./line.ts";
-import type { Enquiry, StockItem } from "./sample.ts";
+import type { Enquiry, StockItem } from "./records.ts";
 
 const DATE = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -108,23 +108,18 @@ export function jobsPage(data: CrmData, today: string, filter?: JobFilter, query
   return { rows: filter ? all.filter((r) => r.stage === filter) : all, filters, total: all.length };
 }
 
-/** A made-up address for a sample contact: "rania.haddad@example.com". */
-export const sampleEmail = (contact: string) => `${contact.toLowerCase().replace(/[^a-z ]/g, "").trim().split(/\s+/).join(".")}@example.com`;
-
 export function clientsPage(data: CrmData, query = "") {
   const families = new Map<string, Job[]>();
-  for (const job of data.jobs) {
-    const key = `${job.family}|${job.contact}`;
-    families.set(key, [...(families.get(key) ?? []), job]);
-  }
+  for (const job of data.jobs) families.set(job.clientId, [...(families.get(job.clientId) ?? []), job]);
   return [...families.values()]
     .map((jobs) => {
       const newest = [...jobs].sort((a, b) => b.contractDate.localeCompare(a.contractDate));
       return {
+        clientId: newest[0].clientId,
         family: newest[0].family,
         contact: newest[0].contact,
         phone: newest[0].phone,
-        email: sampleEmail(newest[0].contact),
+        email: newest[0].email,
         jobs: newest,
         balanceCents: jobs.filter((j) => j.stage !== "cancelled").reduce((s, j) => s + Math.max(0, balance(j)), 0),
       };

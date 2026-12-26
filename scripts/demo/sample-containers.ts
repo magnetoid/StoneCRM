@@ -5,8 +5,8 @@
 //
 // The factory knows a job by its order code, never the family: every change names codes only.
 
-import { addDays, DAYS_AT_SEA, type Container, type CrmData, type Job } from "./dashboard.ts";
-import { dayMonth, kg, type ContainerPlan, type ContainerPlans, type FactoryChange, type Load, type PlanLine } from "./containers.ts";
+import { addDays, DAYS_AT_SEA, type Container, type CrmData, type Job } from "../../web/lib/crm/dashboard.ts";
+import { dayMonth, kg, type ContainerPlan, type ContainerPlans, type FactoryChange, type Load, type PlanLine } from "../../web/lib/crm/containers.ts";
 import { FACTORIES, sampleStock } from "./sample.ts";
 import { sampleDetail } from "./sample-detail.ts";
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { AppUser } from "../web/lib/auth/guard.ts";
 import { can } from "../web/lib/auth/roles.ts";
 import { ROLES, type Role } from "../web/lib/crm/dashboard.ts";
-import { sampleData } from "../web/lib/crm/sample.ts";
+import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
 
 // The Containers page (the board and the chosen container), the old address per container, and the job

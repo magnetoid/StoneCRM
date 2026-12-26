@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Role } from "../../lib/crm/dashboard.ts";
-import type { Supplier } from "../../lib/crm/sample.ts";
+import type { Supplier } from "../../lib/crm/records.ts";
 import { Figures, SampleShell, TableCard } from "../sample-shell";
 
 // No prices: production sees this page.

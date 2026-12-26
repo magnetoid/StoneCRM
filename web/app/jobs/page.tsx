@@ -3,7 +3,7 @@ import { requirePage } from "../../lib/auth/guard.ts";
 import { dataFor } from "../../lib/crm/dashboard.ts";
 import { cleanQuery } from "../../lib/crm/match.ts";
 import { isJobFilter } from "../../lib/crm/pages.ts";
-import { sampleData } from "../../lib/crm/sample.ts";
+import { sampleData } from "../../../scripts/demo/sample.ts";
 import { todayInSydney } from "../../lib/crm/today.ts";
 import { JobsView } from "./jobs-view";
 

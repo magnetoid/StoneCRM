@@ -5,7 +5,7 @@ import type { AppUser } from "../web/lib/auth/guard.ts";
 import { can } from "../web/lib/auth/roles.ts";
 import { ROLES, seesMoney, type Role } from "../web/lib/crm/dashboard.ts";
 import { newJobProblems, type NewJob } from "../web/lib/crm/new-job.ts";
-import { sampleData } from "../web/lib/crm/sample.ts";
+import { sampleData } from "../scripts/demo/sample.ts";
 import { todayInSydney } from "../web/lib/crm/today.ts";
 
 // The pages that open one job, one family, and the new-job form. Like the menu's pages, this looks at
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("../web/app/jobs/[id]/job-view", () => ({ JobView: () => null }));
-vi.mock("../web/app/clients/[family]/client-view", () => ({ ClientView: () => null }));
+vi.mock("../web/app/clients/[id]/client-view", () => ({ ClientView: () => null }));
 vi.mock("../web/app/jobs/new/new-job-form", () => ({ NewJobForm: () => null }));
 
 const { requirePage } = await import("../web/lib/auth/guard.ts");
@@ -65,7 +65,7 @@ describe("the job page", () => {
 
   it("links the family only for roles that may open Clients", async () => {
     for (const { id: role } of ROLES) {
-      expect((await sentTo("jobs/[id]", role, { id: job.id })).clientHref, role).toBe(can(role, "clients") ? `/clients/${job.family.toLowerCase()}` : undefined);
+      expect((await sentTo("jobs/[id]", role, { id: job.id })).clientHref, role).toBe(can(role, "clients") ? `/clients/${job.clientId}` : undefined);
     }
   });
 
@@ -76,13 +76,13 @@ describe("the job page", () => {
 
 describe("the client page", () => {
   it("checks the session for clients first", () => {
-    expect(readFileSync(`${root}/web/app/clients/[family]/page.tsx`, "utf8")).toContain('await requirePage("clients")');
+    expect(readFileSync(`${root}/web/app/clients/[id]/page.tsx`, "utf8")).toContain('await requirePage("clients")');
   });
 
   it("passes the family's jobs, and says when there is no such family", async () => {
-    const sent = await sentTo("clients/[family]", "office", { family: job.family.toLowerCase() });
+    const sent = await sentTo("clients/[id]", "office", { id: job.clientId });
     expect(JSON.stringify(sent)).toContain(job.id);
-    await expect(sentTo("clients/[family]", "office", { family: "nobody" })).rejects.toThrow("NOT_FOUND");
+    await expect(sentTo("clients/[id]", "office", { id: "nobody" })).rejects.toThrow("NOT_FOUND");
   });
 });
 

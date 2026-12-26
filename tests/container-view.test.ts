@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FACTORIES, sampleData } from "../web/lib/crm/sample.ts";
-import { sampleContainerPlans } from "../web/lib/crm/sample-containers.ts";
+import { FACTORIES, sampleData } from "../scripts/demo/sample.ts";
+import { sampleContainerPlans } from "../scripts/demo/sample-containers.ts";
 import { containerBoard, containerPage, type BoardCard, type Candidate, type Column, type ContainerView, type JobLoad } from "../web/lib/crm/containers.ts";
 
 // What the Containers page draws, rendered as the server would. The views import the app's `@/`

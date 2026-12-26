@@ -1,6 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { money, seesMoney, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
-import { clientSlug } from "../../lib/crm/job-page.ts";
 import { clientsPage, stageLabel } from "../../lib/crm/pages.ts";
 import { ClickableRow } from "../clickable-row";
 import { SearchBox } from "../search-box";
@@ -33,8 +32,8 @@ export function ClientsView({ data, role, query = "" }: { data: CrmData; role: R
         <RowCards>
           {clients.map((c) => (
             <RowCard
-              key={`${c.family}|${c.contact}`}
-              href={`/clients/${clientSlug(c.family)}`}
+              key={c.clientId}
+              href={`/clients/${c.clientId}`}
               title={c.family}
               sub={c.contact}
               lines={[c.phone, c.email, `${c.jobs[0].cemetery}, ${stageLabel(c.jobs[0].stage, withMoney).toLowerCase()}`]}
@@ -55,9 +54,9 @@ export function ClientsView({ data, role, query = "" }: { data: CrmData; role: R
           </TableHeader>
           <TableBody>
             {clients.map((c) => (
-              <ClickableRow key={`${c.family}|${c.contact}`} href={`/clients/${clientSlug(c.family)}`}>
+              <ClickableRow key={c.clientId} href={`/clients/${c.clientId}`}>
                 <TableCell>
-                  <TextLink href={`/clients/${clientSlug(c.family)}`}>{c.family}</TextLink>
+                  <TextLink href={`/clients/${c.clientId}`}>{c.family}</TextLink>
                 </TableCell>
                 <TableCell>{c.contact}</TableCell>
                 <TableCell className="tabular-nums">{c.phone}</TableCell>

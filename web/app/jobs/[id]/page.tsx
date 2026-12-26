@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { requirePage } from "../../../lib/auth/guard.ts";
 import { can } from "../../../lib/auth/roles.ts";
 import { dataFor } from "../../../lib/crm/dashboard.ts";
-import { clientSlug, jobPage } from "../../../lib/crm/job-page.ts";
-import { sampleData, sampleStock } from "../../../lib/crm/sample.ts";
-import { sampleDetail } from "../../../lib/crm/sample-detail.ts";
+import { jobPage } from "../../../lib/crm/job-page.ts";
+import { sampleData, sampleStock } from "../../../../scripts/demo/sample.ts";
+import { sampleDetail } from "../../../../scripts/demo/sample-detail.ts";
 import { todayInSydney } from "../../../lib/crm/today.ts";
 import { JobView } from "./job-view";
 
@@ -27,7 +27,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       detail={sampleDetail(page.job, sampleStock())}
       role={user.role}
       today={today}
-      clientHref={can(user.role, "clients") ? `/clients/${clientSlug(page.job.family)}` : undefined}
+      clientHref={can(user.role, "clients") ? `/clients/${page.job.clientId}` : undefined}
       containerHref={can(user.role, "containers") && page.job.container !== undefined ? `/containers?container=${page.job.container}#container` : undefined}
     />
   );

@@ -2,7 +2,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { money, type CrmData, type Role } from "../../lib/crm/dashboard.ts";
 import { proposalFigures, proposalsPage } from "../../lib/crm/line-pages.ts";
 import { formatDate } from "../../lib/crm/pages.ts";
-import type { Enquiry } from "../../lib/crm/sample.ts";
+import type { Enquiry } from "../../lib/crm/records.ts";
 import { ClickableRow } from "../clickable-row";
 import { Figures, JobName, SampleShell, TableCard, days, place } from "../sample-shell";
 

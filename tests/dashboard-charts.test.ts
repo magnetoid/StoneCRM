@@ -5,7 +5,7 @@ import { DESIGN_STEPS } from "../web/lib/crm/design-steps.ts";
 import { manufacturingPage } from "../web/lib/crm/line-pages.ts";
 import { lineCounts } from "../web/lib/crm/line.ts";
 import { designsPage } from "../web/lib/crm/pages.ts";
-import { sampleData, sampleEnquiries } from "../web/lib/crm/sample.ts";
+import { sampleData, sampleEnquiries } from "../scripts/demo/sample.ts";
 
 // The charts on each role's dashboard, on the shared sample. Each role's charts are worked out from
 // what its page sends it, so drafter, site and production get jobs with the money taken out.
@@ -26,6 +26,8 @@ const job = (id: string, over: Partial<Job> = {}): Job => ({
   family: id,
   contact: "Sam Example",
   phone: "02 5550 0999",
+  clientId: id,
+  email: "sam.example@example.com",
   cemetery: "Rookwood",
   section: "Orthodox 6",
   grave: "1",

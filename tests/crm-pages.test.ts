@@ -22,7 +22,7 @@ import {
   stockFigures,
   stockPage,
 } from "../web/lib/crm/pages.ts";
-import { sampleData, sampleEnquiries, sampleStock } from "../web/lib/crm/sample.ts";
+import { sampleData, sampleEnquiries, sampleStock } from "../scripts/demo/sample.ts";
 
 // Each page's rows, worked out from the shared sample. The pages only draw them.
 const TODAY = "2026-12-01";

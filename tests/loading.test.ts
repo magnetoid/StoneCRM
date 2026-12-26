@@ -18,7 +18,7 @@ describe("something on screen the moment a page is clicked", () => {
   const folders = pages(app).map((d) => relative(app, d).split(sep).join("/"));
 
   it("finds the pages", () => {
-    expect(folders).toEqual(expect.arrayContaining(["dashboard", "jobs", "jobs/[id]", "jobs/new", "clients/[family]"]));
+    expect(folders).toEqual(expect.arrayContaining(["dashboard", "jobs", "jobs/[id]", "jobs/new", "clients/[id]"]));
   });
 
   it("gives every page beside the menu a loading placeholder", () => {

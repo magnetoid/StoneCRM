@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { newJobProblems, type NewJob } from "../../../lib/crm/new-job.ts";
-import type { Enquiry } from "../../../lib/crm/sample.ts";
+import type { Enquiry } from "../../../lib/crm/records.ts";
 import { SampleShell } from "../../sample-shell";
 
 const METHODS = ["Xero", "Bank transfer", "Card", "Cash"];

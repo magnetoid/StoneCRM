@@ -13,8 +13,8 @@ import {
 import { jobPage } from "../web/lib/crm/job-page.ts";
 import { jobLineStage } from "../web/lib/crm/line.ts";
 import { containersPage } from "../web/lib/crm/pages.ts";
-import { FACTORIES, sampleData } from "../web/lib/crm/sample.ts";
-import { sampleContainerPlans } from "../web/lib/crm/sample-containers.ts";
+import { FACTORIES, sampleData } from "../scripts/demo/sample.ts";
+import { sampleContainerPlans } from "../scripts/demo/sample-containers.ts";
 
 // The client's container management, on the shared sample: a board by stage, a page per container,
 // what China confirmed against what we planned, and the changes with the factory.
