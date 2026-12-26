@@ -158,6 +158,14 @@ The owner then adds everyone else on `/users`.
 2. Merge into main and push. The container applies the new migration when it starts.
 3. Run `npm run db:demo` once in Coolify's terminal for the app.
 
+**Sign-in links by email.** The sign-in page offers "Email me a sign-in link" once the app can send mail:
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` in Coolify (`.env.example` has the values;
+`SMTP_PASS` is an app password made in the mail server's panel). Without all of them the page offers passwords
+only. A link goes only to an account that exists and is turned on, works once and for 15 minutes, and never
+makes an account. One email can ask for three links in 15 minutes. The page answers the same whether or not
+the email has an account. It is also how someone who forgot their password gets in; the owner can then set a
+new one on Users.
+
 ## Practice records
 
 The app comes with invented records to try it on: clients, leads, jobs with their payments and notes,

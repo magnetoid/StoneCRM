@@ -229,3 +229,11 @@
   keep the records.
 - Pages no longer say their records are a sample. Nothing saves yet; saving comes in the next steps
   (design: `docs/superpowers/specs/2026-12-26-real-records-design.md`).
+
+## Project notes (added with sign-in links)
+- The sign-in page also sends a link by email (better-auth's magic-link plugin in `web/lib/auth/auth.ts`,
+  action `sendLink` in `web/app/login/actions.ts`). `createAuth` sends a link only to an account that exists
+  and is not turned off; the action answers the same for every email and limits links per email (`linkLimit`).
+- Mail is `web/lib/mail.ts` (nodemailer, the `SMTP_*` settings). It reads the settings when a message is
+  sent, never at import. Without all of them the page shows passwords only (`mailIsSet`).
+- Tests never send mail: `createAuth` takes `sendLink`, and `tests/email-link.test.ts` collects the links.

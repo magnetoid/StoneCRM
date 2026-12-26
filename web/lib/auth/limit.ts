@@ -17,7 +17,7 @@ export type SignInLimit = {
   succeeded(email: string): void;
 };
 
-export function createSignInLimit(now: () => number = Date.now): SignInLimit {
+export function createSignInLimit(now: () => number = Date.now, max: number = MAX_WRONG): SignInLimit {
   const wrong = new Map<string, number[]>();
   const key = (email: string) => email.trim().toLowerCase();
   const recent = (email: string) => {
@@ -28,15 +28,26 @@ export function createSignInLimit(now: () => number = Date.now): SignInLimit {
     return times;
   };
   return {
-    blocked: (email) => recent(email).length >= MAX_WRONG,
+    blocked: (email) => recent(email).length >= max,
     failed: (email) => wrong.set(key(email), [...recent(email), now()]),
     succeeded: (email) => void wrong.delete(key(email)),
   };
 }
 
-const shared = globalThis as typeof globalThis & { __monumentSignInLimit?: SignInLimit };
+/** Sign-in links one email may ask for in the window, so nobody can fill a colleague's inbox. */
+export const MAX_LINKS = 3;
+
+const shared = globalThis as typeof globalThis & {
+  __monumentSignInLimit?: SignInLimit;
+  __monumentLinkLimit?: SignInLimit;
+};
 
 /** The app's one limit, kept across hot reloads in development. */
 export function signInLimit(): SignInLimit {
   return (shared.__monumentSignInLimit ??= createSignInLimit());
+}
+
+/** The limit on links asked for per email: `failed` counts one asked for. */
+export function linkLimit(): SignInLimit {
+  return (shared.__monumentLinkLimit ??= createSignInLimit(Date.now, MAX_LINKS));
 }

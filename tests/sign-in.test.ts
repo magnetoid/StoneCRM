@@ -4,9 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // tries. These tests check the action's own limit. The login library is a plain stand-in that
 // counts its calls (vitest's vi.fn reported the caught rejections as unhandled errors).
 const login = { calls: 0, answer: (): Promise<unknown> => Promise.resolve({}) };
+const links = { asked: [] as { email: string; callbackURL: string }[], mail: true, fails: false };
+vi.mock("../web/lib/mail.ts", () => ({ mailIsSet: () => links.mail }));
 vi.mock("../web/lib/auth/server.ts", () => ({
   getAuth: () => ({
     api: {
+      signInMagicLink: ({ body }: { body: { email: string; callbackURL: string } }) => {
+        links.asked.push(body);
+        return links.fails ? Promise.reject(new Error("smtp down")) : Promise.resolve({ status: true });
+      },
       signInEmail: () => {
         login.calls++;
         return login.answer();
@@ -21,7 +27,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { signIn } = await import("../web/app/login/actions.ts");
+const { signIn, sendLink } = await import("../web/app/login/actions.ts");
 const { createSignInLimit } = await import("../web/lib/auth/limit.ts");
 
 const WRONG = { error: "Email or password is wrong." };
@@ -39,6 +45,9 @@ const wrong = () => Promise.reject(Object.assign(new Error("Invalid email or pas
 const right = () => Promise.resolve({});
 
 beforeEach(() => {
+  links.asked = [];
+  links.mail = true;
+  links.fails = false;
   login.calls = 0;
   login.answer = wrong;
 });
@@ -74,5 +83,50 @@ describe("the limit on wrong tries", () => {
     expect(limit.blocked("olga@monument.test")).toBe(true);
     now += 10 * 60_000; // 15 minutes after the first wrong try: only four are left in the window
     expect(limit.blocked("olga@monument.test")).toBe(false);
+  });
+});
+
+describe("asking for a sign-in link", () => {
+  const SENT = { sent: "If that email has an account, a sign-in link is on its way. It works once, for 15 minutes." };
+  const linkForm = (email: string, next = "/jobs") => {
+    const f = new FormData();
+    f.set("email", email);
+    f.set("next", next);
+    return f;
+  };
+
+  it("asks for a link that comes back to the page the person wanted", async () => {
+    expect(await sendLink(null, linkForm(" pat@monument.test "))).toEqual(SENT);
+    expect(links.asked).toEqual([
+      { email: "pat@monument.test", callbackURL: "/jobs", errorCallbackURL: "/login?link=bad" },
+    ]);
+  });
+
+  it("never sends the person to another site", async () => {
+    await sendLink(null, linkForm("kim@monument.test", "https://elsewhere.test/x"));
+    expect(links.asked[0].callbackURL.startsWith("/")).toBe(true);
+    expect(links.asked[0].callbackURL).not.toContain("elsewhere");
+  });
+
+  it("answers the same when the mail could not be sent, so the page tells nobody who has an account", async () => {
+    links.fails = true;
+    expect(await sendLink(null, linkForm("lee@monument.test"))).toEqual(SENT);
+  });
+
+  it("stops after three links for one email", async () => {
+    for (let i = 0; i < 3; i++) expect(await sendLink(null, linkForm("sam@monument.test"))).toEqual(SENT);
+    expect(await sendLink(null, linkForm("Sam@monument.test"))).toEqual({
+      error: "Too many links asked for. Wait 15 minutes and try again.",
+    });
+    expect(links.asked).toHaveLength(3);
+  });
+
+  it("says so when mail is not set up, and needs an email", async () => {
+    expect(await sendLink(null, linkForm(""))).toEqual({ error: "Type your email first." });
+    links.mail = false;
+    expect(await sendLink(null, linkForm("ana@monument.test"))).toEqual({
+      error: "Sign-in links are not set up yet. Use your password.",
+    });
+    expect(links.asked).toHaveLength(0);
   });
 });
