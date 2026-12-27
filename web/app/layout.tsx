@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getUser } from "../lib/auth/guard.ts";
 import { ROLES } from "../lib/crm/dashboard.ts";
 import { AppMenu } from "./app-menu";
+import { UserMenu } from "./user-menu";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -40,9 +41,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <TooltipProvider>
           <SidebarProvider defaultOpen={open}>
-            <AppMenu name={user.name} role={user.role} roleLabel={roleLabel} />
+            <AppMenu role={user.role} />
             {/* A size container, so the editor's column steps measure the space beside the menu. */}
-            <SidebarInset className="@container min-w-0 bg-ground">{children}</SidebarInset>
+            <SidebarInset className="@container min-w-0 bg-ground">
+              <UserMenu name={user.name} email={user.email} roleLabel={roleLabel} />
+              {children}
+            </SidebarInset>
           </SidebarProvider>
         </TooltipProvider>
       </body>

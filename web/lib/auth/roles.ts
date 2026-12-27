@@ -11,6 +11,8 @@ export type Use =
   | "build"
   | "users"
   | "switch-role"
+  // Each person's own name and password.
+  | "settings"
   // The business pages beside the dashboard: read from the database (lib/crm/load.ts).
   | "jobs"
   | "new-job"
@@ -39,6 +41,7 @@ const ALLOWED: Record<Use, readonly Role[]> = {
   build: ["owner", "drafter"],
   users: ["owner"],
   "switch-role": ["owner"],
+  settings: EVERYONE,
   jobs: EVERYONE,
   // Creating jobs, like changing a client or money: the owner and the office (the CRM design's table).
   "new-job": ["owner", "office"],

@@ -237,3 +237,10 @@
 - Mail is `web/lib/mail.ts` (nodemailer, the `SMTP_*` settings). It reads the settings when a message is
   sent, never at import. Without all of them the page shows passwords only (`mailIsSet`).
 - Tests never send mail: `createAuth` takes `sendLink`, and `tests/email-link.test.ts` collects the links.
+
+## Project notes (added with the person's menu and Settings)
+- The signed-in person's menu is `UserMenu` (`web/app/user-menu.tsx`), drawn once by the root layout, fixed at
+  the top right over the page's header. `PageHeader` and the editor's header leave room for it (`pr-17`); a new
+  header of its own must too. The left menu no longer has the name or Sign out.
+- `/settings` (use `settings`, every role) is each person's own name and password (`web/app/settings/actions.ts`).
+  It is reached from the person's menu, not `MENU_ITEMS`. What only the owner may see there is gated by `can`.

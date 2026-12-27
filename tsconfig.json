@@ -16,6 +16,9 @@
       "@/*": [
         "./web/*"
       ],
+      "next/cache": [
+        "./node_modules/next/cache.d.ts"
+      ],
       "next/headers": [
         "./node_modules/next/headers.d.ts"
       ],

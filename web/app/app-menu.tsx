@@ -16,7 +16,6 @@ import {
   Inbox,
   LayoutDashboard,
   Library,
-  LogOut,
   MapPin,
   MessageSquare,
   PencilRuler,
@@ -28,7 +27,6 @@ import {
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -44,7 +42,6 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { DEFAULT_FOLDED, groupOpen, isCurrent, menuGroupsFor, readFolded, type MenuHref } from "../lib/menu.ts";
 import { JumpToBox, JumpToRow } from "./jump-to";
-import { signOut } from "./sign-out";
 import { BrandMark } from "./brand-mark";
 
 const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
@@ -72,7 +69,7 @@ const ICONS: Record<MenuHref, typeof LayoutDashboard> = {
 const FOLDED_KEY = "menu-folded";
 
 /** The menu down the left side of every page: the pages this person's role may open, and who is signed in. */
-export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; roleLabel: string }) {
+export function AppMenu({ role }: { role: Role }) {
   const pathname = usePathname();
   // On a phone the menu slides over the page, so choosing a page closes it.
   const { setOpenMobile, state, isMobile } = useSidebar();
@@ -156,22 +153,6 @@ export function AppMenu({ name, role, roleLabel }: { name: string; role: Role; r
           );
         })}
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border">
-        <div className="grid px-2 pt-1 group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-[0.875rem] font-medium">{name}</span>
-          <span className="truncate text-[0.8125rem] text-muted-foreground">{roleLabel}</span>
-        </div>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <form action={signOut}>
-              <SidebarMenuButton type="submit" tooltip="Sign out">
-                <LogOut />
-                <span>Sign out</span>
-              </SidebarMenuButton>
-            </form>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
     {/* Outside the menu, which a phone takes off the page while it is closed: Cmd+K works there too. */}

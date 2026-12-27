@@ -136,7 +136,7 @@ export function Editor({
 
   return (
     <div className="app">
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-border bg-card px-5 py-3 @max-[760px]:px-4">
+      <header className="flex flex-wrap items-center gap-x-7 gap-y-3 border-b border-border bg-card py-3 pl-5 pr-17 @max-[760px]:pl-4 @max-[760px]:pr-15">
         <div className="flex items-center gap-2">
           <SidebarTrigger className="-ml-1.5" />
           <h1 className="font-heading text-[1.1875rem] font-semibold tracking-[0.01em]">Monument preview</h1>

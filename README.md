@@ -158,6 +158,11 @@ The owner then adds everyone else on `/users`.
 2. Merge into main and push. The container applies the new migration when it starts.
 3. Run `npm run db:demo` once in Coolify's terminal for the app.
 
+**The person's menu and Settings.** The round badge at the top right of every page opens the signed-in
+person's menu: who they are, Settings and Sign out. On `/settings` each person changes their own name and
+password (changing the password signs their other devices out). The owner also sees there whether sign-in
+links by email are on. Only the owner changes an email or a role, on Users.
+
 **Sign-in links by email.** The sign-in page offers "Email me a sign-in link" once the app can send mail:
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` in Coolify (`.env.example` has the values;
 `SMTP_PASS` is an app password made in the mail server's panel). Without all of them the page offers passwords
