@@ -8,6 +8,8 @@ import { headers } from "next/headers";
 import { MIN_PASSWORD, PASSWORD_TOO_SHORT } from "../../lib/auth/auth.ts";
 import { allow } from "../../lib/auth/guard.ts";
 import { getAuth } from "../../lib/auth/server.ts";
+import { logEvent } from "../../lib/log.ts";
+import { passwordChangedMessage, sendIfSet } from "../../lib/mail.ts";
 
 export type SettingsResult = { ok: true; said: string } | { ok: false; error: string };
 
@@ -47,7 +49,10 @@ export async function changePassword(_state: SettingsResult | null, form: FormDa
       headers: await headers(),
     });
   } catch {
+    logEvent("password-change-refused", { email: access.user.email, reason: "wrong current password" });
     return { ok: false, error: "The current password is wrong." };
   }
+  logEvent("password-changed", { email: access.user.email });
+  await sendIfSet(access.user.email, passwordChangedMessage("you"));
   return { ok: true, said: "Password changed. Other devices signed in to your account were signed out." };
 }

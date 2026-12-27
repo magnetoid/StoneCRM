@@ -244,3 +244,12 @@
   header of its own must too. The left menu no longer has the name or Sign out.
 - `/settings` (use `settings`, every role) is each person's own name and password (`web/app/settings/actions.ts`).
   It is reached from the person's menu, not `MENU_ITEMS`. What only the owner may see there is gated by `can`.
+
+## Project notes (added with account mail and the log)
+- Every message the app sends is built in `web/lib/mail.ts` (`signInMessage`, `resetMessage`, `welcomeMessage`,
+  `passwordChangedMessage`) and sent with `sendIfSet`, which never throws. `createAuth` takes `sendMail` and
+  `log`, so tests collect messages and events instead of sending (`tests/account-mail.test.ts`).
+- `/reset-password` is public like `/login` (the gate, `tests/guarded.test.ts`, `tests/loading.test.ts`).
+  No message ever carries a password.
+- Account events go through `logEvent` (`web/lib/log.ts`), which keeps only email, by, role and reason.
+  Add a field there deliberately; never log a password, link or token.

@@ -6,16 +6,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandMark } from "../brand-mark";
-import { sendLink, signIn, type SignInState } from "./actions";
+import { sendLink, sendReset, signIn, type SignInState } from "./actions";
 
 const BAD_LINK = "That link has been used or is too old. Ask for a new one.";
 
-export function LoginForm({ next, links, badLink }: { next: string; links: boolean; badLink: boolean }) {
+const RESET_DONE = "Your new password is saved. Sign in with it.";
+
+export function LoginForm({ next, links, badLink, resetDone }: { next: string; links: boolean; badLink: boolean; resetDone: boolean }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, null);
   const [linkState, linkAction, sending] = useActionState<SignInState, FormData>(sendLink, null);
-  const said = linkState ?? state;
+  const [resetState, resetAction, resetting] = useActionState<SignInState, FormData>(sendReset, null);
+  const busy = pending || sending || resetting;
+  // The newest answer is the one from the button pressed last; each press clears nothing, so show in this order.
+  const said = resetState ?? linkState ?? state;
   const error = said && "error" in said ? said.error : !said && badLink ? BAD_LINK : null;
-  const sent = said && "sent" in said ? said.sent : null;
+  const sent = said && "sent" in said ? said.sent : !said && resetDone ? RESET_DONE : null;
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
@@ -48,12 +53,17 @@ export function LoginForm({ next, links, badLink }: { next: string; links: boole
               {sent}
             </p>
           )}
-          <Button type="submit" disabled={pending || sending}>
+          <Button type="submit" disabled={busy}>
             {pending ? "Signing in" : "Sign in"}
           </Button>
           {links && (
-            <Button type="submit" variant="outline" formAction={linkAction} disabled={pending || sending}>
+            <Button type="submit" variant="outline" formAction={linkAction} disabled={busy}>
               {sending ? "Sending the link" : "Email me a sign-in link"}
+            </Button>
+          )}
+          {links && (
+            <Button type="submit" variant="link" formAction={resetAction} disabled={busy} className="justify-self-start px-0">
+              {resetting ? "Sending the link" : "Forgot your password?"}
             </Button>
           )}
         </form>

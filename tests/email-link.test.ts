@@ -8,12 +8,13 @@ const BASE = "http://localhost:3007";
 const SETTINGS = { secret: "test-secret-0123456789abcdef0123456789", baseURL: BASE };
 
 let auth: Auth;
-let sent: { email: string; url: string }[];
+let sent: { email: string; url: string; subject: string }[];
 beforeEach(async () => {
   sent = [];
   auth = createAuth(await testDb(), {
     ...SETTINGS,
-    sendLink: async (email, url) => void sent.push({ email, url }),
+    sendMail: async (email, mail) =>
+      void sent.push({ email, subject: mail.subject, url: mail.text.split("\n").find((l) => l.startsWith("http")) ?? "" }),
   });
   await auth.api.createUser({
     body: { email: "office@monument.test", password: "a-long-password-1", name: "Office", role: "office" as "owner" },

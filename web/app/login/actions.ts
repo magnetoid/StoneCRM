@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { safeNext } from "../../lib/auth/gate.ts";
 import { linkLimit, signInLimit } from "../../lib/auth/limit.ts";
 import { getAuth } from "../../lib/auth/server.ts";
+import { logEvent } from "../../lib/log.ts";
 import { mailIsSet } from "../../lib/mail.ts";
 
 export type SignInState = { error: string } | { sent: string } | null;
@@ -22,15 +23,20 @@ export async function signIn(_state: SignInState, form: FormData): Promise<SignI
     return { error: WRONG };
   }
   const limit = signInLimit();
-  if (limit.blocked(email)) return { error: TOO_MANY };
+  if (limit.blocked(email)) {
+    logEvent("sign-in-blocked", { email });
+    return { error: TOO_MANY };
+  }
   try {
     await getAuth().api.signInEmail({ body: { email: email.trim(), password }, headers: await headers() });
   } catch (error) {
     limit.failed(email);
     const code = (error as { body?: { code?: string } }).body?.code;
+    logEvent("sign-in-refused", { email, reason: code === "BANNED_USER" ? "turned off" : "wrong email or password" });
     return { error: code === "BANNED_USER" ? TURNED_OFF : WRONG };
   }
   limit.succeeded(email);
+  logEvent("sign-in", { email });
   // Outside the try: redirect() works by throwing.
   redirect(safeNext(form.get("next")));
 }
@@ -47,8 +53,12 @@ export async function sendLink(_state: SignInState, form: FormData): Promise<Sig
   if (typeof email !== "string" || !email.trim()) return { error: NO_EMAIL };
   if (!mailIsSet()) return { error: NO_MAIL };
   const limit = linkLimit();
-  if (limit.blocked(email)) return { error: TOO_MANY_LINKS };
+  if (limit.blocked(email)) {
+    logEvent("link-blocked", { email });
+    return { error: TOO_MANY_LINKS };
+  }
   limit.failed(email);
+  logEvent("link-asked", { email });
   try {
     await getAuth().api.signInMagicLink({
       body: { email: email.trim(), callbackURL: safeNext(form.get("next")), errorCallbackURL: "/login?link=bad" },
@@ -59,4 +69,30 @@ export async function sendLink(_state: SignInState, form: FormData): Promise<Sig
     console.error("sign-in link:", error instanceof Error ? error.message : error);
   }
   return { sent: SENT };
+}
+
+const NO_MAIL_RESET = "Password resets by email are not set up yet. Ask the owner to set a new password.";
+const SENT_RESET = "If that email has an account, a link to choose a new password is on its way. It works once, for 60 minutes.";
+
+/** Sends a link to choose a new password. The same limit and the same answer for every email as sendLink. */
+export async function sendReset(_state: SignInState, form: FormData): Promise<SignInState> {
+  const email = form.get("email");
+  if (typeof email !== "string" || !email.trim()) return { error: NO_EMAIL };
+  if (!mailIsSet()) return { error: NO_MAIL_RESET };
+  const limit = linkLimit();
+  if (limit.blocked(email)) {
+    logEvent("reset-blocked", { email });
+    return { error: TOO_MANY_LINKS };
+  }
+  limit.failed(email);
+  logEvent("reset-asked", { email });
+  try {
+    await getAuth().api.requestPasswordReset({
+      body: { email: email.trim(), redirectTo: "/reset-password" },
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("password reset:", error instanceof Error ? error.message : error);
+  }
+  return { sent: SENT_RESET };
 }

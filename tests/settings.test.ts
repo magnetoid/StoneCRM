@@ -12,6 +12,7 @@ import { testDb } from "./helpers/test-db.ts";
 const held = { auth: undefined as Auth | undefined, headers: new Headers() };
 vi.mock("../web/lib/auth/server.ts", () => ({ getAuth: () => held.auth }));
 vi.mock("next/headers", () => ({ headers: async () => held.headers }));
+vi.mock("../web/lib/log.ts", () => ({ logEvent: () => undefined }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("../web/lib/auth/guard.ts", () => ({
   allow: async () => {

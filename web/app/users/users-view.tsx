@@ -30,7 +30,7 @@ function RoleOptions() {
   ));
 }
 
-export function UsersView({ staff, ownId }: { staff: StaffMember[]; ownId: string }) {
+export function UsersView({ staff, ownId, mail }: { staff: StaffMember[]; ownId: string; mail: boolean }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startChange] = useTransition();
   const [passwordFor, setPasswordFor] = useState<StaffMember | null>(null);
@@ -123,7 +123,7 @@ export function UsersView({ staff, ownId }: { staff: StaffMember[]; ownId: strin
           </CardContent>
         </Card>
 
-        <AddPerson />
+        <AddPerson mail={mail} />
       </div>
 
       <SetPassword person={passwordFor} onClose={() => setPasswordFor(null)} />
@@ -131,14 +131,16 @@ export function UsersView({ staff, ownId }: { staff: StaffMember[]; ownId: strin
   );
 }
 
-function AddPerson() {
+function AddPerson({ mail }: { mail: boolean }) {
   const [state, action, pending] = useActionState<Result | null, FormData>(addPerson, null);
   return (
     <Card>
       <CardHeader>
         <CardTitle>Add a person</CardTitle>
         <CardDescription>
-          Give them the email and password yourself; the app sends no emails. Passwords need at least 12 characters.
+          {mail
+            ? "They get an email saying the account is ready, without the password: they set their own from the sign-in page. Passwords need at least 12 characters."
+            : "Give them the email and password yourself; the app sends no emails yet. Passwords need at least 12 characters."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -190,7 +192,7 @@ function SetPassword({ person, onClose }: { person: StaffMember | null; onClose:
           <form action={action} className="grid gap-4">
             <DialogHeader>
               <DialogTitle>Set a password for {person.name}</DialogTitle>
-              <DialogDescription>Tell them the new password yourself. It needs at least 12 characters.</DialogDescription>
+              <DialogDescription>Tell them the new password yourself. It needs at least 12 characters. They are told by email that it changed, when mail is on.</DialogDescription>
             </DialogHeader>
             <input type="hidden" name="userId" value={person.id} />
             <div className="grid gap-1.5">

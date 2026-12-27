@@ -11,6 +11,8 @@ const PUBLIC = [
   "app/api/health/route.ts",
   "app/login/page.tsx",
   "app/login/actions.ts",
+  "app/reset-password/page.tsx",
+  "app/reset-password/actions.ts",
   "app/sign-out.ts",
 ];
 

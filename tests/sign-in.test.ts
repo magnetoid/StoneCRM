@@ -4,11 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // tries. These tests check the action's own limit. The login library is a plain stand-in that
 // counts its calls (vitest's vi.fn reported the caught rejections as unhandled errors).
 const login = { calls: 0, answer: (): Promise<unknown> => Promise.resolve({}) };
-const links = { asked: [] as { email: string; callbackURL: string }[], mail: true, fails: false };
+const links = { asked: [] as { email: string; callbackURL: string }[], resets: [] as { email: string; redirectTo: string }[], mail: true, fails: false };
+vi.mock("../web/lib/log.ts", () => ({ logEvent: () => undefined }));
 vi.mock("../web/lib/mail.ts", () => ({ mailIsSet: () => links.mail }));
 vi.mock("../web/lib/auth/server.ts", () => ({
   getAuth: () => ({
     api: {
+      requestPasswordReset: ({ body }: { body: { email: string; redirectTo: string } }) => {
+        links.resets.push(body);
+        return Promise.resolve({ status: true });
+      },
       signInMagicLink: ({ body }: { body: { email: string; callbackURL: string } }) => {
         links.asked.push(body);
         return links.fails ? Promise.reject(new Error("smtp down")) : Promise.resolve({ status: true });
@@ -27,7 +32,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const { signIn, sendLink } = await import("../web/app/login/actions.ts");
+const { signIn, sendLink, sendReset } = await import("../web/app/login/actions.ts");
 const { createSignInLimit } = await import("../web/lib/auth/limit.ts");
 
 const WRONG = { error: "Email or password is wrong." };
@@ -46,6 +51,7 @@ const right = () => Promise.resolve({});
 
 beforeEach(() => {
   links.asked = [];
+  links.resets = [];
   links.mail = true;
   links.fails = false;
   login.calls = 0;
@@ -128,5 +134,33 @@ describe("asking for a sign-in link", () => {
       error: "Sign-in links are not set up yet. Use your password.",
     });
     expect(links.asked).toHaveLength(0);
+  });
+});
+
+describe("asking for a link to choose a new password", () => {
+  const email = (value: string) => {
+    const f = new FormData();
+    f.set("email", value);
+    return f;
+  };
+
+  it("asks for one that comes back to the new-password page, with the same answer for every email", async () => {
+    const said = await sendReset(null, email(" rae@monument.test "));
+    expect(said).toEqual({
+      sent: "If that email has an account, a link to choose a new password is on its way. It works once, for 60 minutes.",
+    });
+    expect(links.resets).toEqual([{ email: "rae@monument.test", redirectTo: "/reset-password" }]);
+  });
+
+  it("shares the limit with sign-in links, and needs mail", async () => {
+    for (let i = 0; i < 3; i++) await sendReset(null, email("tom@monument.test"));
+    expect(await sendReset(null, email("tom@monument.test"))).toEqual({
+      error: "Too many links asked for. Wait 15 minutes and try again.",
+    });
+    expect(links.resets).toHaveLength(3);
+    links.mail = false;
+    expect(await sendReset(null, email("una@monument.test"))).toEqual({
+      error: "Password resets by email are not set up yet. Ask the owner to set a new password.",
+    });
   });
 });

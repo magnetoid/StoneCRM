@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const app = fileURLToPath(new URL("../web/app", import.meta.url));
 
 /** The editor and the sign-in page have layouts of their own; a page-shaped outline would only flash. */
-const OWN_LAYOUT = ["", "login"];
+const OWN_LAYOUT = ["", "login", "reset-password"];
 
 function pages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

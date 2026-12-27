@@ -171,6 +171,16 @@ makes an account. One email can ask for three links in 15 minutes. The page answ
 the email has an account. It is also how someone who forgot their password gets in; the owner can then set a
 new one on Users.
 
+**A forgotten password, new accounts and notices.** With mail set up, the sign-in page also has "Forgot your
+password?": it mails a link (once, 60 minutes) to `/reset-password`, where the person chooses a new one; that
+signs every device out. A person the owner adds on Users gets an email that the account is ready, without the
+password. Any password change (in Settings, by the owner, by a reset link) is reported to the person by email.
+Without the mail settings none of this sends and the pages say so.
+
+**The account log.** Sign-ins, refused tries, links asked for, accounts added, turned off or changed, and
+password changes are written as one JSON line each to the server's output (`"log":"account"`), which Coolify
+shows under the app's logs. No password, link or token is ever written.
+
 ## Practice records
 
 The app comes with invented records to try it on: clients, leads, jobs with their payments and notes,
